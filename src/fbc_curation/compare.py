@@ -36,6 +36,10 @@ class FrogComparison:
         """
         reports: List[FrogReport] = []
         omex = Omex.from_omex(omex_path)
+        # pymetadata>=0.9 extracts entries lazily in `get_path`; extract all
+        # entries so that the TSV files next to each metadata.json exist
+        for entry in omex.manifest.entries:
+            omex.get_path(entry.location)
         for entry in omex.manifest.entries:
             if entry.format == EntryFormat.FROG_JSON_V1:
                 report = FrogReport.from_json(path=omex.get_path(entry.location))
