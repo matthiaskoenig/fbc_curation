@@ -1,20 +1,23 @@
 """Comparison of FROG results."""
 
 import logging
+import math
 from pathlib import Path
-from typing import Dict, List
+from typing import Any, Dict, List, Tuple
 
-import numpy as np
 import pandas as pd
 from pymetadata.console import console
 from pymetadata.omex import EntryFormat, Omex
 
 from fbc_curation import EXAMPLE_DIR
-from fbc_curation.frog import CuratorConstants, FrogReport
+from fbc_curation.frog import CuratorConstants, FrogMetaData, FrogReport
 
 import sys
 
 logger = logging.getLogger(__name__)
+
+# comparison message: (severity, location, text)
+Message = Tuple[str, str, str]
 
 
 class FrogComparison:
@@ -24,8 +27,51 @@ class FrogComparison:
     give the same results.
     """
 
-    absolute_tolerance: float = 1e-3
-    relative_tolerance: float = 1e-3
+    # FROG spec "Treating numeric values": default tolerances
+    absolute_tolerance: float = 1e-6
+    relative_tolerance: float = 1e-4
+
+    # FROG spec "Testing FROG report compatibility": comparison outcomes
+    REPRODUCIBLE = "FROG reproducible"
+    REPRODUCIBLE_WITH_WARNINGS = "FROG reproducible with warnings"
+    NOT_REPRODUCIBLE = "Not reproducible"
+
+    # FROG spec Table "Reporting severities": importance -> severity for
+    # (required value, optional values both present, optional value missing)
+    SEVERITY = {
+        "reproducible": ("error", "error", "warning"),
+        "consistent": ("warning", "warning", "info"),
+        "informative": ("info", "info", "debug"),
+    }
+    # FROG spec Table "Comparison semantics of the FROG metadata file"
+    METADATA_IMPORTANCE = {
+        "frog_version": "consistent",
+        "frog_id": "informative",
+        "frog_date": "informative",
+        "model_filename": "consistent",
+        "model_md5": "consistent",
+        "model_sha256": "consistent",
+        "model_file_url": "informative",
+        "model_development_url": "informative",
+        "model_reproducibility_url": "informative",
+        "model_version": "consistent",
+        "environment": "informative",
+        "software": "informative",
+    }
+    METADATA_REQUIRED = {
+        "frog_version",
+        "model_filename",
+        "model_md5",
+        "environment",
+        "software",
+    }
+    # FROG spec Table "Comparison methods": comparison keys of the tables
+    KEY_COLUMNS = {
+        CuratorConstants.OBJECTIVE_KEY: ["objective"],
+        CuratorConstants.FVA_KEY: ["objective", "reaction"],
+        CuratorConstants.GENE_DELETION_KEY: ["objective", "gene"],
+        CuratorConstants.REACTION_DELETION_KEY: ["objective", "reaction"],
+    }
 
     @staticmethod
     def read_reports_from_omex(omex_path: Path) -> Dict[str, Dict[str, FrogReport]]:
@@ -83,10 +129,11 @@ class FrogComparison:
 
         # get model reports per model
         model_reports: Dict[str, Dict[str, FrogReport]] = {}
-        for report in reports:
+        for directory, report in zip(report_paths, reports):
             model_location = report.metadata.model_filename
             d = model_reports.get(model_location, {})
-            frog_id = report.metadata.frog_id
+            # frog_id is optional in FROG metadata
+            frog_id = report.metadata.frog_id or str(directory)
             d[frog_id] = report
             model_reports[model_location] = d
 
@@ -96,101 +143,172 @@ class FrogComparison:
         return model_reports
 
     @staticmethod
-    def compare_reports(reports: Dict[str, FrogReport]) -> bool:
-        """Compare results against each other.
+    def is_close(a: float, b: float) -> bool:
+        """Approximate equality (FROG spec "Treating numeric values").
 
-        Compare all matrices pairwise, i.e., comparison matrix for
-        - objective
-        - FVA
-        - gene deletions
-        - reaction deletions
+        |a-b| < atol + rtol * max(|a|, |b|)
+        """
+        if math.isinf(a) or math.isinf(b):
+            return a == b
+        return abs(a - b) < (
+            FrogComparison.absolute_tolerance
+            + FrogComparison.relative_tolerance * max(abs(a), abs(b))
+        )
+
+    @staticmethod
+    def in_range(x: float, minimum: float, maximum: float) -> bool:
+        """Check that x is in [minimum, maximum] or close to one of the extrema."""
+        return (
+            minimum <= x <= maximum
+            or FrogComparison.is_close(x, minimum)
+            or FrogComparison.is_close(x, maximum)
+        )
+
+    @staticmethod
+    def _missing(value: Any) -> bool:
+        return value is None or (isinstance(value, float) and math.isnan(value))
+
+    @staticmethod
+    def compare_metadata(
+        metadata1: FrogMetaData, metadata2: FrogMetaData
+    ) -> List[Message]:
+        """Compare metadata following the importance of the fields."""
+        messages: List[Message] = []
+        d1 = metadata1.model_dump(exclude_none=True)
+        d2 = metadata2.model_dump(exclude_none=True)
+        for key, importance in FrogComparison.METADATA_IMPORTANCE.items():
+            v1, v2 = d1.get(key), d2.get(key)
+            if v1 == v2:
+                continue
+            severities = FrogComparison.SEVERITY[importance]
+            if key in FrogComparison.METADATA_REQUIRED:
+                severity = severities[0]
+            elif v1 is not None and v2 is not None:
+                severity = severities[1]
+            else:
+                severity = severities[2]
+            messages.append((severity, f"metadata.{key}", f"{v1!r} != {v2!r}"))
+        return messages
+
+    @staticmethod
+    def compare_tables(key: str, df1: pd.DataFrame, df2: pd.DataFrame) -> List[Message]:
+        """Compare the entries of two tables with equal comparison keys."""
+        messages: List[Message] = []
+        key_columns = FrogComparison.KEY_COLUMNS[key]
+        if key == CuratorConstants.FVA_KEY:
+            numeric = ["minimum", "maximum"]
+        else:
+            numeric = ["value"]
+        rows1 = {tuple(r[k] for k in key_columns): r for r in df1.to_dict("records")}
+        rows2 = {tuple(r[k] for k in key_columns): r for r in df2.to_dict("records")}
+        for k in sorted(rows1.keys() ^ rows2.keys()):
+            where = "first" if k in rows1 else "second"
+            messages.append(("error", f"{key}{list(k)}", f"entry only in {where}"))
+
+        for k in sorted(rows1.keys() & rows2.keys()):
+            r1, r2 = rows1[k], rows2[k]
+            location = f"{key}{list(k)}"
+            if r1["status"] != r2["status"]:
+                messages.append(
+                    ("error", location, f"status {r1['status']} != {r2['status']}")
+                )
+            # numeric values are optional and reproducible
+            for field in numeric:
+                v1, v2 = r1[field], r2[field]
+                m1, m2 = FrogComparison._missing(v1), FrogComparison._missing(v2)
+                if m1 and m2:
+                    continue
+                if m1 or m2:
+                    messages.append(("warning", location, f"{field} missing in one"))
+                elif not FrogComparison.is_close(v1, v2):
+                    messages.append(("error", location, f"{field} {v1} != {v2}"))
+
+            if key == CuratorConstants.FVA_KEY:
+                if r1["fraction_optimum"] != r2["fraction_optimum"]:
+                    messages.append(
+                        (
+                            "error",
+                            location,
+                            f"fraction_optimum {r1['fraction_optimum']} != "
+                            f"{r2['fraction_optimum']}",
+                        )
+                    )
+                # FROG spec "Comparing reference flux solutions": reference flux
+                # must be in the FVA range of the other and of its own report
+                for flux_row, range_row, label in [
+                    (r1, r2, "first in second"),
+                    (r2, r1, "second in first"),
+                    (r1, r1, "first in first"),
+                    (r2, r2, "second in second"),
+                ]:
+                    flux = flux_row["flux"]
+                    minimum, maximum = range_row["minimum"], range_row["maximum"]
+                    values = [flux, minimum, maximum]
+                    if any(FrogComparison._missing(v) for v in values):
+                        continue
+                    if not FrogComparison.in_range(flux, minimum, maximum):
+                        messages.append(
+                            (
+                                "error",
+                                location,
+                                f"reference flux ({label}) {flux} outside "
+                                f"[{minimum}, {maximum}]",
+                            )
+                        )
+        return messages
+
+    @staticmethod
+    def compare_pair(report1: FrogReport, report2: FrogReport) -> List[Message]:
+        """Compare two reports (FROG spec "Testing FROG report compatibility")."""
+        messages = FrogComparison.compare_metadata(report1.metadata, report2.metadata)
+        dfs1, dfs2 = report1.to_dfs(), report2.to_dfs()
+        # the `model` column must be equal to `model_filename` of the report
+        for report, dfs in [(report1, dfs1), (report2, dfs2)]:
+            for key, df in dfs.items():
+                if (df.model != report.metadata.model_filename).any():
+                    messages.append(
+                        ("error", key, "'model' column does not match model_filename")
+                    )
+        for key in FrogComparison.KEY_COLUMNS:
+            messages.extend(FrogComparison.compare_tables(key, dfs1[key], dfs2[key]))
+        return messages
+
+    @staticmethod
+    def outcome(messages: List[Message]) -> str:
+        """Get comparison outcome from the maximum message severity."""
+        severities = {m[0] for m in messages}
+        if "error" in severities:
+            return FrogComparison.NOT_REPRODUCIBLE
+        if "warning" in severities:
+            return FrogComparison.REPRODUCIBLE_WITH_WARNINGS
+        return FrogComparison.REPRODUCIBLE
+
+    @staticmethod
+    def compare_reports(reports: Dict[str, FrogReport]) -> bool:
+        """Compare reports pairwise.
+
+        Returns True if no comparison is 'Not reproducible', i.e., all reports
+        are FROG reproducible (possibly with warnings).
         """
         console.rule("Comparison of FROGReports", style="white")
-
-        num_reports = len(reports)
-        all_equal: bool = True
-        # only comparing comparison between two data frames
-
-        data: Dict[str, Dict[str, pd.DataFrame]] = {}
-
-        # DataFrames for report
         report_keys = list(reports.keys())
-        for report_key, report in reports.items():
-            # all DataFrames for single report
-            frog_dfs: Dict[str, pd.DataFrame] = report.to_dfs()
-            data[report_key] = frog_dfs
-
-        # Perform comparisons between all reports
-        for key in [
-            CuratorConstants.OBJECTIVE_KEY,
-            CuratorConstants.FVA_KEY,
-            CuratorConstants.REACTION_DELETION_KEY,
-            CuratorConstants.GENE_DELETION_KEY,
-        ]:
-            mat_equal = np.zeros(shape=(num_reports, num_reports))
-
-            # do all pairwise comparisons
-            dfs: List[pd.DataFrame] = [
-                data[report_key][key] for report_key in reports.keys()
-            ]
-            for p, df1 in enumerate(dfs):
-                for q, df2 in enumerate(dfs):
-                    fields: List[str]
-                    equal = True
-                    if key in [
-                        CuratorConstants.OBJECTIVE_KEY,
-                        CuratorConstants.REACTION_DELETION_KEY,
-                        CuratorConstants.GENE_DELETION_KEY,
-                    ]:
-                        fields = ["value"]
-                    elif key == CuratorConstants.FVA_KEY:
-                        fields = ["flux", "minimum", "maximum"]
-
-                    for field in fields:
-                        if field in df1.columns and field in df2.columns:
-                            equal_field = np.allclose(
-                                df1[field].values,
-                                df2[field].values,
-                                atol=FrogComparison.absolute_tolerance,
-                                rtol=FrogComparison.relative_tolerance,
-                                equal_nan=True,
-                            )
-                            equal = equal and equal_field
-
-                    mat_equal[p, q] = int(equal)
-
-                    if not equal:
-                        logger.warning(
-                            f"difference: '{report_keys[p]}' vs '{report_keys[q]}'"
-                        )
-                        equal_vec = np.isclose(
-                            df1[field].values,
-                            df2[field].values,
-                            atol=FrogComparison.absolute_tolerance,
-                            rtol=FrogComparison.relative_tolerance,
-                            equal_nan=True,
-                        )
-                        df_diff = pd.concat([df1[~equal_vec], df2[~equal_vec]])
-                        if "reaction" in df_diff.columns:
-                            df_diff.sort_values(by=["reaction"], inplace=True)
-                        elif "gene" in df_diff.columns:
-                            df_diff.sort_values(by=["gene"], inplace=True)
-                        console.print(df_diff)
-
-            df_equal = pd.DataFrame(
-                mat_equal, columns=list(report_keys), index=list(report_keys), dtype=int
-            )
-            console.print(f"--- {key} ---")
-            console.print(df_equal)
-            all_equal = (
-                all_equal
-                and np.sum(np.sum(df_equal.values)) == num_reports * num_reports
-            )
+        reproducible = True
+        for p, key1 in enumerate(report_keys):
+            for key2 in report_keys[p + 1 :]:
+                messages = FrogComparison.compare_pair(reports[key1], reports[key2])
+                for severity, location, text in messages:
+                    if severity in {"error", "warning"}:
+                        console.print(f"{severity.upper()} {location}: {text}")
+                outcome = FrogComparison.outcome(messages)
+                console.print(f"'{key1}' vs '{key2}': {outcome}")
+                reproducible = reproducible and (
+                    outcome != FrogComparison.NOT_REPRODUCIBLE
+                )
 
         console.rule(style="white")
-        console.print(f"Equal: {all_equal}")
+        console.print(f"Reproducible: {reproducible}")
         console.rule(style="white")
-        return bool(all_equal)
+        return reproducible
 
 
 if __name__ == "__main__":
