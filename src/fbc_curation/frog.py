@@ -75,7 +75,7 @@ class FrogObjective(BaseModel):
     model: str
     objective: str
     status: StatusCode
-    value: float
+    value: Optional[float]
 
 
 class FrogFVASingle(BaseModel):

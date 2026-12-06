@@ -72,7 +72,8 @@ class CuratorCobrapy(Curator):
         """
         model = self.read_model()
         try:
-            solution = model.optimize()
+            # optimize() does not raise for an infeasible model by default
+            solution = model.optimize(raise_error=True)
             df = pd.DataFrame(
                 {
                     "model": self.model_location,

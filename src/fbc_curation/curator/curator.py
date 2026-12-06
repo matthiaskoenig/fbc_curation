@@ -21,6 +21,7 @@ from fbc_curation.frog import (
     FrogObjectives,
     FrogReactionDeletions,
     FrogReport,
+    StatusCode,
     Tool,
 )
 
@@ -112,7 +113,12 @@ class Curator:
         objectives = self.objectives()
 
         logger.info("* fva")
-        fva = self.fva()
+        # FROG spec "Flux variability report file": no FVA entries for an
+        # objective which is infeasible in the objective report
+        if all(o.status == StatusCode.OPTIMAL for o in objectives.objectives):
+            fva = self.fva()
+        else:
+            fva = FrogFVA(fva=[])
 
         logger.info("* reactiondeletions")
         reaction_deletions = self.reaction_deletions()

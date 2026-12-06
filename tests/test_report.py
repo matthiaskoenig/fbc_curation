@@ -70,6 +70,20 @@ def test_fva_reference_flux(curator_class: type) -> None:
     assert ((df.flux >= df.minimum - 1e-6) & (df.flux <= df.maximum + 1e-6)).all()
 
 
+@pytest.mark.parametrize("curator_class", [CuratorCobrapy, CuratorCameo])
+def test_infeasible_objective(
+    curator_class: type, ecoli_infeasible_path: Path
+) -> None:
+    """Check infeasible objective is reported without FVA entries."""
+    infeasible_report: FrogReport = curator_class(
+        model_path=ecoli_infeasible_path, frog_id=frog_id, curators=curators
+    ).run()
+    objective = infeasible_report.objectives.objectives[0]
+    assert objective.status == "infeasible"
+    assert objective.value is None
+    assert infeasible_report.fva.fva == []
+
+
 def test_gene_deletion_df() -> None:
     """Check gene deletion."""
     dfs: Dict[str, pd.DataFrame] = report.to_dfs()
