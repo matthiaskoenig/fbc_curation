@@ -1,7 +1,7 @@
 """Create curation information for example models."""
+import logging
 from pathlib import Path
 
-from pymetadata import log
 from pymetadata.console import console
 from pymetadata.omex import EntryFormat, ManifestEntry, Omex
 
@@ -10,7 +10,7 @@ from fbc_curation.compare import FrogComparison
 from fbc_curation.worker import run_frog
 
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 example_models = [
     "e_coli_core.xml",

@@ -1,5 +1,6 @@
 """Provide cobrapy fbc curator."""
 
+import logging
 from pathlib import Path
 from typing import List
 
@@ -14,7 +15,6 @@ from cobra.flux_analysis import (
     single_reaction_deletion,
 )
 from cobra.io import read_sbml_model
-from pymetadata import log
 from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
 
 from fbc_curation.curator import Curator
@@ -35,7 +35,7 @@ from fbc_curation.frog import (
 configuration = cobra.Configuration()
 configuration.processes = 1
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class CuratorCobrapy(Curator):

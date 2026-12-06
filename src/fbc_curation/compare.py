@@ -1,11 +1,11 @@
 """Comparison of FROG results."""
 
+import logging
 from pathlib import Path
 from typing import Dict, List
 
 import numpy as np
 import pandas as pd
-from pymetadata import log
 from pymetadata.console import console
 from pymetadata.omex import EntryFormat, Omex
 
@@ -14,7 +14,7 @@ from fbc_curation.frog import CuratorConstants, FrogReport
 
 import sys
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class FrogComparison:

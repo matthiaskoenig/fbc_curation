@@ -4,6 +4,7 @@ This is DEPRECATED and no longer used.
 Too many issues with package compatibility.
 """
 
+import logging
 from pathlib import Path
 from typing import List
 
@@ -16,7 +17,6 @@ from fbc_curation.cameo.flux_analysis.analysis import (
 )
 from cobra.core import Model
 from cobra.io import read_sbml_model
-from pymetadata import log
 from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
 
 from fbc_curation.curator import Curator
@@ -33,7 +33,7 @@ from fbc_curation.frog import (
 )
 
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class CuratorCameo(Curator):

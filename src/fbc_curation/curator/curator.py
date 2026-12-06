@@ -1,5 +1,6 @@
 """Base class for all FBC curators."""
 
+import logging
 import os
 import platform
 from collections import defaultdict, namedtuple
@@ -9,7 +10,6 @@ from typing import Dict, List, Optional
 import cobra
 import libsbml
 from cobra.io import read_sbml_model
-from pymetadata import log
 from pymetadata.console import console
 
 from fbc_curation import __citation__, __software__, __version__
@@ -29,7 +29,7 @@ ObjectiveInformation = namedtuple(
     "ObjectiveInformation", "active_objective objective_ids"
 )
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class Curator:

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import tempfile
 from enum import Enum
 from pathlib import Path
@@ -16,13 +17,12 @@ from pydantic import (
     ValidationError,
     model_validator,
 )
-from pymetadata import log
 from pymetadata.omex import EntryFormat, ManifestEntry, Omex
 
 from fbc_curation import FROG_PATH_PREFIX
 
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class BaseModel(PydanticBaseModel):

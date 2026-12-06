@@ -1,7 +1,7 @@
 """Command line tool `runfrog` for creating FROG reports."""
+import logging
 from pathlib import Path
 
-from pymetadata import log
 from pymetadata.console import console
 
 from fbc_curation import __citation__, __version__
@@ -9,7 +9,7 @@ from fbc_curation.compare import FrogComparison
 from fbc_curation.worker import run_frog
 
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 def main() -> None:

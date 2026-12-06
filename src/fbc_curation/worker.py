@@ -3,12 +3,12 @@
 Here the tasks are defined.
 """
 
+import logging
 import tempfile
 import time
 from pathlib import Path
 from typing import Any, Dict, Optional, Type, Union
 
-from pymetadata import log
 from pymetadata.console import console
 from pymetadata.omex import EntryFormat, ManifestEntry, Omex
 
@@ -19,7 +19,7 @@ from fbc_curation.curator.cobrapy_curator import CuratorCobrapy
 from fbc_curation.frog import FrogReport
 
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 def run_frog(source_path: Path, omex_path: Path) -> None:
