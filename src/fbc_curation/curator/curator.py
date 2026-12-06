@@ -153,8 +153,9 @@ class Curator:
                     gene_essential = False
                 else:
                     # eval_gpr: True if the gene reaction rule is true with
-                    # the given knockouts otherwise false
-                    gene_essential = not cobra.core.gene.GPR().eval(knockouts={gene.id})
+                    # the given knockouts otherwise false; evaluate the GPR of
+                    # this reaction (`tree`), an empty GPR() is always true
+                    gene_essential = not tree.eval(knockouts={gene.id})
 
                 if gene_essential:
                     knockout_reactions[gene.id].append(reaction.id)
