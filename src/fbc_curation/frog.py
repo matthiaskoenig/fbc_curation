@@ -241,7 +241,9 @@ class FrogFVA(BaseModel):
 
         d: Dict[str, Any] = self.model_dump()
         item = list(d.values())[0]
-        df = pd.DataFrame(item)
+        # FROG spec "TSV": the header row is required, also for a table
+        # without entries (infeasible objective, model without genes)
+        df = pd.DataFrame(item, columns=list(FrogFVASingle.model_fields))
         if len(df) > 0:
             df.sort_values(by=["reaction"], inplace=True)
             df.index = range(len(df))
@@ -313,7 +315,9 @@ class FrogGeneDeletions(BaseModel):
 
         d: Dict[str, Any] = self.model_dump()
         item = list(d.values())[0]
-        df = pd.DataFrame(item)
+        # FROG spec "TSV": the header row is required, also for a table
+        # without entries (infeasible objective, model without genes)
+        df = pd.DataFrame(item, columns=list(FrogGeneDeletion.model_fields))
         if len(df) > 0:
             df.sort_values(by=["gene"], inplace=True)
             df.index = range(len(df))

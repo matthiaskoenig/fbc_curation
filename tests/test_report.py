@@ -132,6 +132,17 @@ def test_report_tsv_missing_values(tmp_path: Path) -> None:
     assert all(row[4] == "" for row in infeasible)
 
 
+def test_report_tsv_header_no_genes(tmp_path: Path) -> None:
+    """Test that the header is written for a table without entries."""
+    no_genes_path = EXAMPLE_DIR / "models" / "e_coli_core_no_genes.xml"
+    no_genes_report = CuratorCobrapy(
+        model_path=no_genes_path, frog_id=frog_id, curators=curators
+    ).run()
+    no_genes_report.to_tsv(tmp_path)
+    path = tmp_path / CuratorConstants.GENE_DELETION_FILENAME
+    assert path.read_text().splitlines() == ["model\tobjective\tgene\tstatus\tvalue"]
+
+
 def test_report_write_read_json_equal(tmp_path: Path) -> None:
     """Test equality of report after writing/reading JSON."""
     report.to_json(path=tmp_path / "frog.json")
