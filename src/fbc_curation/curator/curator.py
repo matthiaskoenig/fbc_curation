@@ -1,5 +1,6 @@
 """Base class for all FBC curators."""
 
+import importlib.metadata
 import logging
 import os
 import platform
@@ -11,6 +12,7 @@ from typing import Dict, List, Optional
 import cobra
 import libsbml
 from cobra.io import read_sbml_model
+from cobra.util.solver import interface_to_str
 from pymetadata.console import console
 
 from fbc_curation import __citation__, __software__, __version__
@@ -80,6 +82,29 @@ class Curator:
             for rid, coefficient in coefficients.items()
         }
         model.objective_direction = direction
+
+    @staticmethod
+    def solver_tool() -> Tool:
+        """Describe the LP solver used by cobrapy (cobra.Configuration().solver).
+
+        FROG spec "Metadata file": `software.solver` describes the solver which
+        was used, not always GLPK.
+        """
+        interface = interface_to_str(cobra.Configuration().solver)
+        if interface.startswith("glpk"):
+            from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
+
+            return Tool(
+                name="glpk",
+                version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}",
+                url=None,
+            )
+        # optlang interface: (solver name, Python package of the solver)
+        name, package = {
+            "hybrid": ("highs", "highspy"),
+            "gurobi": ("gurobi", "gurobipy"),
+        }.get(interface, (interface, interface))
+        return Tool(name=name, version=importlib.metadata.version(package), url=None)
 
     def metadata(self, software: Tool, solver: Tool) -> FrogMetaData:
         """Create metadata."""

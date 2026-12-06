@@ -6,6 +6,8 @@ import platform
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from fbc_curation.frog import FrogMetaData, Tool
 
 
@@ -82,3 +84,20 @@ def test_frog_metadata_json(tmp_path: Path) -> None:
     for tool in d["software"].values():
         assert {"name", "version"} <= set(tool) <= {"name", "version", "url"}
         assert all(isinstance(value, str) for value in tool.values())
+
+
+def test_solver_tool() -> None:
+    """Test that the solver configured in cobrapy is reported."""
+    import cobra
+
+    from fbc_curation.curator import Curator
+
+    configuration = cobra.Configuration()
+    solver = configuration.solver
+    try:
+        assert Curator.solver_tool().name == "glpk"
+        pytest.importorskip("highspy")
+        configuration.solver = "hybrid"
+        assert Curator.solver_tool().name == "highs"
+    finally:
+        configuration.solver = solver

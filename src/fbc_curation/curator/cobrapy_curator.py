@@ -16,7 +16,6 @@ from cobra.flux_analysis import (
 )
 from cobra.io import read_sbml_model
 from cobra.util import fix_objective_as_constraint
-from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
 
 from fbc_curation.curator import Curator
 from fbc_curation.frog import (
@@ -62,9 +61,7 @@ class CuratorCobrapy(Curator):
             version=cobra_version,
             url="https://github.com/opencobra/cobrapy",
         )
-        solver = Tool(
-            name="glpk", version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}", url=None
-        )
+        solver = self.solver_tool()
         md = super().metadata(solver=solver, software=software)
         return md
 

@@ -17,7 +17,6 @@ from fbc_curation.cameo.flux_analysis.analysis import (
 )
 from cobra.core import Model
 from cobra.io import read_sbml_model
-from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
 
 from fbc_curation.curator import Curator
 from fbc_curation.frog import (
@@ -68,9 +67,7 @@ class CuratorCameo(Curator):
             version=cameo_version,
             url="https://github.com/biosustain/cameo",
         )
-        solver = Tool(
-            name="glpk", version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}", url=None
-        )
+        solver = self.solver_tool()
         return super().metadata(software=software, solver=solver)
 
     def objectives(self) -> FrogObjectives:
