@@ -127,3 +127,18 @@ def test_report_write_read_json_equal(tmp_path: Path) -> None:
     report2 = FrogReport.from_json(path=tmp_path / "frog.json")
 
     assert FrogComparison.compare_reports({"report": report, "report2": report2})
+
+
+def test_cameo_fva_failed_subproblems(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Check that failed cameo FVA subproblems are reported as missing."""
+    from fbc_curation.cameo.flux_analysis import analysis
+
+    # no solver status is optimal, i.e., all FVA subproblems fail
+    monkeypatch.setattr(analysis, "OPTIMAL", "no_status")
+    cameo_curator = CuratorCameo(
+        model_path=model_path, frog_id=frog_id, curators=curators
+    )
+    df = cameo_curator.fva().to_df()
+    assert df.minimum.isna().all()
+    assert df.maximum.isna().all()
+    assert (df.status == "infeasible").all()

@@ -117,7 +117,14 @@ class CuratorCameo(Curator):
                     # FROG spec "Flux variability report file": reference flux of the
                     # reaction in an optimal FBA solution
                     "flux": result.fluxes[df.index],
-                    "status": StatusCode.OPTIMAL,
+                    # FROG spec "Compound termination status": optimal if at
+                    # least one of the subproblems was solved
+                    "status": [
+                        StatusCode.INFEASIBLE
+                        if pd.isna(lb) and pd.isna(ub)
+                        else StatusCode.OPTIMAL
+                        for lb, ub in zip(df.lower_bound, df.upper_bound)
+                    ],
                     "minimum": df.lower_bound,
                     "maximum": df.upper_bound,
                     "fraction_optimum": fraction_of_optimum,
