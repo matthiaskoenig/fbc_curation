@@ -142,3 +142,20 @@ def test_cameo_fva_failed_subproblems(monkeypatch: pytest.MonkeyPatch) -> None:
     assert df.minimum.isna().all()
     assert df.maximum.isna().all()
     assert (df.status == "infeasible").all()
+
+
+def test_cobrapy_fva_failed_subproblem(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Check that a failing cobrapy FVA is solved subproblem by subproblem."""
+    from cobra.exceptions import OptimizationError
+
+    from fbc_curation.curator import cobrapy_curator
+
+    def fva_failing(*args, **kwargs):  # type: ignore
+        raise OptimizationError("Solver status is 'undefined'.")
+
+    df_reference = curator.fva().to_df()
+    monkeypatch.setattr(cobrapy_curator, "flux_variability_analysis", fva_failing)
+    df = curator.fva().to_df()
+    assert (df.status == "optimal").all()
+    assert df.minimum.values == pytest.approx(df_reference.minimum.values, abs=1e-6)
+    assert df.maximum.values == pytest.approx(df_reference.maximum.values, abs=1e-6)

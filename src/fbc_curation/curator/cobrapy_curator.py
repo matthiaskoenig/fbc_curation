@@ -15,6 +15,7 @@ from cobra.flux_analysis import (
     single_reaction_deletion,
 )
 from cobra.io import read_sbml_model
+from cobra.util import fix_objective_as_constraint
 from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
 
 from fbc_curation.curator import Curator
@@ -123,16 +124,39 @@ class CuratorCobrapy(Curator):
             )
         except OptimizationError as e:
             logger.error(f"{e}")
+            # cobrapy stops at the first failed subproblem. FROG spec "Compound
+            # termination status": only failed subproblems are missing and the
+            # status is optimal if any subproblem was solved, so solve the
+            # subproblems one by one.
+            df = pd.DataFrame(
+                index=[r.id for r in model.reactions],
+                columns=["minimum", "maximum"],
+                dtype=float,
+            )
+            with model:
+                fix_objective_as_constraint(model, fraction=fraction_of_optimum)
+                for reaction in model.reactions:
+                    model.objective = reaction
+                    for direction, column in [("min", "minimum"), ("max", "maximum")]:
+                        model.objective_direction = direction
+                        df.loc[reaction.id, column] = model.slim_optimize(
+                            error_value=float("nan")
+                        )
             df_out = pd.DataFrame(
                 {
                     "model": self.model_location,
                     "objective": self.objective_id,
-                    "reaction": [r.id for r in model.reactions],
-                    "flux": CuratorConstants.VALUE_INFEASIBLE,
-                    "status": StatusCode.INFEASIBLE,
-                    "minimum": CuratorConstants.VALUE_INFEASIBLE,
-                    "maximum": CuratorConstants.VALUE_INFEASIBLE,
-                    "fraction_optimum": 1.0,
+                    "reaction": df.index,
+                    "flux": solution.fluxes[df.index],
+                    "status": [
+                        StatusCode.INFEASIBLE
+                        if pd.isna(lb) and pd.isna(ub)
+                        else StatusCode.OPTIMAL
+                        for lb, ub in zip(df.minimum, df.maximum)
+                    ],
+                    "minimum": df.minimum,
+                    "maximum": df.maximum,
+                    "fraction_optimum": fraction_of_optimum,
                 }
             )
         return FrogFVA.from_df(df_out)
