@@ -102,7 +102,6 @@ class CuratorCameo(Curator):
         """Perform FVA."""
         model = self.read_model()
         result = fba(model)
-        objective_value = result.objective_value
         try:
             fva_result: FluxVariabilityResult = flux_variability_analysis(
                 model,
@@ -115,7 +114,9 @@ class CuratorCameo(Curator):
                     "model": self.model_location,
                     "objective": self.objective_id,
                     "reaction": df.index,
-                    "flux": objective_value * fraction_of_optimum,
+                    # FROG spec "Flux variability report file": reference flux of the
+                    # reaction in an optimal FBA solution
+                    "flux": result.fluxes[df.index],
                     "status": StatusCode.OPTIMAL,
                     "minimum": df.lower_bound,
                     "maximum": df.upper_bound,

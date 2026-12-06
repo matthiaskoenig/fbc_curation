@@ -4,9 +4,11 @@ from typing import Dict
 
 import libsbml
 import pandas as pd
+import pytest
 
 from fbc_curation import EXAMPLE_DIR
 from fbc_curation.compare import FrogComparison
+from fbc_curation.curator.cameo_curator import CuratorCameo
 from fbc_curation.curator.cobrapy_curator import Creator, CuratorCobrapy
 from fbc_curation.frog import CuratorConstants, FrogReport
 
@@ -54,6 +56,18 @@ def test_fva_df() -> None:
     status_codes = df.status.unique()
     assert len(status_codes) <= 2
     assert "optimal" in status_codes
+
+
+@pytest.mark.parametrize("curator_class", [CuratorCobrapy, CuratorCameo])
+def test_fva_reference_flux(curator_class: type) -> None:
+    """Check that the FVA reference flux is the flux of the reaction."""
+    fva_curator = curator_class(
+        model_path=model_path, frog_id=frog_id, curators=curators
+    )
+    df = fva_curator.fva().to_df()
+    flux = dict(zip(df.reaction, df.flux))
+    assert flux["R_EX_glc__D_e"] == pytest.approx(-10.0)
+    assert ((df.flux >= df.minimum - 1e-6) & (df.flux <= df.maximum + 1e-6)).all()
 
 
 def test_gene_deletion_df() -> None:

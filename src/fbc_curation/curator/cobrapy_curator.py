@@ -102,7 +102,6 @@ class CuratorCobrapy(Curator):
         """
         model = self.read_model()
         solution = model.optimize()
-        objective_value = solution.objective_value
         try:
             df = flux_variability_analysis(
                 model, model.reactions, fraction_of_optimum=fraction_of_optimum
@@ -112,7 +111,9 @@ class CuratorCobrapy(Curator):
                     "model": self.model_location,
                     "objective": self.objective_id,
                     "reaction": df.index,
-                    "flux": objective_value * fraction_of_optimum,
+                    # FROG spec "Flux variability report file": reference flux of the
+                    # reaction in an optimal FBA solution
+                    "flux": solution.fluxes[df.index],
                     "status": StatusCode.OPTIMAL,
                     "minimum": df.minimum,
                     "maximum": df.maximum,
