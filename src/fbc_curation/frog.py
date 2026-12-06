@@ -396,7 +396,9 @@ class FrogReport(BaseModel):
             else:
                 raise KeyError(f"Unsupported file: {key}")
 
-            df.to_csv(output_dir / filename, sep="\t", index=False, na_rep="NaN")
+            # FROG spec "Numeric and special values in TSV files": missing
+            # numeric values must be represented by an empty field
+            df.to_csv(output_dir / filename, sep="\t", index=False, na_rep="")
 
     @classmethod
     def from_tsv(cls, path: Path) -> FrogReport:

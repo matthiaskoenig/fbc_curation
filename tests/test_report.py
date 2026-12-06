@@ -122,6 +122,16 @@ def test_report_write_read_tsv_equal(tmp_path: Path) -> None:
     assert FrogComparison.compare_reports({"report": report, "report2": report2})
 
 
+def test_report_tsv_missing_values(tmp_path: Path) -> None:
+    """Test that missing values are written as empty fields."""
+    report.to_tsv(tmp_path)
+    path = tmp_path / CuratorConstants.REACTION_DELETION_FILENAME
+    rows = [line.split("\t") for line in path.read_text().splitlines()]
+    infeasible = [row for row in rows if row[3] == "infeasible"]
+    assert infeasible
+    assert all(row[4] == "" for row in infeasible)
+
+
 def test_report_write_read_json_equal(tmp_path: Path) -> None:
     """Test equality of report after writing/reading JSON."""
     report.to_json(path=tmp_path / "frog.json")
