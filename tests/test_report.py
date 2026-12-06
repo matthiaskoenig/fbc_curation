@@ -85,6 +85,24 @@ def test_infeasible_objective(
     assert infeasible_report.fva.fva == []
 
 
+@pytest.mark.parametrize("curator_class", [CuratorCobrapy, CuratorCameo])
+def test_multiple_objectives(
+    curator_class: type, ecoli_multiobjective_path: Path
+) -> None:
+    """Check that all objectives of the model are reported."""
+    multi_report: FrogReport = curator_class(
+        model_path=ecoli_multiobjective_path, frog_id=frog_id, curators=curators
+    ).run()
+    values = {o.objective: o.value for o in multi_report.objectives.objectives}
+    assert values == pytest.approx({"obj": 0.8739215, "obj_acetate": 20.0})
+    for table in [
+        multi_report.fva.fva,
+        multi_report.reaction_deletions.deletions,
+        multi_report.gene_deletions.deletions,
+    ]:
+        assert {row.objective for row in table} == {"obj", "obj_acetate"}
+
+
 def test_gene_deletion_df() -> None:
     """Check gene deletion."""
     dfs: Dict[str, pd.DataFrame] = report.to_dfs()

@@ -50,7 +50,9 @@ class CuratorCobrapy(Curator):
 
     def read_model(self) -> Model:
         """Read the model."""
-        return read_sbml_model(str(self.model_path), f_replace={})
+        model = read_sbml_model(str(self.model_path), f_replace={})
+        self.set_objective(model)
+        return model
 
     def set_metadata(self) -> FrogMetaData:
         """Create metadata dictionary."""
