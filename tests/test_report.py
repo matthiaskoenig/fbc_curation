@@ -37,6 +37,7 @@ def test_objective_df() -> None:
 
     obj_value = df["value"].values[0]
     assert obj_value > 0
+    assert df["model"].values[0] == "e_coli_core.xml"
 
     status_codes = df.status.unique()
     assert len(status_codes) <= 2

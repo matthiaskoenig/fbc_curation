@@ -44,7 +44,8 @@ class Curator:
         self.frog_id: str = frog_id
         self.curators = curators
         self.model_path: Path = model_path
-        self.model_location: str = f"./{self.model_path.name}"
+        # FROG spec: the `model` column is the base name of the model file
+        self.model_location: str = self.model_path.name
         active_objective, objective_ids = Curator._read_objective_information(
             model_path
         )
