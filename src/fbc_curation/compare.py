@@ -52,7 +52,7 @@ class FrogComparison:
         # get model reports per model
         model_reports: Dict[str, Dict[str, FrogReport]] = {}
         for report in reports:
-            model_location = report.metadata.model_location
+            model_location = report.metadata.model_filename
             d = model_reports.get(model_location, {})
             frog_id = report.metadata.frog_id
             if frog_id in d:
@@ -84,7 +84,7 @@ class FrogComparison:
         # get model reports per model
         model_reports: Dict[str, Dict[str, FrogReport]] = {}
         for report in reports:
-            model_location = report.metadata.model_location
+            model_location = report.metadata.model_filename
             d = model_reports.get(model_location, {})
             frog_id = report.metadata.frog_id
             d[frog_id] = report

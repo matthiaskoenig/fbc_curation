@@ -4,6 +4,7 @@ import logging
 import os
 import platform
 from collections import defaultdict, namedtuple
+from datetime import date
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -67,17 +68,22 @@ class Curator:
     def metadata(self, software: Tool, solver: Tool) -> FrogMetaData:
         """Create metadata."""
         md = FrogMetaData(
-            model_location=self.model_location,
+            model_filename=self.model_location,
             model_md5=FrogMetaData.md5_for_path(self.model_path),
+            model_sha256=FrogMetaData.sha256_for_path(self.model_path),
             frog_id=self.frog_id,
-            frog_software=Tool(
-                name=__software__,
-                version=__version__,
-                url=__citation__,
-            ),
-            curators=self.curators,
-            software=software,
-            solver=solver,
+            frog_date=date.today(),
+            # FROG spec "Metadata file": `software.frog` and `software.solver`
+            # are required, further software is listed under its own key
+            software={
+                "frog": Tool(
+                    name=__software__,
+                    version=__version__,
+                    url=__citation__,
+                ),
+                software.name: software,
+                "solver": solver,
+            },
             environment=f"{os.name}, {platform.system()}, {platform.release()}",
         )
 

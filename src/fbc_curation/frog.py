@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import tempfile
+from datetime import date
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -130,41 +131,53 @@ class Tool(BaseModel):
 
     name: str = Field(description="Name of tool/software/library.")
     version: Optional[str] = Field(description="Version of tool/software/library.")
-    url: Optional[str] = Field(description="URL of tool/software/library.")
+    # optional in FROG metadata, i.e., may be absent when reading metadata.json
+    url: Optional[str] = Field(
+        default=None, description="URL of tool/software/library."
+    )
 
 
 class FrogMetaData(BaseModel):
-    """FROG metadata."""
+    """FROG metadata.
+
+    Properties of `metadata.json` as defined by the FROG specification
+    (section "Metadata file", schema `frog-metadata-v1.json`).
+    """
     model_config = ConfigDict(
         use_enum_values=True,
         validate_by_name=True,
     )
 
-    model_location: str = Field(
-        alias="model.location",
-        description="Location of the model in the COMBINE archive for which the FROG "
-        "analysis was performed.",
+    frog_version: str = Field(
+        default="0.0.2",
+        description="Version of the FROG specification followed by the report.",
     )
-    model_md5: Optional[str] = Field(
-        alias="model.md5",
+    model_filename: str = Field(
+        description="Base name of the model file for which the FROG analysis was "
+        "performed.",
+    )
+    model_md5: str = Field(
         description="MD5 hash of model",
     )
-    frog_id: str = Field(
+    model_sha256: Optional[str] = Field(
+        default=None,
+        description="SHA256 hash of model",
+    )
+    # optional in FROG metadata, e.g. not written by FBCModelTests.jl
+    frog_id: Optional[str] = Field(
+        default=None,
         description="Id for the FROG analysis. All frog_ids within an archive must be "
-        "unique."
+        "unique.",
     )
-    frog_software: Tool = Field(
-        alias="frog.software",
-        description="Software used to run FROG (e.g. 'fbc_curation')",
+    frog_date: Optional[date] = Field(
+        default=None,
+        description="Date of creating the FROG report.",
     )
-    curators: List[Creator] = Field(
-        alias="frog.curators", description="Curators which executed the FROG analysis."
-    )
-    software: Tool = Field(
-        description="Software used to run FBC (e.g. 'COBRA', 'cobrapy')."
-    )
-    solver: Tool = Field(
-        description="Solver used to solve LP problem (e.g. 'CPLEX', 'GUROBI', 'GLPK')."
+    software: Dict[str, Tool] = Field(
+        description="Software used to create the report; 'frog' is the software "
+        "used to run FROG (e.g. 'fbc_curation'), 'solver' the solver used to solve "
+        "the LP problem (e.g. 'GLPK'), other keys for further software (e.g. "
+        "'cobrapy').",
     )
     environment: Optional[str] = Field(
         description="Execution environment such as Linux."
@@ -180,6 +193,12 @@ class FrogMetaData(BaseModel):
             data = f_check.read()
             # pipe contents of the file through
             return hashlib.md5(data).hexdigest()
+
+    @staticmethod
+    def sha256_for_path(path: Path) -> str:
+        """Calculate SHA256 of file content."""
+        with open(path, "rb") as f_check:
+            return hashlib.sha256(f_check.read()).hexdigest()
 
 
 class FrogObjectives(BaseModel):
@@ -383,8 +402,10 @@ class FrogReport(BaseModel):
         with open(output_dir / CuratorConstants.METADATA_FILENAME, "w") as f_json:
             # make a copy
             metadata = FrogMetaData(**self.metadata.model_dump())
-            metadata.frog_id = f"{metadata.frog_id}_tsv"
-            f_json.write(metadata.model_dump_json(indent=2))
+            if metadata.frog_id:
+                metadata.frog_id = f"{metadata.frog_id}_tsv"
+            # FROG metadata schema: optional properties are omitted, not null
+            f_json.write(metadata.model_dump_json(indent=2, exclude_none=True))
 
         # write reference files (TSV files)
         dfs_dict = self.to_dfs()

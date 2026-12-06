@@ -1,10 +1,12 @@
 """Test metadata."""
 
+import json
 import os
 import platform
 from datetime import date
+from pathlib import Path
 
-from fbc_curation.frog import Creator, FrogMetaData, Tool
+from fbc_curation.frog import FrogMetaData, Tool
 
 
 def test_frog_metadata() -> None:
@@ -19,31 +21,64 @@ def test_frog_metadata() -> None:
         frog_id="8743b52063cd84097a65d1633f5c74f5",
         frog_date=date(year=2021, month=10, day=11),
         frog_version="1.0",
-        curators=[
-            Creator(
-                givenName="Matthias",
-                familyName="König",
-                organization="Humboldt University Berlin",
-                site="https://livermetabolism.com",
-                orcid="0000-0003-1725-179X",
-            )
-        ],
-        frog_software=Tool(
-            name=__software__,
-            version=__version__,
-            url=__citation__,
-        ),
-        software=Tool(
-            name="cobrapy",
-            version=cobra_version,
-            url="https://github.com/opencobra/cobrapy",
-        ),
-        solver=Tool(
-            name="glpk", version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}", url=None
-        ),
+        software={
+            "frog": Tool(
+                name=__software__,
+                version=__version__,
+                url=__citation__,
+            ),
+            "cobrapy": Tool(
+                name="cobrapy",
+                version=cobra_version,
+                url="https://github.com/opencobra/cobrapy",
+            ),
+            "solver": Tool(
+                name="glpk",
+                version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}",
+                url=None,
+            ),
+        },
         environment=f"{os.name}, {platform.system()}, {platform.release()}",
-        model_location=ecoli_path.name,
         model_filename=ecoli_path.name,
         model_md5=FrogMetaData.md5_for_path(ecoli_path),
     )
     assert metadata
+
+
+def test_frog_metadata_json(tmp_path: Path) -> None:
+    """Test metadata.json has the properties of the FROG metadata schema."""
+    from fbc_curation import EXAMPLE_DIR
+    from fbc_curation.curator.cobrapy_curator import CuratorCobrapy
+
+    ecoli_path = EXAMPLE_DIR / "models" / "e_coli_core.xml"
+    curator = CuratorCobrapy(model_path=ecoli_path, frog_id="frog", curators=[])
+    report = curator.run()
+    report.to_tsv(tmp_path)
+    with open(tmp_path / "metadata.json") as f_json:
+        d = json.load(f_json)
+
+    required = {
+        "frog_version",
+        "model_filename",
+        "model_md5",
+        "software",
+        "environment",
+    }
+    optional = {
+        "frog_id",
+        "frog_date",
+        "model_sha256",
+        "model_file_url",
+        "model_development_url",
+        "model_reproducibility_url",
+        "model_version",
+    }
+    assert required <= set(d) <= required | optional
+    assert d["model_filename"] == "e_coli_core.xml"
+    assert {"frog", "solver"} <= set(d["software"])
+    # optional properties may be missing in reports of other tools
+    del d["frog_id"]
+    assert FrogMetaData(**d)
+    for tool in d["software"].values():
+        assert {"name", "version"} <= set(tool) <= {"name", "version", "url"}
+        assert all(isinstance(value, str) for value in tool.values())

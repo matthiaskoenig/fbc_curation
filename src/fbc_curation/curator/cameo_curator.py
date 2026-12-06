@@ -64,7 +64,7 @@ class CuratorCameo(Curator):
         software = Tool(
             name="cameo",
             version=cameo_version,
-            url="https://github.com/opencobra/cobrapy",
+            url="https://github.com/biosustain/cameo",
         )
         solver = Tool(
             name="glpk", version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}", url=None
