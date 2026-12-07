@@ -610,12 +610,31 @@ Builder's calls, so that the stages are not blocked on each other:
 - `fbc` Version 3 user-defined constraints: read and refused for the flux
   analyses in the first step. Revisit when a model needs them.
 
-## Open questions for the conversation
+## Questions from the conversation, and their answers
 
-1. Is `fbc-core` its own repository under `matthiaskoenig`, or a second
-   workspace inside `sbmlsim-core`? This document assumes its own repository.
-2. Does the second backend keep the `frog_id` `cameo`, or move to `fbccore`?
-   This document assumes `fbccore`, which changes a label inside the archive.
-3. Should the `exact` rational mode of `feasible` be an opt-in FROG mode from the
-   start? This document leaves it for later and keeps the certificates in the
-   log.
+All three are answered. The answers bind; where one contradicts an earlier
+section of this document, the answer is what holds.
+
+1. **Its own repository.** `matthiaskoenig/fbc-core` exists as of 2026-12-07,
+   MIT, public, with `develop` as its default branch, as the family's other
+   repositories are. Stage 2a, the engine, is merged into it.
+2. **The `frog_id` of the second backend is `fbc-core`**, not `fbccore` and not
+   `cameo`. Answered 2026-12-07. Every `fbccore` spelling elsewhere in this
+   document - in the Stage 3 file list, in the curator list of `worker.py`, and
+   in the sentence about the report format - is superseded by `fbc-core`. The
+   Python module and distribution names stay `fbc_core`, since a hyphen is not
+   legal in a Python identifier; it is the label inside the archive that reads
+   `fbc-core`.
+3. **The exact rational mode is an alternative mode**, answered 2026-12-07, and
+   so it arrives earlier than this document planned: it is Task 1 of the stage 2b
+   plan rather than later work. It is opt-in per call and never the default,
+   because the float mode is what FROG reports today and what the comparison
+   against cobrapy is against. `feasible` 0.4.0 carries everything needed -
+   `ExactOutcome::Optimal(ExactSolution)` with `objective() -> &BigRational` and
+   `values()`, and an `Unbounded` variant that certifies unboundedness where the
+   float path reports it with nothing attached. The FROG tables keep exactly the
+   shape `frog.py` fixes; what the mode changes is that their numbers are the
+   correctly rounded value of the true optimum and identical on every platform,
+   which is the reproducibility issue #110 was about. The rational itself is
+   reported in one added field, `exact_objective`, as a
+   `"numerator/denominator"` string, JSON having no rational type.
