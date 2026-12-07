@@ -75,23 +75,25 @@ class CuratorCobrapy(Curator):
             # optimize() does not raise for an infeasible model by default
             solution = model.optimize(raise_error=True)
             df = pd.DataFrame(
-                {
-                    "model": self.model_location,
-                    "objective": self.objective_id,
-                    "status": StatusCode.OPTIMAL,
-                    "value": solution.objective_value,
-                },
-                index=[0],
+                [
+                    {
+                        "model": self.model_location,
+                        "objective": self.objective_id,
+                        "status": StatusCode.OPTIMAL,
+                        "value": solution.objective_value,
+                    }
+                ]
             )
         except Exception:
             df = pd.DataFrame(
-                {
-                    "model": self.model_location,
-                    "objective": self.objective_id,
-                    "status": StatusCode.INFEASIBLE,
-                    "value": CuratorConstants.VALUE_INFEASIBLE,
-                },
-                index=[0],
+                [
+                    {
+                        "model": self.model_location,
+                        "objective": self.objective_id,
+                        "status": StatusCode.INFEASIBLE,
+                        "value": CuratorConstants.VALUE_INFEASIBLE,
+                    }
+                ]
             )
         return FrogObjectives.from_df(df)
 
@@ -105,7 +107,9 @@ class CuratorCobrapy(Curator):
         solution = model.optimize()
         try:
             df = flux_variability_analysis(
-                model, model.reactions, fraction_of_optimum=fraction_of_optimum
+                model,
+                model.reactions,
+                fraction_of_optimum=fraction_of_optimum,  # ty: ignore[invalid-argument-type]
             )
             df_out = pd.DataFrame(
                 {
@@ -128,8 +132,10 @@ class CuratorCobrapy(Curator):
             # status is optimal if any subproblem was solved, so solve the
             # subproblems one by one.
             df = pd.DataFrame(
-                index=[r.id for r in model.reactions],
-                columns=["minimum", "maximum"],
+                index=[
+                    r.id for r in model.reactions
+                ],  # ty: ignore[invalid-argument-type]
+                columns=["minimum", "maximum"],  # ty: ignore[invalid-argument-type]
                 dtype=float,
             )
             with model:
@@ -167,7 +173,9 @@ class CuratorCobrapy(Curator):
         :return: pandas.DataFrame
         """
         model = self.read_model()
-        df = single_gene_deletion(model, model.genes)
+        df = single_gene_deletion(
+            model, model.genes
+        )  # ty: ignore[invalid-argument-type]
         df = pd.DataFrame(
             {
                 "model": self.model_location,
@@ -177,14 +185,14 @@ class CuratorCobrapy(Curator):
                 "value": df.growth,
             }
         )
-        df.loc[
-            df.status == StatusCode.INFEASIBLE, "value"
-        ] = CuratorConstants.VALUE_INFEASIBLE
+        df.loc[df.status == StatusCode.INFEASIBLE, "value"] = (
+            CuratorConstants.VALUE_INFEASIBLE
+        )
 
         if not model.genes:
             logger.error("no genes in model")
             df = pd.DataFrame(
-                columns=[
+                columns=[  # ty: ignore[invalid-argument-type]
                     "model",
                     "objective",
                     "gene",
@@ -202,7 +210,9 @@ class CuratorCobrapy(Curator):
         :return: pandas.
         """
         model = self.read_model()
-        df = single_reaction_deletion(model, model.reactions)
+        df = single_reaction_deletion(
+            model, model.reactions
+        )  # ty: ignore[invalid-argument-type]
 
         df = pd.DataFrame(
             {
@@ -213,8 +223,8 @@ class CuratorCobrapy(Curator):
                 "value": df.growth,
             }
         )
-        df.loc[
-            df.status == StatusCode.INFEASIBLE, "value"
-        ] = CuratorConstants.VALUE_INFEASIBLE
+        df.loc[df.status == StatusCode.INFEASIBLE, "value"] = (
+            CuratorConstants.VALUE_INFEASIBLE
+        )
 
         return FrogReactionDeletions.from_df(df)

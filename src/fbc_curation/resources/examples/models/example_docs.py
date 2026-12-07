@@ -1,4 +1,5 @@
 """FROG example using `fbc_curation`."""
+
 from pathlib import Path
 
 from fbc_curation.compare import FrogComparison

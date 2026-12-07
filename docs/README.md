@@ -21,8 +21,8 @@ e.g., when submitting the model to [BioModels](https://www.ebi.ac.uk/biomodels/c
 
 `fbc_curation` provides two implementations of FROG using
 
-- [`cobrapy`](https://github.com/opencobra/cobrapy) — Constraint-Based Reconstruction and Analysis in Python
-- [`cameo`](https://github.com/biosustain/cameo) — Computer Aided Metabolic Engineering and Optimization
+- [`cobrapy`](https://github.com/opencobra/cobrapy) - Constraint-Based Reconstruction and Analysis in Python
+- [`fbc-core`](https://github.com/matthiaskoenig/fbc-core) - a Rust engine for the SBML `fbc` package, which also runs in the browser
 
 For more information see the following resources:
 
@@ -152,60 +152,24 @@ Typical output of a FROG analysis is shown below:
 ```bash
 runfrog -i e_coli_core.xml -o e_coli_core.omex
 
-───────────────────────────────────────────────────────────────────────────────────────
+──────────────────────────────────────────────────────────────────────────────────────────
 🐸 FBC CURATION FROG ANALYSIS 🐸
-Version 0.2.3 (https://github.com/matthiaskoenig/fbc_curation)
+Version 0.3.2 (https://github.com/matthiaskoenig/fbc_curation)
 Citation https://doi.org/10.5281/zenodo.3708271
-───────────────────────────────────────────────────────────────────────────────────────
-INFO     Loading 'e_coli_core.xml'                                         worker.py:70
-WARNING  Omex path 'e_coli_core.xml' is not a zip archive.                  omex.py:500
-───────────────────────────────── FROG CuratorCobrapy ────────────────────────────────
-INFO     * metadata                                                      curator.py:107
-INFO     * objectives                                                    curator.py:110
-INFO     * fva                                                           curator.py:113
-INFO     * reactiondeletions                                             curator.py:116
-INFO     * genedeletions                                                 curator.py:119
-INFO     FROG created in '0.977' [s]                                      worker.py:178
-────────────────────────────────── FROG CuratorCameo ─────────────────────────────────
-INFO     * metadata                                                      curator.py:107
-INFO     * objectives                                                    curator.py:110
-INFO     * fva                                                           curator.py:113
-INFO     * reactiondeletions                                             curator.py:116
-INFO     * genedeletions                                                 curator.py:119
-INFO     FROG created in '1.219' [s]                                      worker.py:178
-───────────────────────────────────── Write OMEX ─────────────────────────────────────
-WARNING  Existing omex is overwritten: 'e_coli_core.omex'                   omex.py:680
-INFO     Reports in omex:                                                 compare.py:60
-         {'./e_coli_core.xml': ['cobrapy', 'cobrapy_tsv', 'cameo',
-         'cameo_tsv']}
-────────────────────────────── Comparison of FROGReports ─────────────────────────────
---- objective ---
-             cobrapy  cobrapy_tsv  cameo  cameo_tsv
-cobrapy            1            1      1          1
-cobrapy_tsv        1            1      1          1
-cameo              1            1      1          1
-cameo_tsv          1            1      1          1
---- fva ---
-             cobrapy  cobrapy_tsv  cameo  cameo_tsv
-cobrapy            1            1      1          1
-cobrapy_tsv        1            1      1          1
-cameo              1            1      1          1
-cameo_tsv          1            1      1          1
---- reaction_deletion ---
-             cobrapy  cobrapy_tsv  cameo  cameo_tsv
-cobrapy            1            1      1          1
-cobrapy_tsv        1            1      1          1
-cameo              1            1      1          1
-cameo_tsv          1            1      1          1
---- gene_deletion ---
-             cobrapy  cobrapy_tsv  cameo  cameo_tsv
-cobrapy            1            1      1          1
-cobrapy_tsv        1            1      1          1
-cameo              1            1      1          1
-cameo_tsv          1            1      1          1
-───────────────────────────────────────────────────────────────────────────────────────
-Equal: True
-───────────────────────────────────────────────────────────────────────────────────────
+──────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────── FROG CuratorCobrapy ───────────────────────────────────
+────────────────────────────────── FROG CuratorFbcCore ───────────────────────────────────
+─────────────────────────────────────── Write OMEX ───────────────────────────────────────
+─────────────────────────────── Comparison of FROGReports ────────────────────────────────
+'cobrapy' vs 'cobrapy_tsv': FROG reproducible
+'cobrapy' vs 'fbc-core': FROG reproducible
+'cobrapy' vs 'fbc-core_tsv': FROG reproducible
+'cobrapy_tsv' vs 'fbc-core': FROG reproducible
+'cobrapy_tsv' vs 'fbc-core_tsv': FROG reproducible
+'fbc-core' vs 'fbc-core_tsv': FROG reproducible
+──────────────────────────────────────────────────────────────────────────────────────────
+Reproducible: True
+──────────────────────────────────────────────────────────────────────────────────────────
 ```
 
 ## License

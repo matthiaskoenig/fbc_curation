@@ -208,7 +208,7 @@ class Curator:
 
     @staticmethod
     def _knockout_reactions_for_genes(
-        model_path: Path, genes: Optional[List[str]] = None
+        model_path: Path, genes: Optional[List[cobra.core.Gene]] = None
     ) -> Dict[str, List[str]]:
         """Calculate mapping of genes to affected reactions.
 

@@ -10,3 +10,6 @@ frog_data
 .venv
 uv.lock
 site
+
+# the built documentation site
+/site

@@ -175,7 +175,7 @@ def test_cobrapy_fva_failed_subproblem(monkeypatch: pytest.MonkeyPatch) -> None:
 
     from fbc_curation.curator import cobrapy_curator
 
-    def fva_failing(*args, **kwargs):  # type: ignore
+    def fva_failing(*args, **kwargs):  # type: ignore[no-untyped-def]
         raise OptimizationError("Solver status is 'undefined'.")
 
     df_reference = curator.fva().to_df()

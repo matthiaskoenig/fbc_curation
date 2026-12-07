@@ -1,0 +1,47 @@
+# Build the documentation site with Zensical and publish it to GitHub Pages.
+name: docs
+
+on:
+  push:
+    branches:
+      - develop
+  # so a change to the site can be published without waiting for a commit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# a second push while the first is deploying should win rather than queue behind it
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/configure-pages@v6
+      - uses: actions/checkout@v7
+
+      - name: Install uv and set the python version
+        # pinned exactly: setup-uv publishes no floating major tag past v7, so @v10 is a 404
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      # the API pages are generated from the package's own docstrings, so the package and its
+      # dependencies have to be importable for the build to resolve them
+      - run: uv sync --extra docs
+      - run: uv run zensical build --clean
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: deployment
