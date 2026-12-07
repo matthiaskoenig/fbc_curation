@@ -21,7 +21,7 @@ from timeit import default_timer
 #     sys.stderr = sys.stdout = f
 
 from fbc_curation.curator import Curator, FROGResults
-from fbc_curation.curator.cameo_curator import CuratorCameo
+from fbc_curation.curator.fbc_core_curator import CuratorFbcCore
 from fbc_curation.curator.cobrapy_curator import CuratorCobrapy
 
 
@@ -40,8 +40,8 @@ def run_fbc_curation(model_path: Path, results_path: Path, json_path: Path):
         print("#" * 80)
         obj_info = Curator._read_objective_information(model_path)
 
-        curator_keys = ["cobrapy", "cameo"]
-        for k, curator_class in enumerate([CuratorCobrapy, CuratorCameo]):
+        curator_keys = ["cobrapy", "fbc-core"]
+        for k, curator_class in enumerate([CuratorCobrapy, CuratorFbcCore]):
             curator = curator_class(
                 model_path=model_path, objective_id=obj_info.active_objective
             )

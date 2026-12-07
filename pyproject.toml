@@ -43,6 +43,7 @@ dependencies = [
 	"pandas>=2.3.2",
     "rich>=14.1.0",
     "pydantic>=2.11.9",
+    "fbc_core>=0.1.1",
     "orjson>=3.11.3",
 	"cobra>=0.32.1",
     "optlang",

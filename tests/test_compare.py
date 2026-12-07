@@ -1,11 +1,12 @@
 """Test comparison of FROG reports."""
+
 import json
 from pathlib import Path
 
 from fbc_curation import EXAMPLE_DIR
 from fbc_curation.compare import FrogComparison
 from fbc_curation.curator.cobrapy_curator import CuratorCobrapy
-from fbc_curation.frog import FrogReport
+from fbc_curation.frog import FrogReport, StatusCode
 
 
 report: FrogReport = CuratorCobrapy(
@@ -44,14 +45,16 @@ def test_compare_missing_entry() -> None:
 def test_compare_value() -> None:
     """Test that a relative difference of 5e-4 is not reproducible."""
     report2 = report.model_copy(deep=True)
-    report2.objectives.objectives[0].value *= 1.0005
+    objective = report2.objectives.objectives[0]
+    assert objective.value is not None
+    objective.value *= 1.0005
     assert outcome(report2) == FrogComparison.NOT_REPRODUCIBLE
 
 
 def test_compare_status() -> None:
     """Test that a different status is not reproducible."""
     report2 = report.model_copy(deep=True)
-    report2.reaction_deletions.deletions[0].status = "infeasible"
+    report2.reaction_deletions.deletions[0].status = StatusCode.INFEASIBLE
     report2.reaction_deletions.deletions[0].value = None
     assert outcome(report2) == FrogComparison.NOT_REPRODUCIBLE
 
@@ -60,6 +63,7 @@ def test_compare_reference_flux() -> None:
     """Test that a reference flux outside of the FVA range is an error."""
     report2 = report.model_copy(deep=True)
     fva = report2.fva.fva[0]
+    assert fva.maximum is not None
     fva.flux = fva.maximum + 1.0
     assert outcome(report2) == FrogComparison.NOT_REPRODUCIBLE
 

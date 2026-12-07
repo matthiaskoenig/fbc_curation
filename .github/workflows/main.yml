@@ -2,6 +2,20 @@ name: CI-CD
 
 on: [push]
 jobs:
+  mypy:
+    # the envlist has had a mypy environment all along without a job to run it, so type
+    # checking was decorative: nothing failed when it did not pass
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - name: Install uv and set the python version
+      uses: astral-sh/setup-uv@v7
+      with:
+        python-version: "3.12"
+        enable-cache: true
+    - name: Type check with mypy
+      run: uvx --with tox-uv tox -e mypy
+
   test:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -23,9 +37,9 @@ jobs:
             python-version: "3.13"
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
     - name: Install uv and set the python version
-      uses: astral-sh/setup-uv@v5
+      uses: astral-sh/setup-uv@v7
       with:
         python-version: ${{ matrix.python-version }}
         enable-cache: true
@@ -34,7 +48,7 @@ jobs:
         uvx --with tox-uv tox -e py${{ matrix.python-version }}
 
   release:
-    needs: test
+    needs: [mypy, test]
     if: startsWith(github.ref, 'refs/tags')
     runs-on: ${{ matrix.os }}
     strategy:
@@ -48,9 +62,9 @@ jobs:
       id-token: write
       contents: write
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: ${{ matrix.python-version }}
     - name: Get tag
@@ -71,7 +85,7 @@ jobs:
       with:
         packages-dir: dist
     - name: Create GitHub release
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@v2
       with:
         body_path: "release-notes/${{ github.ref_name }}.md"
         draft: false

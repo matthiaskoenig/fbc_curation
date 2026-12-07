@@ -15,7 +15,7 @@ def test_e_coli_core(tmp_path: Path) -> None:
     report_dir = tmp_path / "reports"
     omex.to_directory(report_dir)
 
-    for curator_key in ["cobrapy", "cameo"]:
+    for curator_key in ["cobrapy", "fbc-core"]:
         base_path = report_dir / FROG_PATH_PREFIX / curator_key
         assert Path.exists(base_path / CuratorConstants.OBJECTIVE_FILENAME)
         assert Path.exists(base_path / CuratorConstants.FVA_FILENAME)
