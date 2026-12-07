@@ -1,0 +1,1387 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+        <meta name="author" content="Matthias König">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>fbc-core: a Rust FBC engine and an independent FROG witness - fbc_curation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#fbc-core-a-rust-fbc-engine-and-an-independent-frog-witness" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="fbc_curation" class="md-header__button md-logo" aria-label="fbc_curation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            fbc_curation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              fbc-core: a Rust FBC engine and an independent FROG witness
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="fbc_curation" class="md-nav__button md-logo" aria-label="fbc_curation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    fbc_curation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FROG files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent-and-why" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent and why
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-optimization-engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The optimization engine
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#determinism" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Determinism
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-benchmark-everything-very-light" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The benchmark: everything, very light
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stage-0-the-spike-throwaway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stage 0: the spike (throwaway)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Stage 0: the spike (throwaway)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-result-it-passes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The result: it passes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stage-1-fbc-in-sbmlsim-core" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stage 1: fbc in sbmlsim-core
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stage-2-the-fbc-core-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stage 2: the fbc-core workspace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-algorithms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The algorithms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#solver-outcomes-frog-statuses-and-edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Solver outcomes, FROG statuses and edge cases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stage-3-fbc_curation-drops-cameo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stage 3: fbc_curation drops cameo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#release-and-delivery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release and delivery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-success-looks-like" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What success looks like
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions-from-the-conversation-and-their-answers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Questions from the conversation, and their answers
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="fbc-core-a-rust-fbc-engine-and-an-independent-frog-witness">fbc-core: a Rust FBC engine and an independent FROG witness</h1>
+<p>Design document, 2026-12-07.</p>
+<p>Drives <a href="https://github.com/matthiaskoenig/fbc_curation/issues/112">fbc_curation#112</a>.</p>
+<h2 id="intent-and-why">Intent and why</h2>
+<p><code>fbc_curation</code> creates FROG reports with two backends, cobrapy and cameo, and
+compares them against each other. The cameo backend is a vendored and patched
+copy of a package which is no longer maintained: <code>src/fbc_curation/cameo</code> holds
+four files of copied cameo code, and the flux variability analysis in it had to
+be edited again in the specification conformance work of
+<a href="https://github.com/matthiaskoenig/fbc_curation/pull/110">#110</a>. Its gene
+deletion was wrong for years (<a href="https://github.com/matthiaskoenig/fbc_curation/issues/108">#108</a>):
+every value equalled the wild type, because the essentiality test evaluated an
+empty gene-protein-reaction association. Nobody noticed, because the second
+backend was not independent enough to contradict the first in a way anybody
+looked at.</p>
+<p><code>fbc-core</code> replaces it with a Rust engine which we own. It is written for two
+jobs at once:</p>
+<ol>
+<li><strong>An engine.</strong> A fast implementation of the constraint-based algorithms which
+   is usable outside FROG, in <code>slidesim</code> and in other contexts, natively, from
+   Python, and in the browser.</li>
+<li><strong>A witness.</strong> An implementation independent of cobrapy, whose agreement with
+   cobrapy means something, and which can say <em>why</em> a result is infeasible
+   rather than reporting a tolerance verdict.</li>
+</ol>
+<p>The second job is what makes the project worth doing rather than buying. The
+open problems of FROG today are numerical, not architectural: near-zero flux
+variability bounds which differ between solvers, <code>infeasible</code> statuses which are
+tolerance artefacts, and a solver which is not deterministic between runs on the
+same model. A witness which carries a certificate addresses the cause.</p>
+<h2 id="goals">Goals</h2>
+<ul>
+<li>The four FROG algorithms: flux balance analysis of every objective of the
+  model, flux variability analysis, single reaction deletion, single gene
+  deletion, with results which agree with cobrapy within the tolerances of the
+  FROG specification.</li>
+<li>SBML Level 3 <code>fbc</code> Version 2 and Version 3 reading, including objectives, flux
+  objectives, flux bounds, gene products and gene-protein-reaction associations.</li>
+<li>A library callable from Rust, from Python, and from JavaScript in the browser,
+  with the browser running the real algorithms client-side and not calling a
+  service.</li>
+<li>Speed: genome-scale models, and flux variability analysis and deletions which
+  reuse the simplex basis rather than solving each subproblem from scratch.</li>
+<li>Replace the cameo backend of <code>fbc_curation</code> completely, and keep the FROG
+  report byte-format and the public Python API of <code>fbc_curation</code> unchanged.</li>
+<li>Certificates for infeasible and unbounded outcomes.</li>
+</ul>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li>A general metabolic engineering toolbox. No strain design, no media
+  optimisation, no sampling, no dynamic flux balance analysis in the first step.</li>
+<li>Mixed-integer formulations: no loopless flux balance analysis, no MOMA, no
+  ROOM, no minimal media.</li>
+<li>Writing SBML. <code>fbc-core</code> reads models; it does not write them.</li>
+<li>Replacing cobrapy. cobrapy stays the reference the witness is compared with.</li>
+<li>A solver of our own. The optimization engine is a dependency.</li>
+</ul>
+<h2 id="anti-goals">Anti-goals</h2>
+<p>Things which would make this a failure even if the code works:</p>
+<ul>
+<li>A second implementation which is not actually independent. If <code>fbc-core</code>
+  shares code, a solver, or a tolerance convention with cobrapy to the point
+  that the two cannot disagree, the comparison stops being evidence and the
+  project has achieved nothing but speed.</li>
+<li>A silent wrong answer. A deletion which reports the wild type value, which is
+  exactly what cameo did, is worse than a crash. Every algorithm needs a test
+  which fails if the knockout does not happen.</li>
+<li>Being pinned out of the browser. If <code>fbc-core</code> ends up needing a C or C++
+  library, it leaves the distribution story of <code>sbmlsim-core</code> and most of the
+  reuse argument disappears.</li>
+<li>A parser of our own. If <code>fbc-core</code> grows a second SBML reader next to the one
+  in <code>sbmlsim-core</code>, both rot.</li>
+</ul>
+<h2 id="constraints">Constraints</h2>
+<ul>
+<li><code>sbmlsim-core</code> is the family's SBML reader and the parsing belongs there.</li>
+<li>MIT license, so a GPL dependency is excluded. This rules out GLPK and the
+  <code>kair</code> crate.</li>
+<li><strong>The browser is a hard requirement, not a preference.</strong> <code>fbc-core</code> must run
+  client-side in JavaScript with no backend, so everything in the core path has
+  to build for <code>wasm32-unknown-unknown</code>. This rules out HiGHS, CLP, SCIP and
+  anything else reached through C or C++, and it is why <code>crates/csolvers</code> of
+  <code>sbmlsim-core</code> (SUNDIALS and KLU through <code>cc</code>) cannot be a model for this
+  crate. It is the constraint which no fallback may give up.</li>
+<li><code>sbmlsim-core</code> conventions: edition 2024, toolchain 1.100.0, shared workspace
+  version, <code>cargo clippy --all-targets --all-features -- -D warnings</code>,
+  <code>cargo fmt --check</code>, a per-crate <code>wasm32-wasip1</code> lint step in CI, release
+  branch <code>release/x.y.z</code> with <code>release-notes/x.y.z.md</code>.</li>
+<li>The FROG report format is fixed by the FROG specification and by the
+  <code>fbc_curation</code> schema. <code>fbc-core</code> produces the numbers, not the format.</li>
+</ul>
+<h2 id="approaches">Approaches</h2>
+<p>Three ways were considered.</p>
+<p><strong>A. Everything inside the <code>sbmlsim-core</code> workspace.</strong> Add a <code>crates/fbc</code> which
+holds the typed <code>fbc</code> model, the linear program, and the algorithms, and wire it
+into <code>crates/python</code> and <code>crates/wasm</code> the way <code>crates/stats</code> and
+<code>crates/sampling</code> are wired. One repository, one release train, Python and
+WebAssembly almost free. The cost is that <code>sbmlsim-core</code> takes on a linear
+programming dependency it does not need for ordinary differential equation work,
+and its release cadence has to cover FBC as well.</p>
+<p><strong>B. Parsing in <code>sbmlsim-core</code>, algorithms in a separate <code>fbc-core</code>.</strong> Chosen.
+Two stages. First, <code>crates/sbml</code> of <code>sbmlsim-core</code> learns the <code>fbc</code> package and
+<code>sbmlsim-sbml</code> is published with it. Then <code>fbc-core</code> is its own workspace which
+depends on the published <code>sbmlsim-sbml</code> and on the solver. It matches the shape
+of the rest of the family (<code>pymetadata-core</code>, <code>pkpdutils-core</code>,
+<code>sbml4humans-core</code>), it keeps the two concerns in separate release cycles, and
+the first stage makes <code>sbmlsim-sbml</code> a genuinely general SBML reader, which is
+worth having on its own. The cost is cross-repository release coordination
+whenever the parser changes, and the Python and WebAssembly plumbing is written
+a second time.</p>
+<p><strong>C. A standalone <code>fbc-core</code> with its own reader.</strong> Quickest to a working flux
+balance analysis, and maximally independent, which has some appeal for a
+witness. Rejected: it forks SBML parsing and we would own two readers for good.</p>
+<p><strong>Decision: B.</strong> The deciding argument is that stage one is useful whether or not
+<code>fbc-core</code> is ever finished, and that a separate crate keeps the solver out of
+<code>sbmlsim-core</code>.</p>
+<h2 id="the-optimization-engine">The optimization engine</h2>
+<p><a href="https://github.com/cgaray/feasible"><code>feasible</code></a>, <code>MIT OR Apache-2.0</code>, chosen in
+the conversation.</p>
+<p>Why it fits, in order of importance:</p>
+<ol>
+<li><strong>It builds for <code>wasm32-unknown-unknown</code></strong> (single-threaded; multi-threaded
+   natively). It is pure Rust with no C and no FFI: the dependencies are <code>faer</code>,
+   <code>flate2</code>, <code>serde_json</code> and <code>ctrlc</code>, and the library sets
+   <code>#![forbid(unsafe_code)]</code>. Nothing else credible in this space can go to the
+   browser.</li>
+<li><strong>Warm start.</strong> <code>Options::warm_start(basis)</code> reuses an optimal <code>Basis</code> after
+   changed bounds or changed objective coefficients. Flux variability analysis is
+   <code>2N</code> re-solves and the deletions are <code>N</code> re-solves of a problem which differs
+   from its predecessor in one or two bounds; this is the whole performance
+   argument of the project.</li>
+<li><strong>Certificates.</strong> Infeasible and unbounded are reported only with a verified
+   Farkas proof or an improving ray, never on a tolerance. There is also an
+   <code>exact</code> feature with rational arithmetic and VIPR certificates. This is what
+   lets the witness say <em>why</em>.</li>
+<li>The implementation follows the literature: dual simplex with dual
+   steepest-edge pricing, a bound-flipping ratio test with Harris tolerances,
+   cost perturbation, Markowitz threshold pivoting, Forrest-Tomlin basis updates,
+   hypersparse triangular solves, presolve with full primal, dual and basis
+   postsolve, power-of-two scaling, a Mehrotra barrier with Gondzio correctors
+   and crossover, and PDLP, raced concurrently.</li>
+<li>MSRV 1.88, below the 1.100.0 which <code>sbmlsim-core</code> pins.</li>
+</ol>
+<p>The risk, recorded so that it is not forgotten: the repository was created on
+2026-11-06 and the crate was first published on 2026-12-03, version 0.4.0, with
+282 commits, one author, one star and Linux-only continuous integration. Its own
+benchmarks are reproducible and clean (Netlib 93 of 93, shifted geometric mean
+0.049 s; the large set 28 of 29 at 1.828 s) but they are measured against
+published optima and <strong>not against another solver</strong>, so its speed relative to
+HiGHS is unknown. Its test suite is unusually serious on paper: property tests,
+Karush-Kuhn-Tucker certificates on random and badly scaled problems,
+brute-force enumeration of random mixed-integer problems, presolve on and off
+equivalence over thousands of random models, independent VIPR verification, and
+TLA+ trace conformance for the parallel branch and bound. Nobody outside the
+project has used it in anger.</p>
+<p><strong>This is a decision taken with open eyes, and the mitigation is the spike in
+stage 0</strong>: before any crate is laid out, <code>feasible</code> solves <code>e_coli_core</code> and
+<code>iJO1366</code> and is checked against cobrapy and against HiGHS for value, timing and
+behaviour on the infeasible model. If it fails that, the design holds and only
+this section changes.</p>
+<p>The spike as run narrowed that: <code>e_coli_core</code> only, against cobrapy only. The
+reasoning is in the stage 0 section itself - nothing genome-scale belongs in the
+spike or in everyday work, and HiGHS cannot run in the browser, so a HiGHS
+column would compare <code>feasible</code> against a solver this design has already ruled
+out rather than against the one it must replace. <code>iJO1366</code> stays where the
+release section puts it, at release time. The risk accepted by not running it in
+the spike is that <code>feasible</code> is fast and correct at 95 reactions and is neither
+at 2583; <code>crates/lp</code> is the hedge, and <code>iJO1366</code> is the first thing stage 2
+measures once the crate exists.</p>
+<p><code>feasible</code> is used directly, not through <a href="https://github.com/rust-or/good_lp"><code>good_lp</code></a>:
+<code>good_lp</code> consumes the model on <code>solve()</code> and documents no warm start, which
+would throw away the one property that makes a Rust flux variability analysis
+worth writing.</p>
+<p><strong>A solver abstraction is deliberately not built in the first step.</strong> The
+conversation asked for the <code>feasible</code> based solver and nothing else. The
+algorithms are written against a small internal <code>Lp</code> type which owns the
+<code>feasible</code> model, so a second backend behind a feature flag stays possible
+later, but no trait, no feature and no second code path is written now.</p>
+<h2 id="determinism">Determinism</h2>
+<p>A witness which gives a different answer on the second run is not a witness.
+<code>fbc_curation</code> already has this problem: #110 found HiGHS non-deterministic on
+<code>iYO844</code>, where the same flux variability subproblem failed in one run and
+succeeded in the next.</p>
+<p>Builder's call: <code>fbc-core</code> is configured for reproducibility over raw speed.
+One algorithm, selected explicitly through <code>Options::method</code>; no concurrent
+racing of barrier, PDLP and simplex; a fixed thread count rather than "all
+cores"; the same settings on <code>wasm32</code>, which is single-threaded anyway, so that
+the browser and the native library agree. A test runs a model ten times and
+asserts bit-identical output.</p>
+<p>The spike corrected which algorithm that is. <code>feasible</code> 0.4 has no <code>Method::Dual</code>:
+its methods are <code>Auto</code>, <code>Primal</code>, <code>Barrier</code> and <code>Pdlp</code>, and <code>Auto</code> is documented
+as "dual simplex when the start basis is dual feasible, primal otherwise". Since
+every call after the wild type is warm started from a basis, <code>Auto</code> is the dual
+simplex in the loops that matter, and it is what the spike pinned. <code>Primal</code> is
+the alternative if a model ever needs the algorithm fixed regardless of the
+basis. Ten runs were bit identical under <code>Auto</code> with one thread and no racing,
+native and in <code>wasm32</code> alike.</p>
+<p>If a model is only tractable with the barrier or with racing, that is an
+explicit, non-default option on the API and it is not what FROG uses.</p>
+<h2 id="the-benchmark-everything-very-light">The benchmark: everything, very light</h2>
+<p>The benchmark covers every algorithm and runs in milliseconds, so that it can be
+part of the normal edit-and-check loop and of continuous integration rather than
+something done occasionally. Full genome-scale runs are not part of it.</p>
+<p>Why this matters here and not only for convenience: regenerating the example
+FROG archives of <code>fbc_curation</code> with cameo was measured on 2026-12-07 at over 35
+minutes of CPU for <code>iJR904</code> alone, without finishing, against 4.4 seconds for
+all three <code>e_coli_core</code> variants. A benchmark nobody can afford to run is a
+benchmark nobody runs.</p>
+<p><strong>Default model:</strong> <code>e_coli_core</code>, 95 reactions and 137 gene products.</p>
+<p><strong>Subsets, fixed and deterministic</strong> so that two runs and two machines compare:</p>
+<table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Subset</th>
+<th>cobrapy cold</th>
+<th>cobrapy warm</th>
+<th>fbc-core warm</th>
+<th>in <code>wasm32</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flux balance analysis</td>
+<td>every objective of the model</td>
+<td>1.0 ms</td>
+<td>0.45 ms</td>
+<td>0.78 ms</td>
+<td>1.47 ms</td>
+</tr>
+<tr>
+<td>Flux variability analysis</td>
+<td>the first 10 reactions by sorted identifier</td>
+<td>51.8 ms</td>
+<td>2.84 ms</td>
+<td>3.75 ms</td>
+<td>8.62 ms</td>
+</tr>
+<tr>
+<td>Single reaction deletion</td>
+<td>the same 10 reactions</td>
+<td>1.8 ms</td>
+<td>1.61 ms</td>
+<td>0.91 ms</td>
+<td>2.17 ms</td>
+</tr>
+<tr>
+<td>Single gene deletion</td>
+<td>the first 8 gene products by sorted identifier, plus <code>G_b2276</code> and <code>G_b0008</code></td>
+<td>1.6 ms</td>
+<td>1.52 ms</td>
+<td>0.83 ms</td>
+<td>2.03 ms</td>
+</tr>
+<tr>
+<td><strong>Light subset total</strong></td>
+<td></td>
+<td><strong>56.1 ms</strong></td>
+<td><strong>6.51 ms</strong></td>
+<td><strong>6.27 ms</strong></td>
+<td><strong>14.3 ms</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Both cobrapy columns are the same work on the same machine, measured on
+2026-12-07 with <code>processes=1</code>: cold is the first call of each helper, warm is the
+best of five. The difference is cobrapy building state it then keeps, and it is
+almost all in flux variability. Warm is the honest comparison, and it is the one
+the spike was held to. The <code>fbc-core</code> columns are the stage 0 spike, best of
+five, warm started from the basis of the wild type; <code>wasm32</code> is the same build
+run under wasmtime, giving bit-identical values at 2.3x the time.</p>
+<p>The two named gene products are not decoration. <code>G_b2276</code> is one subunit of the
+NADH dehydrogenase complex, joined by <code>and</code>, so knocking it out must knock out
+<code>R_NADH16</code>. <code>G_b0008</code> has the isozyme <code>talA</code>, joined by <code>or</code>, so knocking it out
+must change nothing. Those two cases are where cameo was silently wrong for
+years, and a benchmark which exercises the gene deletion path without them would
+have been green throughout.</p>
+<p><strong>Also in the light run, because coverage matters more than size:</strong> the
+infeasible variant (<code>R_ATPM</code> lower bound 500), the two-objective variant, and
+the gene-free variant, all three built in <code>tests/conftest.py</code> of
+<code>fbc_curation</code> today. Each is one flux balance analysis, so they cost almost
+nothing and they cover the status mapping, the per-objective reporting and the
+empty-table case.</p>
+<p><strong>A <code>--full</code> mode exists and is opt-in</strong>: every reaction and every gene of
+<code>iJR904</code> and <code>iJO1366</code>. It is for release time and for the headline numbers, and
+no everyday workflow depends on it.</p>
+<h2 id="architecture">Architecture</h2>
+<h3 id="stage-0-the-spike-throwaway">Stage 0: the spike (throwaway)</h3>
+<p>A scratch Rust binary outside both repositories which builds the flux balance
+analysis linear program for <code>e_coli_core</code> and <code>iJO1366</code> from hand-extracted
+stoichiometry and solves it with <code>feasible</code>. The spike is deleted; what it
+teaches comes back into this document.</p>
+<p>It runs the light subset defined below, on <code>e_coli_core</code> only, and it passes
+when all four hold:</p>
+<ol>
+<li>the objective value matches cobrapy to <code>1e-9</code> relative, and every value of
+   the light subset matches cobrapy within the FROG tolerance;</li>
+<li>the light subset runs in <strong>under what cobrapy with GLPK takes for the same
+   work warm</strong>, which the spike measured at 6.51 ms rather than the 26.1 ms
+   first recorded here - see the corrected table of the benchmark section, and
+   the result below for why the first figure was a cold measurement. Parity is
+   the floor, not the target;</li>
+<li>the infeasible <code>e_coli_core</code> variant of <code>tests/conftest.py</code> comes back
+   infeasible with a Farkas certificate, not with a tolerance verdict;</li>
+<li>ten consecutive runs give bit-identical output under the determinism settings
+   above.</li>
+</ol>
+<p>Nothing genome-scale is measured in the spike or in everyday work. <code>iJO1366</code> and
+<code>iJR904</code> appear once, at release time.</p>
+<p><strong>If it fails, no stage proceeds and we talk.</strong> The browser is not negotiable, so
+HiGHS is not a fallback: the options are a slower pure-Rust solver, a narrower
+first step, or waiting for <code>feasible</code> to mature. Stages 1 and 2 do not start
+before the spike result, and <code>crates/lp</code> keeps the <code>feasible</code> calls in one
+module, which is the only hedge taken.</p>
+<h4 id="the-result-it-passes">The result: it passes</h4>
+<p>Run on 2026-12-07 against <code>feasible</code> 0.4.0 and cobrapy 0.29.1 with GLPK, on
+<code>e_coli_core</code> read through the <code>sbmlsim-sbml</code> 0.73.0 reader of stage 1 rather
+than from hand-extracted stoichiometry, which stage 1 landing first made
+unnecessary. All four criteria hold.</p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. values match cobrapy</td>
+<td>objective to 3.8e-16 relative; flux variability to 1.8e-12, reaction deletion to 1.3e-14, gene deletion to 1.1e-15 absolute; no outcome disagrees about feasibility</td>
+</tr>
+<tr>
+<td>2. the light subset is fast enough</td>
+<td>6.27 ms warm against cobrapy's 6.51 ms: parity</td>
+</tr>
+<tr>
+<td>3. infeasible comes back certified</td>
+<td><code>Outcome::Infeasible</code> from the float solve, and <code>ExactOutcome::Infeasible</code> from <code>solve_exact</code> with a Farkas certificate of 73 multipliers, 56 of them non-zero</td>
+</tr>
+<tr>
+<td>4. ten runs are bit identical</td>
+<td>one distinct output over ten runs, native and in <code>wasm32</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The browser requirement is met, and more strongly than asked.</strong> The whole
+stack - the reader, <code>feasible</code>, and the <code>exact</code> feature with its rational
+arithmetic - builds for <code>wasm32-unknown-unknown</code> and for <code>wasm32-wasip1</code>
+without a shim. Run under wasmtime, the <code>wasm32</code> build gives output <strong>bit for
+bit identical</strong> to the native build: the same objective, the same flux
+variability bounds, the same deletion values, the same Farkas certificate. A
+witness in the browser is therefore the same witness as the one on the command
+line, not an approximation of it. It costs 2.3x the time: 14.3 ms warm against
+6.27 ms native.</p>
+<p><strong>Warm starting is what buys parity, and it is worth 4.4x.</strong> Cold, with every
+solve started from scratch, the light subset takes 27.75 ms; warm started from
+the basis of the wild type it takes 6.27 ms. The gain is in the loops, as
+expected, but not only in the one the design named - flux variability went 13.22
+to 3.75 ms, reaction deletion 7.18 to 0.91 ms, gene deletion 6.60 to 0.83 ms.</p>
+<p>Four corrections to this document came out of the spike.</p>
+<p><strong>The cobrapy baseline of the benchmark section was a cold measurement.</strong> The
+26.1 ms it records is what cobrapy costs on the first call of each helper, when
+it is building state it then keeps; the fifth call costs 6.5 ms. The table of
+the benchmark section now carries both. Two consequences: the real target is
+6.5 ms rather than 26.1 ms, four times tighter, and the design's reasoning that
+"almost all of cobrapy's time is the ten flux variability reactions, which is
+exactly the loop warm starting should win" does not hold warm, where flux
+variability is 2.8 ms of the 6.5 and the two deletion loops together are 3.1 ms.
+Parity was reached anyway, by warm starting all three loops rather than one.</p>
+<p><strong>A Farkas certificate needs the <code>exact</code> feature and <code>solve_exact</code>.</strong> The
+<code>Outcome::Infeasible</code> of the ordinary <code>solve</code> is a unit variant carrying
+nothing. <code>Model::solve_exact</code> returns <code>ExactOutcome::Infeasible</code> wrapping an
+<code>InfeasibilityCertificate</code> whose <code>farkas()</code> gives the row multipliers as
+<code>BigRational</code>. So criterion 3 is met, but by a second API and a second solve,
+not as a by-product of the first: <code>crates/lp</code> exposes both, and a FROG
+<code>infeasible</code> status is certified by the exact path.</p>
+<p><strong><code>feasible</code> 0.4 cannot remove a constraint.</strong> There is no <code>remove_constr</code>. A
+row is retired by setting its bounds to the whole line with
+<code>set_constr_bounds</code>, which is how flux variability holds the objective at its
+optimum and then lets it go. The objective row is added once at build time and
+reused, rather than added and dropped per analysis.</p>
+<p><strong>cobrapy strips the <code>R_</code> and <code>G_</code> prefixes</strong> that the SBML document carries, so
+its reaction and gene ids are <code>ACALD</code> and <code>b2276</code> where the document and this
+engine say <code>R_ACALD</code> and <code>G_b2276</code>. Stage 3 maps between them when it compares;
+the design's own named genes, <code>G_b2276</code> and <code>G_b0008</code>, are <code>b2276</code> and <code>b0008</code>
+to cobrapy. Both behaved as the benchmark section predicts: knocking out
+<code>G_b2276</code>, one subunit of an <code>and</code>, drops growth from 0.8739 to 0.2117, and
+knocking out <code>G_b0008</code>, one isozyme of an <code>or</code>, leaves it at 0.8739.</p>
+<p><strong>The risk that remains is the crate's youth</strong>, not its correctness. <code>feasible</code>
+0.4.0 had 31 downloads in all when the spike ran, and a solver this young will
+have bugs that a model outside <code>e_coli_core</code> finds. That is the risk
+<code>crates/lp</code> is a hedge against, and it is now the only open one: nothing about
+the API or the numbers argues against proceeding.</p>
+<p>The spike itself is deleted, as planned.</p>
+<h3 id="stage-1-fbc-in-sbmlsim-core">Stage 1: <code>fbc</code> in <code>sbmlsim-core</code></h3>
+<p><code>crates/sbml</code> of <code>sbmlsim-core</code> gains typed <code>fbc</code> support. Today it drops the
+package: a package with <code>required="false"</code> is ignored, and <code>fbc</code> is normally
+<code>required="false"</code> (<code>fbc:required="false"</code> and <code>fbc:strict="true"</code> in
+<code>e_coli_core.xml</code>). The lossless <code>crates/reader</code> does keep <code>fbc</code> elements, but
+only as untyped extension trees.</p>
+<p>Added to <code>sbmlsim_sbml::Model</code>:</p>
+<ul>
+<li><code>objectives: Vec&lt;Objective&gt;</code> with <code>id</code>, <code>kind</code> (maximize or minimize) and
+  <code>flux_objectives: Vec&lt;FluxObjective&gt;</code> of <code>reaction</code> and <code>coefficient</code>;
+  <code>active_objective: Option&lt;String&gt;</code>.</li>
+<li><code>gene_products: Vec&lt;GeneProduct&gt;</code> with <code>id</code>, <code>label</code>, <code>name</code>.</li>
+<li><code>strict: bool</code> from <code>fbc:strict</code>.</li>
+<li>On <code>Reaction</code>: <code>lower_flux_bound: Option&lt;String&gt;</code> and
+  <code>upper_flux_bound: Option&lt;String&gt;</code>, the parameter identifiers, and
+  <code>gene_product_association: Option&lt;Gpr&gt;</code>.</li>
+<li><code>Gpr</code> as a tree of <code>And(Vec&lt;Gpr&gt;)</code>, <code>Or(Vec&lt;Gpr&gt;)</code> and <code>Ref(String)</code>,
+  which is what <code>e_coli_core.xml</code> contains.</li>
+</ul>
+<p>Every one of these is an <strong>additive</strong> change to plain-data structs with <code>Vec</code>
+fields, and the ODE path must be unaffected: a consumer which does not read the
+new fields sees no difference, and the SBML Test Suite jobs already in
+<code>sbmlsim-core</code> CI are the guard on that. The one behavioural change is that
+<code>fbc</code> stops being discarded, which no ODE consumer observes.</p>
+<p>Flux bounds stay parameter references at this level; resolving them against
+<code>Model::parameters</code> is the job of <code>fbc-core</code>, which knows what a default bound
+means. <code>fbc</code> Version 3 <code>keyValuePair</code> and user-defined constraints are read if
+present and otherwise ignored; a quadratic objective is an error in <code>fbc-core</code>,
+not in the reader.</p>
+<p>This is published as <code>sbmlsim-sbml</code>, and it is a change which stands on its own:
+it turns the published crate into a general SBML reader rather than an
+ODE-specialised one. <code>sbmlsim-sbml</code> is the only crate of the workspace with
+<code>publish = true</code> and it is on crates.io at 0.68.0 while the workspace is at
+0.70.2, so stage 1 ends with a republish. That lag is the cost of approach B:
+<code>fbc-core</code> can only use what has been published.</p>
+<h3 id="stage-2-the-fbc-core-workspace">Stage 2: the <code>fbc-core</code> workspace</h3>
+<p>A new repository, <code>matthiaskoenig/fbc-core</code>, MIT, laid out like
+<code>sbmlsim-core</code>:</p>
+<ul>
+<li><code>crates/model</code> - the FBC model: identifiers, the stoichiometry in compressed
+  sparse column form, resolved flux bounds, objectives, gene products and
+  gene-protein-reaction trees, built from <code>sbmlsim_sbml::Model</code>. Flux bound
+  resolution, <code>strict</code> checking, and refusal of a model with an <code>fbc</code> plugin and
+  no objective live here.</li>
+<li><code>crates/lp</code> - the thin layer over <code>feasible</code>: build the flux balance linear
+  program from the model, change one bound, change the objective, re-solve with
+  the previous basis, read fluxes, reduced costs, duals and the status with its
+  certificate.</li>
+<li><code>crates/algorithms</code> - flux balance analysis, flux variability analysis,
+  single reaction deletion, single gene deletion, gene-protein-reaction
+  evaluation. One file per algorithm.</li>
+<li><code>crates/frog</code> - the FROG report: the four tables as plain data, serialised to
+  the shapes <code>fbc_curation</code> expects. No file writing, no COMBINE archive; that
+  stays in Python.</li>
+<li><code>crates/cli</code> - <code>fbc-core</code> on the command line, so the engine is usable without
+  Python.</li>
+<li><code>crates/python</code> - pyo3, abi3, maturin, following <code>crates/python</code> of
+  <code>sbmlsim-core</code>: one <code>#[pyfunction]</code> module per algorithm, published as
+  <code>fbc_core</code>.</li>
+<li><code>crates/wasm</code> - the <code>extern "C"</code> and JSON-through-module-memory pattern of
+  <code>crates/wasm</code> of <code>sbmlsim-core</code>, with a <code>js/*.mjs</code> wrapper, so that the
+  algorithms run in the browser and in <code>slidesim</code>.</li>
+</ul>
+<p>The split exists so that <code>crates/algorithms</code> has no idea how it is being called
+and <code>crates/model</code> has no idea what solves it.</p>
+<h3 id="the-algorithms">The algorithms</h3>
+<p>All four take a model and an objective identifier, because the FROG
+specification asks for an entry per objective of the model.</p>
+<p><strong>Flux balance analysis.</strong> Maximise or minimise the flux objective subject to
+<code>S v = 0</code> and <code>lb &lt;= v &lt;= ub</code>. Returns the objective value, the flux vector, and
+the status with a certificate when it is not optimal.</p>
+<p><strong>Flux variability analysis.</strong> Fix the objective at <code>fraction_of_optimum</code> times
+its optimum as an extra constraint, then minimise and maximise each reaction in
+turn, <strong>each re-solve warm-started from the basis of the previous one</strong>. The
+reference flux reported per reaction is its flux in the optimal solution, which
+is what the specification asks for and what cobrapy and cameo both got wrong
+until #110. A failed subproblem is a missing value for that direction only; the
+status is optimal if either direction solved.</p>
+<p><strong>Single reaction deletion.</strong> For each reaction, set both bounds to zero,
+re-solve warm-started, restore. <code>N</code> re-solves.</p>
+<p><strong>Single gene deletion.</strong> For each gene product, find the reactions whose
+gene-protein-reaction association evaluates to false once that gene is knocked
+out, set their bounds to zero, re-solve warm-started, restore. The
+gene-protein-reaction evaluation is three-valued over the <code>And</code>/<code>Or</code>/<code>Ref</code> tree
+and is its own unit-tested function, because this is exactly where cameo was
+wrong: a reaction with <code>or</code> over two genes must survive the loss of one
+(<code>G_b0008</code>, which has the isozyme <code>talA</code>), and a reaction with <code>and</code> over
+subunits must not (<code>G_b2276</code>, a subunit of the NADH dehydrogenase complex).
+<code>tests/test_gene_deletion.py</code> of <code>fbc_curation</code> already encodes both; the Rust
+tests mirror them.</p>
+<h3 id="solver-outcomes-frog-statuses-and-edge-cases">Solver outcomes, FROG statuses and edge cases</h3>
+<p>The FROG <code>StatusCode</code> has two values, <code>optimal</code> and <code>infeasible</code>, and a missing
+numeric value is an empty field. That is fixed by the specification and by
+<code>fbc_curation</code>, so the mapping is forced:</p>
+<ul>
+<li>optimal, certificate not needed: <code>optimal</code> with the value.</li>
+<li>certified infeasible or unbounded: <code>infeasible</code>, empty value, and the
+  certificate goes to the log and to the <code>fbc-core</code> API, not into the report.</li>
+<li>anything else - iteration limit, time limit, numerical trouble, a certificate
+  which does not verify: <code>infeasible</code> in the report, with the real outcome
+  logged at error level. #110 left non-optimal statuses as a known limitation
+  for exactly this reason; <code>fbc-core</code> does not invent a third status.</li>
+<li>a failed flux variability direction is a missing value <strong>for that direction
+  only</strong>, and the row's status is <code>optimal</code> if either direction solved. This is
+  the "compound termination status" rule of the specification, and getting it
+  wrong in both backends is what #110 had to fix.</li>
+<li>a deletion which makes the model infeasible is <code>infeasible</code> with an empty
+  value, not zero.</li>
+</ul>
+<p>Model cases, answered from the FROG specification and from the existing test
+models rather than left to guesswork:</p>
+<ul>
+<li><strong>No flux bound on a reaction.</strong> With <code>fbc:strict="true"</code> every reaction must
+  carry both bounds, so a missing bound is an error, not a default.
+  <code>e_coli_core.xml</code> references the parameters <code>cobra_default_lb</code>,
+  <code>cobra_default_ub</code> and <code>cobra_0_bound</code>; resolving a bound means looking the
+  parameter up, and a bound which names a non-existent or non-constant parameter
+  is an error.</li>
+<li><strong>A model with no gene products.</strong> The gene deletion table is empty and the
+  header row is still written. <code>e_coli_core_no_genes.xml</code> and
+  <code>test_report_tsv_header_no_genes</code> already pin this.</li>
+<li><strong>A gene product in no association.</strong> It is essential for no reaction, so its
+  deletion knocks out nothing and the value equals the wild type. This matches
+  what <code>Curator._knockout_reactions_for_genes</code> returns today.</li>
+<li><strong><code>fbc:strict="false"</code>.</strong> Read and reported, and the flux analyses still run;
+  a non-strict model may carry bounds which are not constant parameters, and
+  those are an error for the analysis.</li>
+<li><strong><code>fbc</code> Version 1.</strong> Builder's call: read through the same typed path where
+  the constructs coincide, and refuse a model whose objectives cannot be
+  recovered, with a clear error. The Python path reaches V1 models through
+  libsbml up-conversion today, and <code>_read_objective_information</code> already has a
+  branch for a model without an <code>fbc</code> plugin.</li>
+<li><strong>A quadratic objective, or <code>fbc</code> V3 user-defined constraints.</strong> Read if
+  present, refused for the flux analyses in the first step.</li>
+</ul>
+<h3 id="stage-3-fbc_curation-drops-cameo">Stage 3: <code>fbc_curation</code> drops cameo</h3>
+<p>The cameo footprint is small and contained:</p>
+<ul>
+<li>delete <code>src/fbc_curation/cameo/</code> (four vendored files) and
+  <code>src/fbc_curation/curator/cameo_curator.py</code>;</li>
+<li>add <code>src/fbc_curation/curator/fbccore_curator.py</code>, a <code>CuratorFbcCore(Curator)</code>
+  which calls <code>fbc_core</code> and fills the same <code>Frog*</code> models. It implements the
+  existing interface - <code>read_model</code>, <code>set_metadata</code>, <code>objectives</code>, <code>fva</code>,
+  <code>gene_deletions</code>, <code>reaction_deletions</code> - so <code>Curator.run</code> and everything above
+  it is untouched;</li>
+<li><code>worker.py</code>: the curator list becomes <code>["cobrapy", "fbccore"]</code> in the loop at
+  line 84 and in <code>_frog_for_sbml</code>;</li>
+<li><code>metadata.json</code> <code>software</code> gains an <code>fbc_core</code> entry with the crate version,
+  and <code>solver</code> reports <code>feasible</code> with its version;</li>
+<li>tests: <code>tests/test_gene_deletion.py</code>, <code>tests/test_report.py</code> and
+  <code>tests/test_examples.py</code> swap <code>CuratorCameo</code> for <code>CuratorFbcCore</code>, keeping
+  every assertion, so the new backend has to pass the tests the old one passed;</li>
+<li><code>benchmark/scripts/run_fbc_curation.py</code> and the sample output in <code>README.md</code>
+  and <code>docs/README.md</code> follow;</li>
+<li><code>fbc_core</code> becomes a dependency of <code>fbc_curation</code>, and the example FROG
+  archives are regenerated.</li>
+</ul>
+<p>The FROG report format does not change. The <code>frog_id</code> of the second backend
+changes from <code>cameo</code> to <code>fbccore</code>, which is a label inside the archive, not a
+format change.</p>
+<h2 id="release-and-delivery">Release and delivery</h2>
+<p>Builder's calls, so that the stages are not blocked on each other:</p>
+<ul>
+<li>During development <code>fbc-core</code> depends on <code>sbmlsim-sbml</code> by path or git, and
+  <code>fbc_curation</code> depends on <code>fbc_core</code> by path. Neither stage <strong>merges</strong> on such
+  a dependency.</li>
+<li>Stage 1 ends with a <code>sbmlsim-core</code> release off <code>develop</code> - <code>release/x.y.z</code>, a
+  <code>release-notes/x.y.z.md</code>, the tag, and <code>cargo publish -p sbmlsim-sbml</code>.</li>
+<li><code>fbc_core</code> goes to PyPI as a maturin abi3 wheel for manylinux, macOS (both
+  architectures) and Windows, following <code>crates/python</code> and <code>pyproject.toml</code> of
+  <code>sbmlsim-core</code>. <code>fbc-core</code> has no C dependency, so the wheel matrix is simple.</li>
+<li>Stage 3 merges only after the first <code>fbc_core</code> release is on PyPI, because
+  <code>fbc_curation</code> CI has to be able to install it. This also means
+  <code>fbc_curation</code> can keep cameo until the moment it is replaced, and the two
+  never coexist in a release.</li>
+</ul>
+<h2 id="what-success-looks-like">What success looks like</h2>
+<ul>
+<li><code>fbc-core</code> and cobrapy are "FROG reproducible" under
+  <code>FrogComparison.compare_reports</code> on all eight models of the #110 test set,
+  including the infeasible, two-objective and gene-free variants of
+  <code>e_coli_core</code>.</li>
+<li>The gene deletion regression of #108 cannot recur: a test asserts
+  <code>G_b2276 &lt; 0.5</code> and <code>G_b0008</code> equals the wild type.</li>
+<li>The light benchmark is faster than the 26.1 ms cobrapy baseline, and it runs
+  on every commit. The genome-scale number is a release-time measurement, not a
+  development gate.</li>
+<li><code>cargo test</code>, <code>clippy -D warnings</code> and the <code>wasm32</code> build are green, and the
+  Python wheel and the browser demo both run <code>e_coli_core</code>.</li>
+<li>The browser demo runs the whole light benchmark client-side, with no network
+  call after the page and the module have loaded. This is the requirement, so it
+  is a test, not a demo: if it cannot run in the page, the step is not done.</li>
+<li><code>src/fbc_curation</code> contains no cameo.</li>
+</ul>
+<h2 id="what-is-left-to-the-builder">What is left to the builder</h2>
+<ul>
+<li>The internal shape of <code>crates/lp</code>: whether a bound change goes through a
+  handle type or through indices, and how the basis is carried between
+  re-solves. Keep it small, and keep <code>feasible</code> out of <code>crates/algorithms</code>.</li>
+<li>Whether flux variability analysis parallelises over reactions natively. Warm
+  starting is sequential by nature, so the obvious form is chunks of reactions,
+  one warm-started solver per thread. Do not build it until the light benchmark
+  says the sequential version is the bottleneck, and keep the single-threaded
+  path, because <code>wasm32</code> is the requirement and it has no threads.</li>
+<li>The exact JSON contract between Python and Rust. Follow <code>crates/abi</code> of
+  <code>sbmlsim-core</code>; a versioned shape per algorithm.</li>
+<li>Tolerances. The FROG specification's <code>1e-6 + 1e-4 max(|a|,|b|)</code> governs the
+  comparison, not the solver; pick solver tolerances that make that comparison
+  hold and write down which ones.</li>
+<li>Whether <code>fbc-core</code> emits the Farkas certificate into the FROG report. The
+  specification has no field for it, so for now it belongs in the log and in the
+  <code>fbc-core</code> API, not in <code>metadata.json</code>. Raising a field for it with the
+  specification authors is a separate conversation.</li>
+<li><code>fbc</code> Version 3 user-defined constraints: read and refused for the flux
+  analyses in the first step. Revisit when a model needs them.</li>
+</ul>
+<h2 id="questions-from-the-conversation-and-their-answers">Questions from the conversation, and their answers</h2>
+<p>All three are answered. The answers bind; where one contradicts an earlier
+section of this document, the answer is what holds.</p>
+<ol>
+<li><strong>Its own repository.</strong> <code>matthiaskoenig/fbc-core</code> exists as of 2026-12-07,
+   MIT, public, with <code>develop</code> as its default branch, as the family's other
+   repositories are. Stage 2a, the engine, is merged into it.</li>
+<li><strong>The <code>frog_id</code> of the second backend is <code>fbc-core</code></strong>, not <code>fbccore</code> and not
+   <code>cameo</code>. Answered 2026-12-07. Every <code>fbccore</code> spelling elsewhere in this
+   document - in the Stage 3 file list, in the curator list of <code>worker.py</code>, and
+   in the sentence about the report format - is superseded by <code>fbc-core</code>. The
+   Python module and distribution names stay <code>fbc_core</code>, since a hyphen is not
+   legal in a Python identifier; it is the label inside the archive that reads
+   <code>fbc-core</code>.</li>
+<li><strong>The exact rational mode is an alternative mode</strong>, answered 2026-12-07, and
+   so it arrives earlier than this document planned: it is Task 1 of the stage 2b
+   plan rather than later work. It is opt-in per call and never the default,
+   because the float mode is what FROG reports today and what the comparison
+   against cobrapy is against. <code>feasible</code> 0.4.0 carries everything needed -
+   <code>ExactOutcome::Optimal(ExactSolution)</code> with <code>objective() -&gt; &amp;BigRational</code> and
+   <code>values()</code>, and an <code>Unbounded</code> variant that certifies unboundedness where the
+   float path reports it with nothing attached. The FROG tables keep exactly the
+   shape <code>frog.py</code> fixes; what the mode changes is that their numbers are the
+   correctly rounded value of the true optimum and identical on every platform,
+   which is the reproducibility issue #110 was about. The rational itself is
+   reported in one added field, <code>exact_objective</code>, as a
+   <code>"numerator/denominator"</code> string, JSON having no rational type.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
+</html>

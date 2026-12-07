@@ -1,0 +1,1408 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+        <meta name="author" content="Matthias König">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>fbc-core Stage 2a: the engine - fbc_curation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#fbc-core-stage-2a-the-engine" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="fbc_curation" class="md-header__button md-logo" aria-label="fbc_curation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            fbc_curation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              fbc-core Stage 2a: the engine
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="fbc_curation" class="md-nav__button md-logo" aria-label="fbc_curation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    fbc_curation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FROG files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Structure
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="File Structure">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-the-workspace-and-the-fbc-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: The workspace and the FBC model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-the-stoichiometry-in-compressed-sparse-column-form" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: The stoichiometry in compressed sparse column form
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-gene-protein-reaction-evaluation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Gene-protein-reaction evaluation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-crateslp-the-layer-over-feasible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: crates/lp, the layer over feasible
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-flux-balance-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: Flux balance analysis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-flux-variability-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: Flux variability analysis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-reaction-and-gene-deletion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: Reaction and gene deletion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-8-cratesfrog-and-the-light-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 8: crates/frog and the light benchmark
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notes-for-the-executor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notes for the executor
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="fbc-core-stage-2a-the-engine">fbc-core Stage 2a: the engine</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> A new Rust workspace, <code>matthiaskoenig/fbc-core</code>, whose engine reads an SBML <code>fbc</code> model through <code>sbmlsim-sbml</code> and produces every number a FROG report needs - flux balance analysis, flux variability analysis, single reaction deletion, single gene deletion - matching cobrapy and running in the browser.</p>
+<p><strong>Architecture:</strong> Four crates with one direction of dependency. <code>crates/model</code> turns <code>sbmlsim_sbml::Model</code> into a solver-ready problem (identifiers, stoichiometry in compressed sparse column form, resolved flux bounds, gene-protein-reaction trees) and knows nothing about what solves it. <code>crates/lp</code> is the only place <code>feasible</code> is named: build the linear program, change one bound, change the objective, re-solve from the previous basis, read the status with its certificate. <code>crates/algorithms</code> has no idea how it is called. <code>crates/frog</code> turns results into the four tables as plain data, with no file writing.</p>
+<p><strong>Tech Stack:</strong> Rust edition 2024, toolchain 1.100.0; <code>sbmlsim-sbml</code> 0.73 (crates.io); <code>feasible</code> 0.4 with the <code>exact</code> feature; <code>serde</code> and <code>serde_json</code>; <code>criterion</code> for the benchmark.</p>
+<p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-07-fbc-core-design.md</code> (this repository). Read its Stage 2, "The algorithms", "Solver outcomes, FROG statuses and edge cases", Determinism and benchmark sections, and the Stage 0 result, which corrects four things the earlier text said.</p>
+<p><strong>Scope:</strong> This is plan 2a of two. It ends with a working engine, exercised by <code>cargo test</code> and by the light benchmark. Plan 2b adds <code>crates/cli</code>, <code>crates/python</code>, <code>crates/wasm</code>, the <code>js/*.mjs</code> wrapper and the browser demo test, which is where the browser requirement is <em>proven</em>; this plan only keeps the path open by building for <code>wasm32</code> in CI.</p>
+<h2 id="global-constraints">Global Constraints</h2>
+<ul>
+<li>MIT license. A GPL dependency is excluded: no GLPK, no <code>kair</code>.</li>
+<li><strong>The browser is a hard requirement, not a preference.</strong> Everything in the core path must build for <code>wasm32-unknown-unknown</code>. No C or C++ dependency anywhere in this workspace.</li>
+<li>Edition 2024, toolchain 1.100.0, shared workspace version, <code>cargo clippy --all-targets --all-features -- -D warnings</code>, <code>cargo fmt --check</code>, a per-crate <code>wasm32-wasip1</code> lint step in CI.</li>
+<li>Determinism over raw speed: <code>Method::Auto</code>, <code>threads(1)</code>, <code>concurrent(false)</code>, the same settings on <code>wasm32</code>. <code>feasible</code> 0.4 has no <code>Method::Dual</code>; <code>Auto</code> is dual simplex once a start basis is given.</li>
+<li><code>feasible</code> 0.4 has no <code>remove_constr</code>. A row is retired by <code>set_constr_bounds(c, (f64::NEG_INFINITY, f64::INFINITY))</code>.</li>
+<li>A Farkas certificate comes only from <code>Model::solve_exact</code> (the <code>exact</code> feature), never from <code>solve</code>.</li>
+<li>The FROG <code>StatusCode</code> has exactly two values, <code>optimal</code> and <code>infeasible</code>. No third status is invented. A missing numeric value is <code>None</code>.</li>
+<li><code>fbc-core</code> produces numbers, not file formats. No COMBINE archive, no TSV writing, no <code>metadata.json</code>.</li>
+<li>Never add agent attribution to a commit message, a pull request body, a comment or a document.</li>
+</ul>
+<h2 id="review-focus">Review Focus</h2>
+<p>Five conditions the spec implies that no task's own happy path exercises, most likely to bite first:</p>
+<ol>
+<li><strong>A resolved lower bound above the upper bound.</strong> The parameters a reaction names can resolve to <code>lb &gt; ub</code>, which makes the problem infeasible for a reason that is the model's, not the biology's. A person expects a named model error, not a bare <code>infeasible</code>. Pinned in Task 1.</li>
+<li><strong><code>fraction_of_optimum</code> against a minimised objective.</strong> Holding the objective at a fraction of its optimum is <code>&gt;= fraction * z</code> for a maximised objective and <code>&lt;= fraction * z</code> for a minimised one. Getting the sign wrong gives plausible, wrong bounds. Pinned in Task 6.</li>
+<li><strong>The same species twice in one reaction's reactants or products.</strong> Its stoichiometric coefficients must sum, not overwrite, or the column is silently wrong. Pinned in Task 2.</li>
+<li><strong>A reaction naming a species that <code>listOfSpecies</code> does not declare.</strong> The row does not exist, so the constraint cannot be built; a person expects a refusal naming the species, not a dropped row and a quietly different model. Pinned in Task 2.</li>
+<li><strong>Gene deletion keyed by <code>fbc:id</code> against <code>fbc:label</code>.</strong> A <code>geneProduct</code> has both and they differ (<code>G_b0008</code> against <code>b0008</code>); keying the knockout on the wrong one knocks out nothing and every gene deletion returns the wild type, which is exactly the shape of issue #108. Pinned in Task 3.</li>
+</ol>
+<hr />
+<h2 id="file-structure">File Structure</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Cargo.toml</code></td>
+<td>workspace: members, <code>[workspace.package]</code>, <code>[workspace.dependencies]</code></td>
+</tr>
+<tr>
+<td><code>rust-toolchain.toml</code></td>
+<td>pins 1.100.0</td>
+</tr>
+<tr>
+<td><code>.github/workflows/ci.yml</code></td>
+<td>fmt, clippy, test, <code>wasm32-wasip1</code> clippy and test, <code>wasm32-unknown-unknown</code> build</td>
+</tr>
+<tr>
+<td><code>crates/model/src/lib.rs</code></td>
+<td><code>FbcModel</code>, <code>from_sbml</code>, the error type</td>
+</tr>
+<tr>
+<td><code>crates/model/src/bounds.rs</code></td>
+<td>flux bound resolution against parameters, <code>strict</code> checking</td>
+</tr>
+<tr>
+<td><code>crates/model/src/stoichiometry.rs</code></td>
+<td>compressed sparse column matrix</td>
+</tr>
+<tr>
+<td><code>crates/model/src/gpr.rs</code></td>
+<td>gene-protein-reaction evaluation</td>
+</tr>
+<tr>
+<td><code>crates/lp/src/lib.rs</code></td>
+<td><code>Lp</code> over <code>feasible</code>: build, bounds, objective, warm-started re-solve, status</td>
+</tr>
+<tr>
+<td><code>crates/algorithms/src/fba.rs</code></td>
+<td>flux balance analysis</td>
+</tr>
+<tr>
+<td><code>crates/algorithms/src/fva.rs</code></td>
+<td>flux variability analysis</td>
+</tr>
+<tr>
+<td><code>crates/algorithms/src/deletion.rs</code></td>
+<td>single reaction and single gene deletion</td>
+</tr>
+<tr>
+<td><code>crates/frog/src/lib.rs</code></td>
+<td>the four tables as plain data, the status mapping</td>
+</tr>
+<tr>
+<td><code>benches/light.rs</code></td>
+<td>the light subset of the benchmark section</td>
+</tr>
+<tr>
+<td><code>tests/data/e_coli_core.xml</code></td>
+<td>the model, copied from <code>fbc_curation</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="task-1-the-workspace-and-the-fbc-model">Task 1: The workspace and the FBC model</h3>
+<p><strong>Files:</strong>
+- Create: <code>Cargo.toml</code>, <code>rust-toolchain.toml</code>, <code>LICENSE</code>, <code>README.md</code>, <code>.gitignore</code>, <code>.github/workflows/ci.yml</code>
+- Create: <code>crates/model/Cargo.toml</code>, <code>crates/model/src/lib.rs</code>, <code>crates/model/src/bounds.rs</code>
+- Create: <code>crates/model/tests/model.rs</code>, <code>crates/model/tests/data/e_coli_core.xml</code> (copy of <code>src/fbc_curation/resources/examples/models/e_coli_core.xml</code> from this repository)</p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>sbmlsim_sbml::{read, Model, Fbc, Gpr, Objective, ObjectiveKind}</code> from <code>sbmlsim-sbml</code> 0.73.
+- Produces:
+  - <code>pub struct FbcModel { pub reactions: Vec&lt;String&gt;, pub species: Vec&lt;String&gt;, pub lower: Vec&lt;f64&gt;, pub upper: Vec&lt;f64&gt;, pub objectives: Vec&lt;FbcObjective&gt;, pub active_objective: usize, pub gene_products: Vec&lt;GeneProduct&gt;, pub associations: Vec&lt;Option&lt;Gpr&gt;&gt;, pub strict: bool }</code> - <code>lower</code>, <code>upper</code> and <code>associations</code> are indexed like <code>reactions</code>
+  - <code>pub struct FbcObjective { pub id: String, pub maximize: bool, pub terms: Vec&lt;(usize, f64)&gt; }</code> - the <code>usize</code> is a reaction index
+  - <code>pub struct GeneProduct { pub id: String, pub label: String }</code>
+  - <code>pub fn FbcModel::from_sbml(model: &amp;sbmlsim_sbml::Model) -&gt; Result&lt;FbcModel, ModelError&gt;</code>
+  - <code>pub fn FbcModel::reaction_index(&amp;self, id: &amp;str) -&gt; Option&lt;usize&gt;</code>
+  - <code>pub enum ModelError</code> with variants <code>NoFbc</code>, <code>NoObjective</code>, <code>UnknownActiveObjective(String)</code>, <code>MissingBound { reaction: String }</code>, <code>UnknownBoundParameter { reaction: String, parameter: String }</code>, <code>NonConstantBoundParameter { reaction: String, parameter: String }</code>, <code>NonFiniteBound { reaction: String, parameter: String }</code>, <code>EmptyBoundRange { reaction: String, lower: f64, upper: f64 }</code>, <code>UnknownSpecies { reaction: String, species: String }</code>, <code>UnknownObjectiveReaction { objective: String, reaction: String }</code>, <code>QuadraticObjective { objective: String }</code>, <code>UserDefinedConstraints</code>, <code>Read(sbmlsim_sbml::ReadError)</code></p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong> in <code>crates/model/tests/model.rs</code></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn e_coli_core_resolves_its_bounds_from_parameters() {
+    let m = ecoli();
+    let i = m.reaction_index(&quot;R_ATPM&quot;).unwrap();
+    assert_eq!((m.lower[i], m.upper[i]), (8.39, 1000.0));
+    assert_eq!(m.reactions.len(), 95);
+    assert_eq!(m.gene_products.len(), 137);
+    assert!(m.strict);
+}
+
+#[test]
+fn the_active_objective_is_the_one_the_model_names() {
+    let m = ecoli();
+    assert_eq!(m.objectives[m.active_objective].id, &quot;obj&quot;);
+    assert!(m.objectives[m.active_objective].maximize);
+    let (r, c) = m.objectives[m.active_objective].terms[0];
+    assert_eq!((m.reactions[r].as_str(), c), (&quot;R_BIOMASS_Ecoli_core_w_GAM&quot;, 1.0));
+}
+
+#[test]
+fn a_bound_naming_no_parameter_is_refused() { /* ModelError::UnknownBoundParameter */ }
+
+#[test]
+fn a_bound_naming_a_non_constant_parameter_is_refused() { /* ModelError::NonConstantBoundParameter */ }
+
+#[test]
+fn a_reaction_without_both_bounds_under_strict_is_refused() { /* ModelError::MissingBound */ }
+
+#[test]
+fn a_model_with_fbc_and_no_objective_is_refused() { /* ModelError::NoObjective */ }
+
+#[test]
+fn a_lower_bound_above_the_upper_bound_is_refused() {
+    // Review Focus 1: a named model error, not a bare infeasible
+    let err = from_str(&amp;with_bounds(&quot;R_ATPM&quot;, 10.0, 5.0)).unwrap_err();
+    assert!(matches!(err, ModelError::EmptyBoundRange { lower: 10.0, upper: 5.0, .. }));
+}
+
+#[test]
+fn a_non_finite_bound_is_refused() { /* nan and inf both give NonFiniteBound */ }
+
+#[test]
+fn a_quadratic_flux_objective_is_refused() {
+    // the reader gives VariableType::Quadratic; the flux analyses are linear, so the model is
+    // read and the analysis refused, per the spec's &quot;read if present, refused in the first step&quot;
+    assert!(matches!(from_str(QUADRATIC_OBJECTIVE).unwrap_err(),
+        ModelError::QuadraticObjective { objective } if objective == &quot;obj&quot;));
+}
+
+#[test]
+fn a_model_with_user_defined_constraints_is_refused() {
+    // fbc V3 listOfUserDefinedConstraints: the reader sets has_user_defined_constraints
+    assert!(matches!(from_str(USER_DEFINED_CONSTRAINT).unwrap_err(),
+        ModelError::UserDefinedConstraints));
+}
+
+#[test]
+fn an_fbc_version_1_model_is_read_where_the_constructs_coincide() {
+    // V1 has listOfFluxBounds rather than bounds on the reaction, which the reader refuses
+    // outright; what must hold is that the refusal names the construct, so a person reading
+    // the error knows to up-convert rather than guessing the model is malformed
+    let err = from_str(FBC_V1).unwrap_err();
+    assert!(err.to_string().contains(&quot;fbc&quot;), &quot;{err}&quot;);
+}
+</code></pre>
+<p>Write the helpers <code>ecoli()</code> (reads <code>tests/data/e_coli_core.xml</code> through <code>sbmlsim_sbml::read</code> and <code>FbcModel::from_sbml</code>), <code>from_str(&amp;str)</code>, and <code>with_bounds(reaction, lower, upper)</code> (an inline minimal <code>fbc</code> document with one reaction and two parameters) in the same file.</p>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-model</code>
+Expected: the crate does not build - <code>FbcModel</code> is not defined.</p>
+<ul>
+<li>[ ] <strong>Step 3: Scaffold the workspace</strong></li>
+</ul>
+<p>Root <code>Cargo.toml</code> with <code>[workspace]</code>, <code>resolver = "3"</code>, <code>members = ["crates/model"]</code>, <code>[workspace.package]</code> carrying <code>version = "0.1.0"</code>, <code>edition = "2024"</code>, <code>license = "MIT"</code>, <code>authors = ["Matthias König"]</code>, <code>repository = "https://github.com/matthiaskoenig/fbc-core"</code>, and <code>[workspace.dependencies]</code> pinning <code>sbmlsim-sbml = "0.73"</code>, <code>feasible = { version = "0.4", features = ["exact"] }</code>, <code>serde = { version = "1", features = ["derive"] }</code>, <code>serde_json = "1"</code>, <code>thiserror = "2"</code>. <code>rust-toolchain.toml</code> pins <code>channel = "1.100.0"</code> with the <code>wasm32-unknown-unknown</code> and <code>wasm32-wasip1</code> targets. Crate names are <code>fbc-core-model</code>, <code>fbc-core-lp</code>, <code>fbc-core-algorithms</code>, <code>fbc-core-frog</code>; the workspace is added to each later task's <code>members</code>.</p>
+<ul>
+<li>[ ] <strong>Step 4: Implement <code>FbcModel::from_sbml</code> and bound resolution</strong></li>
+</ul>
+<p><code>ModelError</code> derives <code>thiserror::Error</code>. Bound resolution: a reaction's <code>lower_flux_bound</code> and <code>upper_flux_bound</code> name parameters; look each up in <code>model.parameters</code>, require <code>constant == true</code> and a finite <code>value</code>, and refuse per the error variants above. Under <code>strict</code> a reaction missing either bound is <code>MissingBound</code>; with <code>strict == false</code> a missing bound is <code>f64::NEG_INFINITY</code> or <code>f64::INFINITY</code> respectively, since the analysis can still run. A flux objective whose <code>variable_type</code> is <code>Quadratic</code> is <code>QuadraticObjective</code>, and a model whose <code>has_user_defined_constraints</code> is set is <code>UserDefinedConstraints</code>: both are read by the reader and refused here, which is where "read if present, refused for the flux analyses in the first step" is enforced. Reaction and species indices come from document order, so two reads of one document give identical indices.</p>
+<ul>
+<li>[ ] <strong>Step 5: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-model</code>
+Expected: 12 passed.</p>
+<ul>
+<li>[ ] <strong>Step 6: Add CI and verify it locally</strong></li>
+</ul>
+<p><code>.github/workflows/ci.yml</code> runs, on push and pull request: <code>cargo fmt --check</code>, <code>cargo clippy --all-targets --all-features -- -D warnings</code>, <code>cargo test --all-features</code>, <code>cargo clippy --all-targets --target wasm32-wasip1 -- -D warnings</code>, <code>cargo test --target wasm32-wasip1</code>, and <code>cargo build --target wasm32-unknown-unknown</code>.</p>
+<p>Run: <code>cargo fmt --check &amp;&amp; cargo clippy --all-targets --all-features -- -D warnings &amp;&amp; cargo build --target wasm32-unknown-unknown</code>
+Expected: all three clean.</p>
+<ul>
+<li>[ ] <strong>Step 7: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A
+git commit -m &quot;feat(model): the workspace and the FBC model with resolved flux bounds&quot;
+</code></pre>
+<hr />
+<h3 id="task-2-the-stoichiometry-in-compressed-sparse-column-form">Task 2: The stoichiometry in compressed sparse column form</h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/model/src/stoichiometry.rs</code>
+- Modify: <code>crates/model/src/lib.rs</code> (add the field and the module)
+- Test: <code>crates/model/tests/stoichiometry.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>FbcModel</code> from Task 1.
+- Produces:
+  - <code>pub struct Stoichiometry { pub columns: Vec&lt;usize&gt;, pub rows: Vec&lt;usize&gt;, pub values: Vec&lt;f64&gt;, pub n_rows: usize }</code> - compressed sparse column, <code>columns</code> of length <code>reactions.len() + 1</code>
+  - <code>pub fn Stoichiometry::column(&amp;self, reaction: usize) -&gt; impl Iterator&lt;Item = (usize, f64)&gt; + '_</code>
+  - a new field <code>pub stoichiometry: Stoichiometry</code> on <code>FbcModel</code>, and <code>pub species</code> restricted to the species that carry a row</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong> in <code>crates/model/tests/stoichiometry.rs</code></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn the_column_of_a_reaction_is_its_stoichiometry() {
+    let m = ecoli();
+    let i = m.reaction_index(&quot;R_PGI&quot;).unwrap();
+    let mut col: Vec&lt;(String, f64)&gt; = m.stoichiometry.column(i)
+        .map(|(r, v)| (m.species[r].clone(), v)).collect();
+    col.sort();
+    assert_eq!(col, vec![(&quot;M_g6p_c&quot;.to_string(), -1.0), (&quot;M_f6p_c&quot;.to_string(), 1.0)]
+        .into_iter().collect::&lt;std::collections::BTreeSet&lt;_&gt;&gt;().into_iter().collect::&lt;Vec&lt;_&gt;&gt;());
+}
+
+#[test]
+fn a_boundary_species_carries_no_row() {
+    // every species with boundary_condition true is absent from `species`
+}
+
+#[test]
+fn the_same_species_twice_in_one_reaction_sums() {
+    // Review Focus 3: 2 A -&gt; B written as two reactant references of A gives -2.0, not -1.0
+    let m = from_str(DOUBLED_REACTANT).unwrap();
+    let col: Vec&lt;(usize, f64)&gt; = m.stoichiometry.column(0).collect();
+    assert_eq!(col.iter().filter(|(r, _)| m.species[*r] == &quot;A&quot;).map(|(_, v)| *v).sum::&lt;f64&gt;(), -2.0);
+    assert_eq!(col.iter().filter(|(r, _)| m.species[*r] == &quot;A&quot;).count(), 1);
+}
+
+#[test]
+fn a_species_a_reaction_names_but_the_model_does_not_declare_is_refused() {
+    // Review Focus 4
+    assert!(matches!(from_str(UNDECLARED_SPECIES).unwrap_err(),
+        ModelError::UnknownSpecies { species, .. } if species == &quot;M_ghost_c&quot;));
+}
+
+#[test]
+fn a_species_on_both_sides_cancels_to_its_net_coefficient() {
+    // A + B -&gt; A + C leaves A with 0.0; the entry is dropped, not stored as zero
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-model --test stoichiometry</code>
+Expected: FAIL - no field <code>stoichiometry</code>.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement <code>Stoichiometry</code></strong></li>
+</ul>
+<p>Build per reaction: accumulate <code>species index -&gt; coefficient</code> in a <code>BTreeMap</code>, reactants negative and products positive, <code>stoichiometry</code> defaulting to 1.0 when absent, summing duplicates; drop an entry whose sum is exactly 0.0; append in row order so each column is sorted. A species with <code>boundary_condition == true</code> carries no row, and a reference to a species the model does not declare is <code>ModelError::UnknownSpecies</code>.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-model</code>
+Expected: 17 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(model): the stoichiometry in compressed sparse column form&quot;
+</code></pre>
+<hr />
+<h3 id="task-3-gene-protein-reaction-evaluation">Task 3: Gene-protein-reaction evaluation</h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/model/src/gpr.rs</code>
+- Test: <code>crates/model/tests/gpr.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>sbmlsim_sbml::Gpr</code>, <code>FbcModel</code> from Task 1.
+- Produces:
+  - <code>pub fn active(gpr: &amp;Gpr, knocked_out: &amp;str) -&gt; bool</code> - whether the reaction can still carry flux
+  - <code>pub fn FbcModel::knockouts(&amp;self, gene_id: &amp;str) -&gt; Vec&lt;usize&gt;</code> - the reaction indices a gene's loss disables
+  - <code>pub fn FbcModel::gene_index(&amp;self, id_or_label: &amp;str) -&gt; Option&lt;usize&gt;</code></p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong> in <code>crates/model/tests/gpr.rs</code></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn an_or_survives_the_loss_of_one_branch() {
+    // issue #108: G_b0008 has the isozyme talA, so R_TALA survives
+    let m = ecoli();
+    assert!(!m.knockouts(&quot;G_b0008&quot;).iter()
+        .any(|&amp;i| m.reactions[i] == &quot;R_TALA&quot;));
+}
+
+#[test]
+fn an_and_does_not_survive_the_loss_of_one_subunit() {
+    // G_b2276 is a subunit of the NADH dehydrogenase complex
+    let m = ecoli();
+    assert!(m.knockouts(&quot;G_b2276&quot;).iter()
+        .any(|&amp;i| m.reactions[i] == &quot;R_NADH16&quot;));
+}
+
+#[test]
+fn a_reaction_with_no_association_is_never_knocked_out() {
+    // the #108 shape: an absent association must not evaluate to false for every gene
+    let m = ecoli();
+    let free: Vec&lt;usize&gt; = (0..m.reactions.len())
+        .filter(|&amp;i| m.associations[i].is_none()).collect();
+    assert!(!free.is_empty());
+    for g in &amp;m.gene_products {
+        for &amp;i in &amp;free { assert!(!m.knockouts(&amp;g.id).contains(&amp;i)); }
+    }
+}
+
+#[test]
+fn a_gene_product_in_no_association_knocks_out_nothing() {
+    // declared in listOfGeneProducts, named by no geneProductAssociation
+    let m = from_str(GENE_IN_NO_ASSOCIATION).unwrap();
+    assert!(m.gene_index(&quot;G_spare&quot;).is_some());
+    assert!(m.knockouts(&quot;G_spare&quot;).is_empty());
+}
+
+#[test]
+fn an_unknown_gene_knocks_out_nothing() {
+    assert!(ecoli().knockouts(&quot;G_not_a_gene&quot;).is_empty());
+}
+
+#[test]
+fn a_gene_is_found_by_its_id_and_by_its_label() {
+    // Review Focus 5: `G_b0008` is the fbc:id, `b0008` the fbc:label; both resolve, and
+    // knockouts agree, so a caller using cobrapy's stripped ids is not silently a no-op
+    let m = ecoli();
+    assert_eq!(m.gene_index(&quot;G_b0008&quot;), m.gene_index(&quot;b0008&quot;));
+    assert_eq!(m.knockouts(&quot;G_b0008&quot;), m.knockouts(&quot;b0008&quot;));
+}
+
+#[test]
+fn nested_and_inside_or_evaluates_as_written() {
+    // (a and b) or c: losing a keeps the reaction through c; losing c keeps it through a and b
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-model --test gpr</code>
+Expected: FAIL - no method <code>knockouts</code>.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement <code>active</code>, <code>knockouts</code> and <code>gene_index</code></strong></li>
+</ul>
+<p><code>active</code> recurses: <code>Ref(id)</code> is <code>id != knocked_out</code>, <code>And</code> is <code>all</code>, <code>Or</code> is <code>any</code>. <code>knockouts</code> resolves the gene through <code>gene_index</code> to its <code>fbc:id</code>, then collects the indices of reactions whose association is <code>Some</code> and whose <code>active</code> is false; a reaction with no association is never a knockout. <code>gene_index</code> matches <code>id</code> first, then <code>label</code>.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-model</code>
+Expected: 24 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(model): gene-protein-reaction evaluation over and, or and a reference&quot;
+</code></pre>
+<hr />
+<h3 id="task-4-crateslp-the-layer-over-feasible">Task 4: <code>crates/lp</code>, the layer over <code>feasible</code></h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/lp/Cargo.toml</code>, <code>crates/lp/src/lib.rs</code>
+- Modify: <code>Cargo.toml</code> (add <code>crates/lp</code> to <code>members</code>)
+- Test: <code>crates/lp/tests/lp.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>FbcModel</code>, <code>Stoichiometry</code> from Tasks 1 and 2.
+- Produces:
+  - <code>pub struct Lp</code> - owns the <code>feasible::Model</code>; <code>feasible</code> is named nowhere outside this crate
+  - <code>pub fn Lp::new(model: &amp;FbcModel) -&gt; Lp</code> - <code>S v = 0</code> for every row, variable bounds from <code>lower</code>/<code>upper</code>, no objective set
+  - <code>pub fn Lp::set_objective(&amp;mut self, terms: &amp;[(usize, f64)], maximize: bool)</code>
+  - <code>pub fn Lp::set_bounds(&amp;mut self, reaction: usize, bounds: (f64, f64))</code>
+  - <code>pub fn Lp::hold_objective(&amp;mut self, terms: &amp;[(usize, f64)], bounds: (f64, f64))</code> - the extra row flux variability needs; called with <code>(f64::NEG_INFINITY, f64::INFINITY)</code> to release it, since <code>feasible</code> 0.4 cannot remove a row
+  - <code>pub fn Lp::solve(&amp;self, warm: Option&lt;&amp;Basis&gt;) -&gt; Solved</code>
+  - <code>pub struct Solved { pub status: Status, pub objective: Option&lt;f64&gt;, pub fluxes: Vec&lt;f64&gt;, pub basis: Option&lt;Basis&gt; }</code>
+  - <code>pub enum Status { Optimal, Infeasible, Unbounded, Other(String) }</code>
+  - <code>pub fn Lp::certify_infeasible(&amp;self) -&gt; Option&lt;Vec&lt;String&gt;&gt;</code> - the Farkas multipliers as decimal strings, via <code>solve_exact</code>; <code>None</code> when the exact solve does not prove infeasibility
+  - <code>pub use feasible::Basis;</code> - re-exported opaquely so <code>crates/algorithms</code> carries a basis without naming <code>feasible</code></p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong> in <code>crates/lp/tests/lp.rs</code></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn e_coli_core_grows_at_the_rate_cobrapy_reports() {
+    let m = ecoli();
+    let mut lp = Lp::new(&amp;m);
+    let o = &amp;m.objectives[m.active_objective];
+    lp.set_objective(&amp;o.terms, o.maximize);
+    let s = lp.solve(None);
+    assert_eq!(s.status, Status::Optimal);
+    assert!((s.objective.unwrap() - 0.8739215069684303).abs() &lt; 1e-9);
+    assert_eq!(s.fluxes.len(), m.reactions.len());
+}
+
+#[test]
+fn the_atpm_variant_is_infeasible_with_a_certificate() {
+    // R_ATPM lower bound 500, the infeasible fixture of fbc_curation's conftest
+    let s = atpm_500().solve(None);
+    assert_eq!(s.status, Status::Infeasible);
+    assert!(s.objective.is_none());
+    let farkas = atpm_500().certify_infeasible().unwrap();
+    assert!(farkas.iter().filter(|r| *r != &quot;0&quot;).count() &gt; 0);
+}
+
+#[test]
+fn a_warm_started_solve_gives_the_same_answer_as_a_cold_one() {
+    // the basis of the wild type, then one reaction knocked out, both ways
+}
+
+#[test]
+fn ten_solves_give_bit_identical_fluxes() {
+    let mut all = std::collections::BTreeSet::new();
+    for _ in 0..10 { all.insert(format!(&quot;{:?}&quot;, wild_type().solve(None).fluxes)); }
+    assert_eq!(all.len(), 1);
+}
+
+#[test]
+fn a_held_objective_row_is_released_by_relaxing_it() {
+    // hold at (z, z), solve, release to (-inf, inf), and the optimum is the wild type again
+}
+
+#[test]
+fn an_unbounded_problem_reports_unbounded() {
+    // a reaction with infinite upper bound in the objective and no row constraining it
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-lp</code>
+Expected: the crate does not build - <code>Lp</code> is not defined.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement <code>Lp</code></strong></li>
+</ul>
+<p>One <code>feasible::Var</code> per reaction in index order and one <code>Constr</code> per row of the stoichiometry, so a <code>usize</code> from <code>crates/model</code> indexes the linear program directly. Every solve uses <code>Options::default().method(Method::Auto).threads(1).concurrent(false)</code>, plus <code>.warm_start(basis.clone())</code> when one is given. Map <code>Outcome::Optimal</code> to <code>Status::Optimal</code> with the objective, the values and the basis; <code>Infeasible</code> and <code>Unbounded</code> to their statuses with <code>objective: None</code>; <code>Stopped</code> to <code>Status::Other</code>. <code>certify_infeasible</code> calls <code>solve_exact</code> with the same options and renders <code>InfeasibilityCertificate::farkas()</code> through <code>BigRational::to_string</code>.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-lp</code>
+Expected: 6 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(lp): the flux balance linear program over feasible, warm started and certified&quot;
+</code></pre>
+<hr />
+<h3 id="task-5-flux-balance-analysis">Task 5: Flux balance analysis</h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/algorithms/Cargo.toml</code>, <code>crates/algorithms/src/lib.rs</code>, <code>crates/algorithms/src/fba.rs</code>
+- Modify: <code>Cargo.toml</code> (add <code>crates/algorithms</code>)
+- Test: <code>crates/algorithms/tests/fba.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>FbcModel</code>, <code>Lp</code>, <code>Solved</code>, <code>Status</code>, <code>Basis</code>.
+- Produces:
+  - <code>pub struct FbaResult { pub objective_id: String, pub status: Status, pub value: Option&lt;f64&gt;, pub fluxes: Vec&lt;f64&gt; }</code>
+  - <code>pub fn fba(model: &amp;FbcModel, objective: usize) -&gt; FbaResult</code>
+  - <code>pub fn fba_all(model: &amp;FbcModel) -&gt; Vec&lt;FbaResult&gt;</code> - one entry per objective of the model, in document order, because FROG asks for an entry per objective</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn the_wild_type_objective_matches_cobrapy() {
+    let m = ecoli();
+    let r = fba(&amp;m, m.active_objective);
+    assert_eq!(r.objective_id, &quot;obj&quot;);
+    assert_eq!(r.status, Status::Optimal);
+    assert!((r.value.unwrap() - 0.8739215069684303).abs() &lt; 1e-9);
+}
+
+#[test]
+fn every_objective_of_a_two_objective_model_is_reported() {
+    // the multiobjective fixture: `obj` and `obj_acetate`, both optimal, different values
+    let rs = fba_all(&amp;two_objective());
+    assert_eq!(rs.len(), 2);
+    assert_eq!(rs.iter().map(|r| r.objective_id.as_str()).collect::&lt;Vec&lt;_&gt;&gt;(), [&quot;obj&quot;, &quot;obj_acetate&quot;]);
+}
+
+#[test]
+fn an_infeasible_model_reports_infeasible_with_no_value() {
+    let r = fba(&amp;atpm_500_model(), 0);
+    assert_eq!(r.status, Status::Infeasible);
+    assert!(r.value.is_none());
+}
+
+#[test]
+fn an_objective_with_every_coefficient_zero_is_optimal_at_zero() {
+    // no objective to push: the problem is a feasibility question and 0.0 is the answer
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-algorithms --test fba</code>
+Expected: FAIL - <code>fba</code> is not defined.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement <code>fba</code> and <code>fba_all</code></strong></li>
+</ul>
+<p>Build one <code>Lp</code>, set the objective from <code>model.objectives[objective]</code>, solve cold, and carry the status straight through. <code>fba_all</code> reuses one <code>Lp</code> across objectives, warm starting each from the previous basis.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-algorithms</code>
+Expected: 4 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(algorithms): flux balance analysis per objective&quot;
+</code></pre>
+<hr />
+<h3 id="task-6-flux-variability-analysis">Task 6: Flux variability analysis</h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/algorithms/src/fva.rs</code>
+- Test: <code>crates/algorithms/tests/fva.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 5's <code>FbaResult</code>, <code>Lp</code>, <code>FbcModel</code>.
+- Produces:
+  - <code>pub struct FvaRow { pub reaction: String, pub flux: Option&lt;f64&gt;, pub status: Status, pub minimum: Option&lt;f64&gt;, pub maximum: Option&lt;f64&gt; }</code>
+  - <code>pub fn fva(model: &amp;FbcModel, objective: usize, fraction_of_optimum: f64, reactions: &amp;[usize]) -&gt; Vec&lt;FvaRow&gt;</code></p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn the_reference_flux_is_the_flux_in_the_optimal_solution() {
+    // what the specification asks and what cobrapy and cameo both got wrong until #110
+    let m = ecoli();
+    let rows = fva(&amp;m, m.active_objective, 1.0, &amp;[m.reaction_index(&quot;R_PGI&quot;).unwrap()]);
+    let wild = fba(&amp;m, m.active_objective);
+    assert_eq!(rows[0].flux, Some(wild.fluxes[m.reaction_index(&quot;R_PGI&quot;).unwrap()]));
+}
+
+#[test]
+fn the_first_ten_reactions_match_cobrapy() {
+    // the benchmark subset, against the values in the design's Stage 0 result: within 1e-6
+}
+
+#[test]
+fn a_minimised_objective_is_held_from_above() {
+    // Review Focus 2: for a minimised objective, fraction_of_optimum bounds the objective row
+    // ABOVE at fraction * z, not below; a model whose objective is `minimize` gives the same
+    // bounds whether it is written as minimize z or maximize -z
+    let min_rows = fva(&amp;minimize_model(), 0, 0.9, &amp;[0]);
+    let max_rows = fva(&amp;negated_maximize_model(), 0, 0.9, &amp;[0]);
+    assert!((min_rows[0].minimum.unwrap() - max_rows[0].minimum.unwrap()).abs() &lt; 1e-9);
+}
+
+#[test]
+fn a_fraction_below_one_widens_the_interval() {
+    // 0.9 gives a minimum no greater and a maximum no smaller than 1.0 does
+}
+
+#[test]
+fn a_row_is_optimal_when_either_direction_solved() {
+    // the compound termination status rule: one failed direction is a missing value for that
+    // direction only, and the row's status stays optimal
+}
+
+#[test]
+fn every_row_is_infeasible_when_the_model_is() {
+    let rows = fva(&amp;atpm_500_model(), 0, 1.0, &amp;[0]);
+    assert_eq!(rows[0].status, Status::Infeasible);
+    assert!(rows[0].minimum.is_none() &amp;&amp; rows[0].maximum.is_none() &amp;&amp; rows[0].flux.is_none());
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-algorithms --test fva</code>
+Expected: FAIL - <code>fva</code> is not defined.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement <code>fva</code></strong></li>
+</ul>
+<p>Solve the objective first to get <code>z</code> and the reference fluxes; if that is not optimal, every row is that status with no values. Then <code>hold_objective</code> at <code>(fraction * z, f64::INFINITY)</code> for a maximised objective and <code>(f64::NEG_INFINITY, fraction * z)</code> for a minimised one. For each reaction minimise and then maximise it, every re-solve warm started from the basis of the previous one, and release the held row at the end. A direction that does not come back optimal is <code>None</code> for that direction; the row's status is <code>Optimal</code> if either direction solved.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-algorithms</code>
+Expected: 10 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(algorithms): flux variability analysis, warm started, with the reference flux&quot;
+</code></pre>
+<hr />
+<h3 id="task-7-reaction-and-gene-deletion">Task 7: Reaction and gene deletion</h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/algorithms/src/deletion.rs</code>
+- Test: <code>crates/algorithms/tests/deletion.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>Lp</code>, <code>FbcModel::knockouts</code>, Task 5's <code>fba</code>.
+- Produces:
+  - <code>pub struct DeletionRow { pub id: String, pub status: Status, pub value: Option&lt;f64&gt; }</code>
+  - <code>pub fn reaction_deletion(model: &amp;FbcModel, objective: usize, reactions: &amp;[usize]) -&gt; Vec&lt;DeletionRow&gt;</code>
+  - <code>pub fn gene_deletion(model: &amp;FbcModel, objective: usize, genes: &amp;[usize]) -&gt; Vec&lt;DeletionRow&gt;</code></p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn knocking_out_an_essential_reaction_is_infeasible_or_zero_but_never_the_wild_type() {
+    // R_ACONTa of e_coli_core gives 0.0, not 0.8739
+    let m = ecoli();
+    let rows = reaction_deletion(&amp;m, m.active_objective, &amp;[m.reaction_index(&quot;R_ACONTa&quot;).unwrap()]);
+    assert!(rows[0].value.unwrap().abs() &lt; 1e-9);
+}
+
+#[test]
+fn the_regression_of_issue_108_cannot_recur() {
+    // the test the design names: an `and` subunit must bite, an `or` isozyme must not
+    let m = ecoli();
+    let wild = fba(&amp;m, m.active_objective).value.unwrap();
+    let g = |id: &amp;str| gene_deletion(&amp;m, m.active_objective, &amp;[m.gene_index(id).unwrap()])[0].value.unwrap();
+    assert!(g(&quot;G_b2276&quot;) &lt; 0.5);
+    assert!((g(&quot;G_b0008&quot;) - wild).abs() &lt; 1e-9);
+}
+
+#[test]
+fn the_nine_benchmark_genes_match_cobrapy() {
+    // the first 8 gene products by sorted identifier plus G_b2276 and G_b0008, within 1e-6
+    // of the values in the design's Stage 0 result
+}
+
+#[test]
+fn the_ten_benchmark_reactions_match_cobrapy() { /* within 1e-6 */ }
+
+#[test]
+fn a_gene_in_no_association_leaves_the_objective_at_the_wild_type() { }
+
+#[test]
+fn a_model_with_no_gene_products_has_an_empty_gene_deletion_table() {
+    // e_coli_core_no_genes.xml
+    let m = no_genes();
+    assert!(m.gene_products.is_empty());
+    assert!(gene_deletion(&amp;m, m.active_objective, &amp;[]).is_empty());
+}
+
+#[test]
+fn a_deletion_which_makes_the_model_infeasible_is_infeasible_not_zero() {
+    // the status is Infeasible and the value is None, never Some(0.0)
+}
+
+#[test]
+fn bounds_are_restored_after_every_deletion() {
+    // the wild type solves to the same value before and after a batch of deletions
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-algorithms --test deletion</code>
+Expected: FAIL - <code>reaction_deletion</code> is not defined.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement both</strong></li>
+</ul>
+<p>One <code>Lp</code>, solved once for the wild-type basis. Per entry: set the affected bounds to <code>(0.0, 0.0)</code>, re-solve warm started, record, restore the saved bounds. <code>gene_deletion</code> takes its reaction set from <code>FbcModel::knockouts</code>, and a gene that knocks out nothing still gets a row, whose value is the wild type.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-algorithms</code>
+Expected: 18 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(algorithms): single reaction and single gene deletion&quot;
+</code></pre>
+<hr />
+<h3 id="task-8-cratesfrog-and-the-light-benchmark">Task 8: <code>crates/frog</code> and the light benchmark</h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/frog/Cargo.toml</code>, <code>crates/frog/src/lib.rs</code>
+- Create: <code>benches/light.rs</code>, and the <code>[[bench]]</code> entry it needs
+- Modify: <code>Cargo.toml</code> (add <code>crates/frog</code>)
+- Test: <code>crates/frog/tests/frog.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: every result type of Tasks 5 to 7.
+- Produces, with field names and serialised spelling matching <code>src/fbc_curation/frog.py</code> of <code>fbc_curation</code> exactly, each <code>#[derive(Serialize)]</code>:
+  - <code>pub enum StatusCode { Optimal, Infeasible }</code>, serialised <code>"optimal"</code> and <code>"infeasible"</code>
+  - <code>pub struct FrogObjective { pub model: String, pub objective: String, pub status: StatusCode, pub value: Option&lt;f64&gt; }</code>
+  - <code>pub struct FrogFvaSingle { pub model: String, pub objective: String, pub reaction: String, pub flux: Option&lt;f64&gt;, pub status: StatusCode, pub minimum: Option&lt;f64&gt;, pub maximum: Option&lt;f64&gt;, pub fraction_optimum: f64 }</code>
+  - <code>pub struct FrogReactionDeletion { pub model: String, pub objective: String, pub reaction: String, pub status: StatusCode, pub value: Option&lt;f64&gt; }</code>
+  - <code>pub struct FrogGeneDeletion { pub model: String, pub objective: String, pub gene: String, pub status: StatusCode, pub value: Option&lt;f64&gt; }</code>
+  - <code>pub struct FrogTables { pub objective: Vec&lt;FrogObjective&gt;, pub fva: Vec&lt;FrogFvaSingle&gt;, pub reaction_deletion: Vec&lt;FrogReactionDeletion&gt;, pub gene_deletion: Vec&lt;FrogGeneDeletion&gt; }</code>
+  - <code>pub fn status_code(status: &amp;Status) -&gt; StatusCode</code> - <code>Optimal</code> maps to <code>Optimal</code>; <code>Infeasible</code>, <code>Unbounded</code> and <code>Other</code> all map to <code>Infeasible</code>, since FROG has no third status</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn every_non_optimal_outcome_becomes_infeasible() {
+    for s in [Status::Infeasible, Status::Unbounded, Status::Other(&quot;iteration limit&quot;.into())] {
+        assert_eq!(status_code(&amp;s), StatusCode::Infeasible);
+    }
+    assert_eq!(status_code(&amp;Status::Optimal), StatusCode::Optimal);
+}
+
+#[test]
+fn a_row_serialises_to_the_field_names_fbc_curation_reads() {
+    let json = serde_json::to_value(&amp;FrogFvaSingle { /* ... */ }).unwrap();
+    for key in [&quot;model&quot;, &quot;objective&quot;, &quot;reaction&quot;, &quot;flux&quot;, &quot;status&quot;, &quot;minimum&quot;, &quot;maximum&quot;, &quot;fraction_optimum&quot;] {
+        assert!(json.get(key).is_some(), &quot;missing {key}&quot;);
+    }
+    assert_eq!(json[&quot;status&quot;], &quot;optimal&quot;);
+}
+
+#[test]
+fn a_missing_value_serialises_as_null_not_as_nan() {
+    let json = serde_json::to_string(&amp;FrogObjective { value: None, /* ... */ }).unwrap();
+    assert!(json.contains(&quot;\&quot;value\&quot;:null&quot;));
+}
+
+#[test]
+fn the_tables_of_e_coli_core_have_a_row_per_objective_reaction_and_gene() {
+    // 1 objective row, 95 fva rows, 95 reaction deletion rows, 137 gene deletion rows
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-frog</code>
+Expected: the crate does not build.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement the tables and the status mapping</strong></li>
+</ul>
+<p>Plain structs with <code>serde</code> derives and <code>#[serde(rename_all = "snake_case")]</code> on <code>StatusCode</code>. No file writing and no COMBINE archive: the format stays in Python.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>cargo test --all-features</code>
+Expected: 26 passed across the workspace.</p>
+<ul>
+<li>[ ] <strong>Step 5: Write the light benchmark</strong> in <code>benches/light.rs</code></li>
+</ul>
+<p><code>criterion</code> with four benchmarks over <code>tests/data/e_coli_core.xml</code>: the flux balance analysis over every objective; flux variability over the first 10 reactions by sorted identifier at <code>fraction_of_optimum = 1.0</code>; reaction deletion over the same 10; gene deletion over the first 8 gene products by sorted identifier plus <code>G_b2276</code> and <code>G_b0008</code>. One <code>light_subset</code> benchmark runs all four, which is the number the design compares against cobrapy.</p>
+<ul>
+<li>[ ] <strong>Step 6: Run the benchmark and record the number</strong></li>
+</ul>
+<p>Run: <code>cargo bench --bench light 2&gt;&amp;1 | tail -30</code>
+Expected: <code>light_subset</code> reports a time; write it, and the four parts, into <code>README.md</code> beside cobrapy's 6.51 ms warm baseline from the design. The Stage 0 spike measured 6.27 ms for this work, so a number far above that is a finding to investigate before the task is complete, not a number to accept.</p>
+<ul>
+<li>[ ] <strong>Step 7: Verify the whole workspace, <code>wasm32</code> included</strong></li>
+</ul>
+<p>Run: <code>cargo fmt --check &amp;&amp; cargo clippy --all-targets --all-features -- -D warnings &amp;&amp; cargo test --all-features &amp;&amp; cargo test --target wasm32-wasip1 &amp;&amp; cargo build --target wasm32-unknown-unknown</code>
+Expected: all clean. The <code>wasm32-wasip1</code> test run is what shows the engine gives the same answers in wasm, which is the hard requirement this plan must not break.</p>
+<ul>
+<li>[ ] <strong>Step 8: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(frog): the four FROG tables as plain data, and the light benchmark&quot;
+</code></pre>
+<hr />
+<h2 id="notes-for-the-executor">Notes for the executor</h2>
+<ul>
+<li><strong>The repository does not exist yet.</strong> Create it locally and do the work on a branch; creating <code>matthiaskoenig/fbc-core</code> on GitHub and pushing needs Matthias's go-ahead, so stop and ask before the first push rather than at the end.</li>
+<li><strong>Fixtures.</strong> <code>e_coli_core.xml</code> and <code>e_coli_core_no_genes.xml</code> are copied from <code>src/fbc_curation/resources/examples/models/</code> of <code>fbc_curation</code>. The infeasible and two-objective variants are built in <code>tests/conftest.py</code> there; build them in Rust as small fixture functions that edit the parameter value (<code>R_ATPM</code> lower bound to 500.0) or append an objective (<code>obj_acetate</code>, maximize, <code>R_EX_ac_e</code> coefficient 1.0) rather than committing two more copies of a 2 MB document.</li>
+<li><strong>The cobrapy numbers</strong> every "matches cobrapy" test asserts against are in the Stage 0 result of the design document: objective 0.8739215069684303, <code>G_b2276</code> 0.2117, <code>G_b0008</code> the wild type. Regenerate the rest with cobrapy 0.29.1 and GLPK if a test needs a value the design does not list.</li>
+<li><strong>The inline fixture documents</strong> the tests name - <code>DOUBLED_REACTANT</code>, <code>UNDECLARED_SPECIES</code>, <code>GENE_IN_NO_ASSOCIATION</code>, <code>QUADRATIC_OBJECTIVE</code>, <code>USER_DEFINED_CONSTRAINT</code>, <code>FBC_V1</code> - are minimal <code>fbc</code> documents written as <code>const &amp;str</code> in the test file that needs them, in the style of <code>crates/sbml/tests/fbc.rs</code> of <code>sbmlsim-core</code>, which has helpers for exactly this and is worth reading first.</li>
+<li><code>crates/model</code> and <code>crates/lp</code> both need <code>e_coli_core.xml</code>; keep one copy under <code>crates/model/tests/data/</code> and reach it from <code>crates/lp</code> by a relative path rather than committing it twice.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
+</html>

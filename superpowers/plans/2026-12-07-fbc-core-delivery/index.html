@@ -1,0 +1,1260 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+        <meta name="author" content="Matthias König">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>fbc-core Stage 2b: delivery - fbc_curation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#fbc-core-stage-2b-delivery" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="fbc_curation" class="md-header__button md-logo" aria-label="fbc_curation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            fbc_curation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              fbc-core Stage 2b: delivery
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="fbc_curation" class="md-nav__button md-logo" aria-label="fbc_curation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    fbc_curation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FROG files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Structure
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="File Structure">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-the-exact-rational-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: the exact rational mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-cratesabi-the-one-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: crates/abi, the one contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-cratescli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: crates/cli
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-cratespython" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: crates/python
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-crateswasm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: crates/wasm
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-the-javascript-wrapper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: the JavaScript wrapper
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-the-page-and-the-test-that-it-is-a-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: the page, and the test that it is a page
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-8-the-wheels-the-npm-package-and-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 8: the wheels, the npm package and CI
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notes-for-the-executor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notes for the executor
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="fbc-core-stage-2b-delivery">fbc-core Stage 2b: delivery</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> Give the engine of stage 2a an exact rational mode, then make it usable from the command line, from Python and from a browser page, and prove the browser claim by running the light benchmark in a real page with no network call after load.</p>
+<p><strong>Architecture:</strong> An exact mode in the engine, then one JSON contract and three callers. <code>crates/abi</code> owns the request and response shapes and their version, so the command line, the Python extension and the wasm module cannot disagree about what an answer looks like. <code>crates/cli</code> is a thin binary over it; <code>crates/python</code> is pyo3 with abi3, built by maturin; <code>crates/wasm</code> passes JSON through module memory behind <code>extern "C"</code>, with a <code>js/*.mjs</code> wrapper over that. Nothing in <code>crates/model</code>, <code>crates/lp</code>, <code>crates/algorithms</code> or <code>crates/frog</code> changes shape to suit a caller.</p>
+<p><strong>Tech Stack:</strong> Rust edition 2024, toolchain 1.100.0; <code>serde</code>/<code>serde_json</code>; <code>clap</code> for the command line; <code>pyo3</code> with <code>abi3-py314</code> and maturin; <code>wasm32-unknown-unknown</code> with no bindgen; Node for the wrapper tests; Playwright with headless chromium for the page test.</p>
+<p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-07-fbc-core-design.md</code> (this repository). Read Stage 2, "Release and delivery", "What success looks like" and "What is left to the builder", and the Stage 0 result.</p>
+<p><strong>Repository:</strong> <code>matthiaskoenig/fbc-core</code>, which exists; <code>develop</code> is the base and carries stage 2a.</p>
+<p><strong>Scope:</strong> This is plan 2b of two. Stage 2a built the engine: <code>fbc-core-model</code>, <code>fbc-core-lp</code>, <code>fbc-core-algorithms</code>, <code>fbc-core-frog</code>, 67 tests green natively and in <code>wasm32-wasip1</code>. This plan adds the callers and the publishing machinery. Stage 3 - removing cameo from <code>fbc_curation</code> - needs <code>fbc_core</code> on PyPI, which Task 7 produces but does not itself publish.</p>
+<h2 id="global-constraints">Global Constraints</h2>
+<ul>
+<li>MIT license; no GPL dependency; no C or C++ dependency anywhere in the path.</li>
+<li><strong>The browser is a hard requirement, not a preference.</strong> Everything in the core path builds for <code>wasm32-unknown-unknown</code>. The page test is the proof, and a failing page test is a failing plan, not a known limitation.</li>
+<li>Edition 2024, toolchain 1.100.0, shared workspace version, <code>cargo clippy --all-targets --all-features -- -D warnings</code>, <code>cargo fmt --check</code>, the <code>wasm32-wasip1</code> clippy and test steps, and the <code>wasm32-unknown-unknown</code> build, all green on every commit.</li>
+<li>Determinism: <code>Method::Auto</code>, <code>threads(1)</code>, <code>concurrent(false)</code>, identical on <code>wasm32</code>. No caller may offer a flag that changes them.</li>
+<li>The FROG <code>StatusCode</code> has exactly two values; the field names and spelling of <code>crates/frog</code> match <code>src/fbc_curation/frog.py</code> and do not change here.</li>
+<li><code>Cargo.lock</code> is committed. <code>feasible</code> stays pinned at the version the lock names.</li>
+<li><strong>The <code>frog_id</code> of this backend is <code>fbc-core</code></strong>, decided 2026-12-07; the design doc's assumed <code>fbccore</code> is superseded. It is Stage 3 that writes it into a report, but no caller here may name the backend anything else.</li>
+<li><strong>The exact rational mode is an alternative mode, never the default.</strong> Decided 2026-12-07. The float mode is what FROG reports today and what the cobrapy comparison is against; exact is opt-in, per call.</li>
+<li><code>fbc_core</code> is the Python distribution name, built by maturin as an abi3 wheel for manylinux x86_64 and aarch64, macOS arm64 and x86_64, and Windows x86_64.</li>
+<li>Never add agent attribution to a commit message, a pull request description, a comment or a document.</li>
+</ul>
+<h2 id="review-focus">Review Focus</h2>
+<p>Five conditions the spec implies that no happy path here exercises, most likely to bite first:</p>
+<ol>
+<li><strong>A panic crossing a foreign boundary.</strong> Stage 2a's ledger defers this deliberately: <code>fba(&amp;m, 99)</code> and an out-of-range reaction index panic, which is idiomatic in Rust and an abort in pyo3 and a trap in wasm, killing the interpreter or the module rather than returning an error. Every entry point must turn a bad index into a reported error. Pinned in Tasks 2 and 4.</li>
+<li><strong>A number the contract cannot represent.</strong> <code>serde_json</code> has neither a non-finite float nor a rational. An infinite bound - which an unbounded direction or a non-strict model produces legitimately - either serialises as <code>null</code> and is read as a missing value, or fails the whole response; and the exact mode's <code>BigRational</code> has no JSON type at all. The contract must decide both, in one place: <code>null</code> for the first, a <code>"numerator/denominator"</code> string for the second. Pinned in Tasks 1 and 2.</li>
+<li><strong>A zero-length or oversized response through module memory.</strong> <code>allocate(0)</code> gives the null pointer, and a response the module cannot allocate gives one too; a wrapper that does not check reads from address zero. Pinned in Task 5.</li>
+<li><strong>A model the reader refuses, reaching a caller.</strong> An <code>fbc</code> V1 document, a quadratic objective, a bound naming no parameter: each is an error from stage 2a, and each caller must report it with the message rather than emit empty tables or exit zero. Pinned in Tasks 3, 4 and 6.</li>
+<li><strong>The page needing a network call after load.</strong> The spec's requirement is client-side with no backend, so the test must assert the absence of requests, not merely that the numbers appear. A page that silently fetches the model, a polyfill or a CDN module passes a naive test and fails the requirement. Pinned in Task 7.</li>
+</ol>
+<hr />
+<h2 id="file-structure">File Structure</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/lp/src/exact.rs</code></td>
+<td>the exact rational solve, behind <code>Mode</code></td>
+</tr>
+<tr>
+<td><code>crates/abi/src/lib.rs</code></td>
+<td>the request and response shapes, their version, and the error shape</td>
+</tr>
+<tr>
+<td><code>crates/cli/src/main.rs</code></td>
+<td><code>fbc-core</code> on the command line</td>
+</tr>
+<tr>
+<td><code>crates/python/src/lib.rs</code></td>
+<td>pyo3 module <code>fbc_core._core</code></td>
+</tr>
+<tr>
+<td><code>python/fbc_core/__init__.py</code></td>
+<td>the Python surface over <code>_core</code></td>
+</tr>
+<tr>
+<td><code>pyproject.toml</code></td>
+<td>maturin, abi3, the distribution metadata</td>
+</tr>
+<tr>
+<td><code>crates/wasm/src/lib.rs</code></td>
+<td><code>extern "C"</code>: <code>allocate</code>, <code>deallocate</code>, one entry per algorithm</td>
+</tr>
+<tr>
+<td><code>js/fbc-core.mjs</code></td>
+<td>the wrapper: instantiate, call, decode</td>
+</tr>
+<tr>
+<td><code>js/test/*.test.mjs</code></td>
+<td>the wrapper under Node</td>
+</tr>
+<tr>
+<td><code>docs/demo/index.html</code></td>
+<td>the page that runs the light benchmark</td>
+</tr>
+<tr>
+<td><code>js/test/page.test.mjs</code></td>
+<td>the page under headless chromium</td>
+</tr>
+<tr>
+<td><code>.github/workflows/publish.yml</code></td>
+<td>the wheels and the npm package</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="task-1-the-exact-rational-mode">Task 1: the exact rational mode</h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/lp/src/exact.rs</code>
+- Modify: <code>crates/lp/src/lib.rs</code>, <code>crates/algorithms/src/{lib.rs,fba.rs,fva.rs,deletion.rs}</code>, <code>crates/frog/src/lib.rs</code>
+- Test: <code>crates/lp/tests/exact.rs</code>, <code>crates/algorithms/tests/exact.rs</code></p>
+<p><strong>The decision this task implements:</strong> the exact mode is an alternative mode, per call, never the default. <code>feasible</code>'s <code>exact</code> feature is already enabled and already used for infeasibility certificates; this makes the optimum itself exact.</p>
+<p><strong>What "exact" changes, and what it must not.</strong> <code>ExactOutcome::Optimal(ExactSolution)</code> carries <code>objective() -&gt; &amp;BigRational</code> and <code>values() -&gt; Vec&lt;BigRational&gt;</code>, with <code>objective_f64()</code> and <code>values_f64()</code> beside them. The tables keep <strong>exactly</strong> the shape they have: the numeric fields stay <code>f64</code>, taken from the exact solution's own rounding rather than from a float simplex, because the FROG field names and types match <code>frog.py</code> and that is a Global Constraint. What the mode buys is that those floats are the correctly rounded value of the true optimum and are identical on every platform - which is the reproducibility #110 went looking for. The rational itself is reported in <strong>one</strong> added place, <code>FbaResult::exact_objective: Option&lt;String&gt;</code>, as <code>"numerator/denominator"</code>.</p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>feasible</code>'s <code>Model::solve_exact(&amp;Options) -&gt; Result&lt;ExactOutcome, Error&gt;</code> and <code>ExactSolution</code>.
+- Produces:
+  - <code>pub enum Mode { Float, Exact }</code> in <code>fbc-core-lp</code>, <code>Default</code> being <code>Float</code>, <code>Copy</code>, serde <code>rename_all = "snake_case"</code>
+  - <code>Lp::solve_with(&amp;mut self, mode: Mode, basis: Option&lt;&amp;Basis&gt;) -&gt; Solved</code>; <code>Lp::solve</code> keeps its signature and means <code>solve_with(Mode::Float, basis)</code>, so stage 2a's callers and its 67 tests are untouched
+  - <code>Solved</code> gains <code>pub exact_objective: Option&lt;String&gt;</code>, <code>None</code> in float mode
+  - <code>fn exact(&amp;mut self, basis: Option&lt;&amp;Basis&gt;) -&gt; Solved</code> in <code>crates/lp/src/exact.rs</code>, mapping <code>ExactOutcome::{Optimal,Infeasible,Unbounded,Stopped}</code> onto the existing <code>Status</code>; <code>Unbounded</code> here carries a certificate where the float path has nothing, and that is noted but not yet surfaced
+  - <code>fba(model, objective, mode)</code>, <code>fba_all(model, mode)</code>, <code>fva(model, objective, fraction_of_optimum, reactions, mode)</code>, <code>reaction_deletion(model, objective, reactions, mode)</code>, <code>gene_deletion(model, objective, genes, mode)</code>, and <code>tables(model, model_id, fraction_of_optimum, mode)</code>: <code>mode</code> is the last parameter of each, so every call site reads the same way
+  - <code>FbaResult</code> gains <code>pub exact_objective: Option&lt;String&gt;</code></p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong> in <code>crates/lp/tests/exact.rs</code> and <code>crates/algorithms/tests/exact.rs</code></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn the_exact_optimum_agrees_with_the_float_optimum_on_the_wild_type() {
+    // the two modes must not disagree about e_coli_core: if they do, one of them is wrong
+    let float = fba(&amp;model(), 0, Mode::Float);
+    let exact = fba(&amp;model(), 0, Mode::Exact);
+    assert_eq!(exact.status, Status::Optimal);
+    assert!((exact.value.unwrap() - float.value.unwrap()).abs() &lt; 1e-9);
+}
+
+#[test]
+fn the_exact_mode_reports_the_optimum_as_a_rational() {
+    let r = fba(&amp;model(), 0, Mode::Exact);
+    let s = r.exact_objective.expect(&quot;the exact mode reports a rational&quot;);
+    let (num, den) = s.split_once('/').expect(&quot;a fraction&quot;);
+    assert!(num.parse::&lt;i128&gt;().is_ok() || num.len() &gt; 18, &quot;{s}&quot;);
+    assert!(den.parse::&lt;i128&gt;().is_ok() || den.len() &gt; 18, &quot;{s}&quot;);
+}
+
+#[test]
+fn the_float_mode_reports_no_rational() {
+    assert!(fba(&amp;model(), 0, Mode::Float).exact_objective.is_none());
+}
+
+#[test]
+fn ten_exact_solves_are_bit_identical() {
+    // the point of the mode: identical on every run, and so on every platform
+    let first = fba(&amp;model(), 0, Mode::Exact);
+    for _ in 0..9 {
+        let again = fba(&amp;model(), 0, Mode::Exact);
+        assert_eq!(again.value.unwrap().to_bits(), first.value.unwrap().to_bits());
+        assert_eq!(again.exact_objective, first.exact_objective);
+    }
+}
+
+#[test]
+fn an_infeasible_program_is_infeasible_in_both_modes() {
+    // R_EX_glc__D_e deleted: cobrapy says infeasible, and exact must agree
+}
+
+#[test]
+fn every_algorithm_takes_the_mode_and_agrees_with_the_float_mode() {
+    // fva, reaction_deletion and gene_deletion over the benchmark subset, each within 1e-9
+}
+
+#[test]
+fn the_four_tables_can_be_built_in_the_exact_mode() {
+    // tables(.., Mode::Exact) over the ten-reaction subset, with the same row counts
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-lp -p fbc-core-algorithms --all-features</code>
+Expected: FAIL to build - <code>Mode</code> is not defined.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement the mode</strong></li>
+</ul>
+<p><code>solve_exact</code> takes the same <code>Options</code> as <code>solve</code>, so the determinism settings and <code>warm_start</code> carry over unchanged. Render the rational with <code>BigRational::numer</code>/<code>denom</code>. Keep <code>Lp::solve</code>'s body as <code>solve_with(Mode::Float, basis)</code>: stage 2a's tests are the regression suite for the float path and none of them may be edited in this task.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass, then the whole suite</strong></li>
+</ul>
+<p>Run: <code>cargo test --all-features</code>
+Expected: the 7 new tests pass and <strong>all 67 of stage 2a still pass</strong> - 74 in total. A stage 2a test that needed editing is a finding: the float path changed when it should not have.</p>
+<ul>
+<li>[ ] <strong>Step 5: Measure what the mode costs</strong></li>
+</ul>
+<p>Add an <code>fba_exact</code> benchmark beside the existing ones and run the light benchmark. Record the exact mode's time in <code>README.md</code> next to the float mode's 0.75 ms. A mode that is thousands of times slower is still worth having as an opt-in, but the figure must be published, not discovered by a user.</p>
+<ul>
+<li>[ ] <strong>Step 6: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(lp): an exact rational mode, as an alternative to the float solve&quot;
+</code></pre>
+<hr />
+<h3 id="task-2-cratesabi-the-one-contract">Task 2: <code>crates/abi</code>, the one contract</h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/abi/Cargo.toml</code>, <code>crates/abi/src/lib.rs</code>
+- Modify: <code>Cargo.toml</code> (members, and <code>serde</code>/<code>serde_json</code> already present)
+- Test: <code>crates/abi/tests/abi.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>fbc-core-frog</code>'s <code>FrogTables</code>, <code>fbc-core-algorithms</code>' result types, <code>fbc-core-model</code>'s <code>ModelError</code>.
+- Produces:
+  - <code>pub const ABI_VERSION: u32 = 1;</code>
+  - <code>pub enum Request { Fba { .. }, Fva { .. }, ReactionDeletion { .. }, GeneDeletion { .. }, Frog { .. } }</code>, <code>#[derive(Deserialize)]</code>, <code>#[serde(tag = "algorithm", rename_all = "snake_case")]</code>, carrying the fields each algorithm of Task 1 takes: <code>objective: Option&lt;String&gt;</code>, and <code>fraction_of_optimum: f64</code>, <code>reactions: Option&lt;Vec&lt;String&gt;&gt;</code> or <code>genes: Option&lt;Vec&lt;String&gt;&gt;</code> where they apply. Every selector is by <strong>identifier, not index</strong>, which is what keeps Review Focus 1 out of reach of a caller; <code>None</code> means the whole model.
+  - every variant also carries <code>#[serde(default)] mode: Mode</code>, so a request that names no mode gets <code>Mode::Float</code> and the exact mode is opt-in per call, as decided
+  - <code>pub struct Response { pub abi_version: u32, pub result: Outcome }</code>, <code>#[derive(Serialize)]</code>
+  - <code>pub enum Outcome { Ok(Value), Error { message: String } }</code> with <code>#[serde(rename_all = "snake_case")]</code>, <code>Value</code> being the algorithm's own serialised result
+  - <code>pub fn run(model_text: &amp;str, request: &amp;Request) -&gt; Response</code> - reads the document, builds the model, resolves every identifier to an index, runs the algorithm, and turns <strong>every</strong> failure into <code>Outcome::Error</code> with the message. It does not panic and it does not return <code>Result</code>.
+  - <code>pub fn run_json(model_text: &amp;str, request_json: &amp;str) -&gt; String</code> - the whole contract as one call, which is what all three callers use</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong> in <code>crates/abi/tests/abi.rs</code></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn a_flux_balance_request_answers_with_the_growth_rate() {
+    let out = run_json(&amp;ecoli_text(), r#&quot;{&quot;algorithm&quot;:&quot;fba&quot;}&quot;#);
+    let v: serde_json::Value = serde_json::from_str(&amp;out).unwrap();
+    assert_eq!(v[&quot;abi_version&quot;], 1);
+    assert!((v[&quot;result&quot;][&quot;ok&quot;][0][&quot;value&quot;].as_f64().unwrap() - 0.8739215069684303).abs() &lt; 1e-9);
+}
+
+#[test]
+fn an_unknown_reaction_is_an_error_and_not_a_panic() {
+    // Review Focus 1: a caller names reactions, never indices, so a bad name is a message
+    let out = run_json(&amp;ecoli_text(), r#&quot;{&quot;algorithm&quot;:&quot;fva&quot;,&quot;fraction_of_optimum&quot;:1.0,&quot;reactions&quot;:[&quot;R_nope&quot;]}&quot;#);
+    let v: serde_json::Value = serde_json::from_str(&amp;out).unwrap();
+    assert!(v[&quot;result&quot;][&quot;error&quot;][&quot;message&quot;].as_str().unwrap().contains(&quot;R_nope&quot;));
+}
+
+#[test]
+fn an_unknown_objective_is_an_error() { /* message names the objective */ }
+
+#[test]
+fn a_document_the_reader_refuses_is_an_error_with_its_message() {
+    // an fbc V1 document; the message mentions fbc rather than being empty
+}
+
+#[test]
+fn a_request_that_is_not_json_is_an_error_and_not_a_panic() {
+    let v: serde_json::Value = serde_json::from_str(&amp;run_json(&quot;&quot;, &quot;not json&quot;)).unwrap();
+    assert!(v[&quot;result&quot;][&quot;error&quot;][&quot;message&quot;].as_str().is_some());
+}
+
+#[test]
+fn an_infinite_bound_serialises_as_null_and_round_trips_as_a_missing_value() {
+    // Review Focus 2: serde_json cannot write NaN or infinity. A non-strict model's unbounded
+    // reaction must come back as null rather than failing the whole response
+    let out = run_json(&amp;non_strict_text(), r#&quot;{&quot;algorithm&quot;:&quot;fba&quot;}&quot;#);
+    let v: serde_json::Value = serde_json::from_str(&amp;out).unwrap();
+    assert_eq!(v[&quot;abi_version&quot;], 1);
+    assert!(v[&quot;result&quot;].get(&quot;error&quot;).is_none(), &quot;{out}&quot;);
+}
+
+#[test]
+fn every_algorithm_of_the_contract_answers() {
+    for request in [
+        r#&quot;{&quot;algorithm&quot;:&quot;fba&quot;}&quot;#,
+        r#&quot;{&quot;algorithm&quot;:&quot;fva&quot;,&quot;fraction_of_optimum&quot;:1.0,&quot;reactions&quot;:[&quot;R_PGI&quot;]}&quot;#,
+        r#&quot;{&quot;algorithm&quot;:&quot;reaction_deletion&quot;,&quot;reactions&quot;:[&quot;R_PGI&quot;]}&quot;#,
+        r#&quot;{&quot;algorithm&quot;:&quot;gene_deletion&quot;,&quot;genes&quot;:[&quot;G_b2276&quot;]}&quot;#,
+        r#&quot;{&quot;algorithm&quot;:&quot;frog&quot;,&quot;fraction_of_optimum&quot;:1.0}&quot;#,
+    ] {
+        let v: serde_json::Value = serde_json::from_str(&amp;run_json(&amp;ecoli_text(), request)).unwrap();
+        assert!(v[&quot;result&quot;].get(&quot;ok&quot;).is_some(), &quot;{request}: {v}&quot;);
+    }
+}
+
+#[test]
+fn a_request_may_ask_for_the_exact_mode_and_a_request_without_one_is_float() {
+    let exact: serde_json::Value =
+        serde_json::from_str(&amp;run_json(&amp;ecoli_text(), r#&quot;{&quot;algorithm&quot;:&quot;fba&quot;,&quot;mode&quot;:&quot;exact&quot;}&quot;#)).unwrap();
+    assert!(exact[&quot;result&quot;][&quot;ok&quot;][0][&quot;exact_objective&quot;].as_str().is_some());
+    let float: serde_json::Value =
+        serde_json::from_str(&amp;run_json(&amp;ecoli_text(), r#&quot;{&quot;algorithm&quot;:&quot;fba&quot;}&quot;#)).unwrap();
+    assert!(float[&quot;result&quot;][&quot;ok&quot;][0][&quot;exact_objective&quot;].is_null());
+}
+
+#[test]
+fn an_unknown_mode_is_an_error_and_not_a_silent_float_solve() {
+    // a caller who misspells &quot;exact&quot; must be told, not quietly given the default
+    let v: serde_json::Value =
+        serde_json::from_str(&amp;run_json(&amp;ecoli_text(), r#&quot;{&quot;algorithm&quot;:&quot;fba&quot;,&quot;mode&quot;:&quot;rational&quot;}&quot;#)).unwrap();
+    assert!(v[&quot;result&quot;][&quot;error&quot;][&quot;message&quot;].as_str().unwrap().contains(&quot;mode&quot;));
+}
+
+#[test]
+fn a_gene_is_named_by_its_id_or_its_label() {
+    // `G_b0008` and `b0008` must both resolve, as they do in the engine
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-abi</code>
+Expected: the crate does not build - <code>run_json</code> is not defined.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement the contract</strong></li>
+</ul>
+<p>Resolve identifiers with <code>FbcModel::reaction_index</code> and <code>FbcModel::gene_index</code>, and report an unknown one as <code>Outcome::Error</code> naming it. Serialise <code>f64</code> through a helper that maps a non-finite value to <code>null</code>, applied to every optional number of the response, which is the single place Review Focus 2 is decided. <code>run</code> catches nothing: it is written so that no path panics, and the tests are what hold that.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-abi</code>
+Expected: 10 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(abi): the one JSON contract of the callers&quot;
+</code></pre>
+<hr />
+<h3 id="task-3-cratescli">Task 3: <code>crates/cli</code></h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/cli/Cargo.toml</code>, <code>crates/cli/src/main.rs</code>
+- Test: <code>crates/cli/tests/cli.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>fbc-core-abi</code>'s <code>run_json</code>.
+- Produces: the binary <code>fbc-core</code>, with <code>fbc-core frog &lt;model&gt; [--fraction &lt;f&gt;]</code>, <code>fbc-core fba &lt;model&gt; [--objective &lt;id&gt;]</code>, <code>fbc-core fva &lt;model&gt; [--fraction &lt;f&gt;] [--reaction &lt;id&gt;]...</code>, <code>fbc-core reaction-deletion &lt;model&gt; [--reaction &lt;id&gt;]...</code>, <code>fbc-core gene-deletion &lt;model&gt; [--gene &lt;id&gt;]...</code>, and <code>--exact</code> on every one of them. Each writes the <code>Response</code> as JSON to standard output. <strong>Exit status is 0 for <code>Outcome::Ok</code> and 1 for <code>Outcome::Error</code></strong>, and the message goes to standard error as well as into the JSON.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn frog_writes_the_four_tables_and_exits_zero() {
+    let out = run(&amp;[&quot;frog&quot;, MODEL]);
+    assert_eq!(out.status.code(), Some(0));
+    let v: serde_json::Value = serde_json::from_slice(&amp;out.stdout).unwrap();
+    assert_eq!(v[&quot;result&quot;][&quot;ok&quot;][&quot;objective&quot;].as_array().unwrap().len(), 1);
+    assert_eq!(v[&quot;result&quot;][&quot;ok&quot;][&quot;gene_deletion&quot;].as_array().unwrap().len(), 137);
+}
+
+#[test]
+fn a_model_the_reader_refuses_exits_one_and_says_why() {
+    // Review Focus 4
+    let out = run(&amp;[&quot;fba&quot;, &quot;tests/data/fbc_v1.xml&quot;]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&amp;out.stderr).contains(&quot;fbc&quot;));
+}
+
+#[test]
+fn a_missing_file_exits_one_and_names_the_path() { }
+
+#[test]
+fn an_unknown_reaction_exits_one_and_names_it() { }
+
+#[test]
+fn fva_takes_a_fraction_and_a_subset() { /* two --reaction flags give two rows */ }
+
+#[test]
+fn the_output_is_byte_identical_across_two_runs() {
+    assert_eq!(run(&amp;[&quot;frog&quot;, MODEL]).stdout, run(&amp;[&quot;frog&quot;, MODEL]).stdout);
+}
+</code></pre>
+<p>Write the helper <code>run(args) -&gt; std::process::Output</code> with <code>env!("CARGO_BIN_EXE_fbc-core")</code>.</p>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-cli</code>
+Expected: FAIL - the binary does not exist.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement the binary with <code>clap</code>'s derive</strong></li>
+</ul>
+<p>One subcommand per algorithm, each building the <code>Request</code> and handing it to <code>run_json</code>. Pretty-print the JSON, since a person reads this.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-cli</code>
+Expected: 6 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(cli): fbc-core on the command line&quot;
+</code></pre>
+<hr />
+<h3 id="task-4-cratespython">Task 4: <code>crates/python</code></h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/python/Cargo.toml</code>, <code>crates/python/src/lib.rs</code>
+- Create: <code>pyproject.toml</code>, <code>python/fbc_core/__init__.py</code>, <code>python/fbc_core/py.typed</code>
+- Test: <code>python/tests/test_fbc_core.py</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>fbc-core-abi</code>'s <code>run_json</code>.
+- Produces: the module <code>fbc_core._core</code> with <code>run_json(model_text: str, request_json: str) -&gt; str</code>, and over it in <code>python/fbc_core/__init__.py</code>: <code>fba(model_text, objective=None) -&gt; dict</code>, <code>fva(model_text, fraction_of_optimum=1.0, reactions=None, objective=None) -&gt; dict</code>, <code>reaction_deletion(...)</code>, <code>gene_deletion(...)</code>, <code>frog(model_text, fraction_of_optimum=1.0) -&gt; dict</code>, each also taking <code>mode="float"</code>, and <code>class FbcCoreError(Exception)</code>. Each raises <code>FbcCoreError</code> with the message on <code>Outcome::Error</code> rather than returning it, because that is what a Python caller expects.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong> in <code>python/tests/test_fbc_core.py</code></li>
+</ul>
+<pre><code class="language-python">def test_the_growth_rate_matches_cobrapy(model_text):
+    assert abs(fbc_core.fba(model_text)[0][&quot;value&quot;] - 0.8739215069684303) &lt; 1e-9
+
+def test_the_frog_tables_have_a_row_per_objective_reaction_and_gene(model_text):
+    t = fbc_core.frog(model_text)
+    assert len(t[&quot;objective&quot;]) == 1 and len(t[&quot;fva&quot;]) == 95
+    assert len(t[&quot;reaction_deletion&quot;]) == 95 and len(t[&quot;gene_deletion&quot;]) == 137
+
+def test_the_regression_of_issue_108_cannot_recur(model_text):
+    wild = fbc_core.fba(model_text)[0][&quot;value&quot;]
+    g = {r[&quot;id&quot;]: r[&quot;value&quot;] for r in fbc_core.gene_deletion(model_text, genes=[&quot;G_b2276&quot;, &quot;G_b0008&quot;])}
+    assert g[&quot;G_b2276&quot;] &lt; 0.5
+    assert abs(g[&quot;G_b0008&quot;] - wild) &lt; 1e-9
+
+def test_an_unknown_reaction_raises_rather_than_aborting(model_text):
+    # Review Focus 1: a panic here would abort the interpreter
+    with pytest.raises(fbc_core.FbcCoreError, match=&quot;R_nope&quot;):
+        fbc_core.fva(model_text, reactions=[&quot;R_nope&quot;])
+
+def test_a_model_the_reader_refuses_raises_with_its_message(fbc_v1_text):
+    with pytest.raises(fbc_core.FbcCoreError, match=&quot;fbc&quot;):
+        fbc_core.fba(fbc_v1_text)
+
+def test_the_wheel_is_abi3():
+    # the extension carries no CPython version tag, so one wheel serves every supported version
+    assert &quot;abi3&quot; in pathlib.Path(fbc_core._core.__file__).name or sys.platform == &quot;win32&quot;
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>uv run --with maturin maturin develop &amp;&amp; uv run pytest python/tests -q</code>
+Expected: FAIL - no module named <code>fbc_core</code>.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement the extension and the Python surface</strong></li>
+</ul>
+<p><code>crates/python/Cargo.toml</code> is a <code>cdylib</code> named <code>_core</code> with <code>publish = false</code> and <code>pyo3 = { version = "0.27", features = ["abi3-py314", "extension-module"] }</code>. <code>pyproject.toml</code> uses <code>requires = ["maturin&gt;=1.16,&lt;2"]</code>, <code>build-backend = "maturin"</code>, <code>[tool.maturin]</code> with <code>python-source = "python"</code> and <code>module-name = "fbc_core._core"</code>, following <code>pyproject.toml</code> of <code>sbmlsim-core</code>. The Rust side exposes <code>run_json</code> and nothing else; the shaping into keyword arguments and the exception belong in <code>__init__.py</code>, where they are readable.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>uv run pytest python/tests -q</code>
+Expected: 6 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(python): the pyo3 bindings, published as fbc_core&quot;
+</code></pre>
+<hr />
+<h3 id="task-5-crateswasm">Task 5: <code>crates/wasm</code></h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/wasm/Cargo.toml</code>, <code>crates/wasm/src/lib.rs</code>
+- Test: <code>crates/wasm/tests/wasm.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>fbc-core-abi</code>'s <code>run_json</code>.
+- Produces, following <code>crates/wasm</code> of <code>sbmlsim-core</code>: <code>#[unsafe(no_mangle)] pub unsafe extern "C" fn allocate(len: usize) -&gt; *mut u8</code>, <code>deallocate(pointer: *mut u8, len: usize)</code>, and <code>run(model: *const u8, model_len: usize, request: *const u8, request_len: usize, out_len: *mut usize) -&gt; *mut u8</code>, which writes the response JSON into a fresh buffer and its length through <code>out_len</code>. A zero length gives the null pointer, and so does a buffer that cannot be allocated.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn a_request_through_module_memory_answers() {
+    // exercised natively: the pointers are the same code the module exports
+    let out = call(MODEL_TEXT, r#&quot;{&quot;algorithm&quot;:&quot;fba&quot;}&quot;#);
+    assert!(out.contains(&quot;0.87392150696843&quot;));
+}
+
+#[test]
+fn allocating_nothing_gives_the_null_pointer() {
+    // Review Focus 3
+    assert!(unsafe { allocate(0) }.is_null());
+}
+
+#[test]
+fn deallocating_the_null_pointer_is_ignored() {
+    unsafe { deallocate(std::ptr::null_mut(), 0) };
+}
+
+#[test]
+fn an_error_comes_back_as_json_and_not_as_a_trap() {
+    // Review Focus 1 and 4: a trap would take the whole module down
+    assert!(call(MODEL_TEXT, &quot;not json&quot;).contains(&quot;error&quot;));
+}
+
+#[test]
+fn the_response_length_is_written_through_the_out_pointer() { }
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run them and watch them fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-wasm</code>
+Expected: the crate does not build.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement the entry points</strong></li>
+</ul>
+<p><code>crate-type = ["cdylib", "rlib"]</code>, so the same code is testable natively and exported from the module. Use <code>std::alloc</code> with a byte layout, as <code>sbmlsim-core</code> does.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests, natively and in wasm</strong></li>
+</ul>
+<p>Run: <code>cargo test -p fbc-core-wasm &amp;&amp; cargo test -p fbc-core-wasm --target wasm32-wasip1 &amp;&amp; cargo build -p fbc-core-wasm --release --target wasm32-unknown-unknown</code>
+Expected: 5 passed twice, and a <code>.wasm</code> is produced. Record its size.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(wasm): the module entry points, JSON through module memory&quot;
+</code></pre>
+<hr />
+<h3 id="task-6-the-javascript-wrapper">Task 6: the JavaScript wrapper</h3>
+<p><strong>Files:</strong>
+- Create: <code>js/fbc-core.mjs</code>, <code>js/package.json</code>, <code>js/test/wrapper.test.mjs</code>, <code>js/build.mjs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: the <code>.wasm</code> of Task 4.
+- Produces: <code>export async function load(wasmBytesOrUrl)</code> giving <code>{ fba, fva, reactionDeletion, geneDeletion, frog }</code>, each taking the model text and returning the parsed response's <code>ok</code> value, and each <strong>throwing an <code>FbcCoreError</code> with the message</strong> on an error outcome, so the JavaScript surface matches the Python one. <code>js/build.mjs</code> copies the release <code>.wasm</code> beside the wrapper.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing test</strong> in <code>js/test/wrapper.test.mjs</code></li>
+</ul>
+<pre><code class="language-javascript">test(&quot;the growth rate matches cobrapy&quot;, async () =&gt; {
+  const core = await load(wasmBytes());
+  const objective = await core.fba(modelText());
+  assert.ok(Math.abs(objective[0].value - 0.8739215069684303) &lt; 1e-9);
+});
+
+test(&quot;the four tables come back whole&quot;, async () =&gt; { /* 1, 95, 95, 137 */ });
+
+test(&quot;an unknown reaction throws with its name&quot;, async () =&gt; { /* Review Focus 4 */ });
+
+test(&quot;two loads of one module give identical output&quot;, async () =&gt; { /* determinism */ });
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run it and watch it fail</strong></li>
+</ul>
+<p>Run: <code>node --test js/test/</code>
+Expected: FAIL - <code>js/fbc-core.mjs</code> does not exist.</p>
+<ul>
+<li>[ ] <strong>Step 3: Implement the wrapper</strong></li>
+</ul>
+<p><code>WebAssembly.instantiate</code> of the bytes, with text encoded through <code>TextEncoder</code> into <code>allocate</code>d memory and the response read back and <code>deallocate</code>d. No import object beyond what the module needs, which is nothing: there is no <code>wasm-bindgen</code> and no JavaScript glue to generate.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests and watch them pass</strong></li>
+</ul>
+<p>Run: <code>node --test js/test/</code>
+Expected: 4 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(js): the wrapper over the wasm module&quot;
+</code></pre>
+<hr />
+<h3 id="task-7-the-page-and-the-test-that-it-is-a-page">Task 7: the page, and the test that it is a page</h3>
+<p><strong>Files:</strong>
+- Create: <code>docs/demo/index.html</code>, <code>docs/demo/demo.mjs</code>
+- Create: <code>js/test/page.test.mjs</code>, and the Playwright configuration it needs</p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>js/fbc-core.mjs</code> and the <code>.wasm</code>, both vendored into <code>docs/demo/</code> by <code>js/build.mjs</code>.
+- Produces: a page that loads the module, runs the light benchmark of stage 2a over <code>e_coli_core</code> and shows the four tables and the timings; and a test that drives it in headless chromium.</p>
+<p><strong>This task is the browser requirement.</strong> The spec is explicit that it is a test and not a demo: if the light benchmark cannot run in the page, the step is not done.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing test</strong> in <code>js/test/page.test.mjs</code></li>
+</ul>
+<pre><code class="language-javascript">test(&quot;the page runs the light benchmark client-side&quot;, async () =&gt; {
+  const requests = [];
+  page.on(&quot;request&quot;, r =&gt; requests.push(r.url()));
+  await page.goto(url);
+  await page.waitForSelector(&quot;[data-done]&quot;);
+
+  // the numbers are the engine's, in a real page
+  const growth = Number(await page.getAttribute(&quot;[data-growth]&quot;, &quot;data-growth&quot;));
+  assert.ok(Math.abs(growth - 0.8739215069684303) &lt; 1e-9);
+  assert.equal(await page.getAttribute(&quot;[data-gene-rows]&quot;, &quot;data-gene-rows&quot;), &quot;137&quot;);
+
+  // Review Focus 5: nothing is fetched once the page and the module have loaded
+  const afterLoad = requests.filter(u =&gt; !u.startsWith(url) &amp;&amp; !u.endsWith(&quot;.wasm&quot;)
+    &amp;&amp; !u.endsWith(&quot;.mjs&quot;) &amp;&amp; !u.endsWith(&quot;.html&quot;));
+  assert.deepEqual(afterLoad, [], `the page fetched ${afterLoad}`);
+});
+
+test(&quot;the page needs no cross-origin isolation&quot;, async () =&gt; {
+  // served from a plain static server with no COOP or COEP headers, which is what a person
+  // dropping these files on a web host gets
+});
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run it and watch it fail</strong></li>
+</ul>
+<p>Run: <code>npx playwright test js/test/page.test.mjs</code>
+Expected: FAIL - the page does not exist.</p>
+<ul>
+<li>[ ] <strong>Step 3: Build the page</strong></li>
+</ul>
+<p>The model is inlined or vendored beside the page, never fetched from a third party: no network call after load is the requirement, and that includes the model. The page runs the benchmark in a worker or after a paint so the first render is not blocked, writes the growth rate and the row counts into <code>data-</code> attributes for the test to read, and shows the timings next to cobrapy's 6.51 ms warm baseline.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the test and watch it pass</strong></li>
+</ul>
+<p>Run: <code>npx playwright test js/test/page.test.mjs</code>
+Expected: 2 passed.</p>
+<ul>
+<li>[ ] <strong>Step 5: Record what the page measures</strong></li>
+</ul>
+<p>Put the browser timings in <code>README.md</code> beside the native and cobrapy figures. The Stage 0 spike measured wasm at 2.3x native; a number far from that is a finding to investigate, not a number to accept.</p>
+<ul>
+<li>[ ] <strong>Step 6: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;feat(demo): the light benchmark in a page, and the test that it runs there&quot;
+</code></pre>
+<hr />
+<h3 id="task-8-the-wheels-the-npm-package-and-ci">Task 8: the wheels, the npm package and CI</h3>
+<p><strong>Files:</strong>
+- Create: <code>.github/workflows/publish.yml</code>
+- Modify: <code>.github/workflows/ci.yml</code> (the Node, Playwright and Python steps)
+- Modify: <code>README.md</code> (installing and using it)
+- Create: <code>release-notes/0.1.0.md</code></p>
+<ul>
+<li>[ ] <strong>Step 1: Extend CI and watch it fail on a green tree</strong></li>
+</ul>
+<p>Add to <code>ci.yml</code>: <code>uv run pytest python/tests -q</code> after a <code>maturin develop</code>, <code>node --test js/test/</code>, and <code>npx playwright test</code>. Push and read the run.
+Expected: the new steps run, and any that fails is a real gap in the task above it, to be fixed before going on.</p>
+<ul>
+<li>[ ] <strong>Step 2: Write <code>publish.yml</code></strong></li>
+</ul>
+<p>Jobs: <code>check</code> (the whole of CI), then <code>wheels</code> over the five targets with <code>PyO3/maturin-action</code>, <code>sdist</code>, <code>npm</code> for <code>js/</code>, <code>pypi</code> with trusted publishing and attestations, and <code>github_release</code>. Follow <code>publish.yml</code> of <code>sbmlsim-core</code>, minus everything about SUNDIALS and the wasi-sdk: <code>fbc-core</code> has no C dependency, so the matrix is the simple case. <code>cargo publish</code> of the library crates is a manual step, as it is there.</p>
+<ul>
+<li>[ ] <strong>Step 3: Verify the matrix without publishing</strong></li>
+</ul>
+<p>Run: <code>npx -y gh-axi workflow run publish.yml -f dry_run=true</code> (add the input), and read the run.
+Expected: five wheels and an sdist as artifacts, each named <code>fbc_core-0.1.0-cp314-abi3-&lt;platform&gt;.whl</code>, and nothing uploaded anywhere.</p>
+<ul>
+<li>[ ] <strong>Step 4: Write the release notes and the README</strong></li>
+</ul>
+<p><code>release-notes/0.1.0.md</code> in prose: what the engine does, that it runs in the browser and what that was measured at, the three deliberate agreements with cobrapy from stage 2a, and that <code>fbc_core</code> is on PyPI for <code>fbc_curation</code> to depend on.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;ci: the wheels, the npm package and the full test matrix&quot;
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 6: Stop and ask</strong></li>
+</ul>
+<p>The release itself - the tag, PyPI, npm, crates.io - is Matthias's to authorise, as every release in this family is. Report the dry run and wait.</p>
+<hr />
+<h2 id="notes-for-the-executor">Notes for the executor</h2>
+<ul>
+<li><strong>Stage 2a's deferred minors are worth clearing as you pass through them</strong>, and two are in this plan's way: out-of-range indices panicking (Task 2 removes the exposure by taking identifiers, not indices) and the benchmark subsets being defined three times (Task 7 needs them in a fourth place, the page - put them in <code>crates/bench</code> and depend on it, or accept a fourth copy and say so).</li>
+<li><strong><code>tables()</code> takes no subset</strong>, so the page would run the full model where the benchmark runs ten reactions. Either add a subset parameter to <code>tables</code> or have the page call the four algorithms directly; the latter needs no change to <code>crates/frog</code>.</li>
+<li><strong>Do not add a flag that changes the solver settings.</strong> <code>Method::Auto</code>, one thread, no racing: a caller that can change them can make a report that does not reproduce, which is the whole point of the engine.</li>
+<li>The cobrapy numbers every "matches cobrapy" assertion uses are in the Stage 0 result of the design and in stage 2a's tests: growth 0.8739215069684303, <code>G_b2276</code> 0.2117, <code>G_b0008</code> the wild type.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
+</html>

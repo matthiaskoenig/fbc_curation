@@ -1,0 +1,761 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+        <meta name="author" content="Matthias König">
+      
+      
+      
+        <link rel="prev" href="..">
+      
+      
+        <link rel="next" href="../schema/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>FROG files - fbc_curation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#frog-files" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="fbc_curation" class="md-header__button md-logo" aria-label="fbc_curation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            fbc_curation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              FROG files
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="fbc_curation" class="md-nav__button md-logo" aria-label="fbc_curation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    fbc_curation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FROG files
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FROG files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#metadata-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metadata file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#01-objective-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        01 Objective value
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#02-flux-variability-analysis-fva" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        02 Flux variability analysis (FVA)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#03-gene-deletions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        03 Gene deletions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#04-reaction-deletions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        04 Reaction deletions
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#metadata-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metadata file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#01-objective-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        01 Objective value
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#02-flux-variability-analysis-fva" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        02 Flux variability analysis (FVA)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#03-gene-deletions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        03 Gene deletions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#04-reaction-deletions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        04 Reaction deletions
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="frog-files">FROG files</h1>
+<p>In the following the four created reference files and the metadata file are described and examples provided for the <a href="https://raw.githubusercontent.com/matthiaskoenig/fbc_curation/develop/src/fbc_curation/resources/examples/models/e_coli_core.xml"><code>e_coli_core.xml</code></a> model. The files follow the <a href="https://github.com/EBI-BioModels/frog-specification">FROG specification</a>.</p>
+<p>All four reference files are tab separated files (TSV). Every file starts with the columns <code>model</code> and <code>objective</code> and contains a <code>status</code> column. The <code>model</code> column contains the base name of the model file, e.g. <code>e_coli_core.xml</code>. The <code>objective</code> column contains the SBML objective id of the objective which was optimized in the respective simulation; all objectives of the SBML-fbc model are reported, not only the active one. The <code>status</code> column contains the status of the optimization, either <code>optimal</code> (optimization worked) or <code>infeasible</code> (no solution found or problem in simulation). A missing numeric value is written as an empty field. The header row is always written, also for a table without entries, e.g. the gene deletions of a model without gene products.</p>
+<h2 id="metadata-file">Metadata file</h2>
+<p>The metadata file <code>metadata.json</code> encodes information about the FROG run and the software and solver which were used. The fields follow the FROG metadata schema <a href="https://raw.githubusercontent.com/EBI-BioModels/frog-specification/master/schema/frog-metadata-v1.json"><code>frog-metadata-v1.json</code></a>.</p>
+<p>The following fields are required:</p>
+<ul>
+<li><code>frog_version</code>: version of the FROG specification followed by the report,</li>
+<li><code>model_filename</code>: base name of the model file,</li>
+<li><code>model_md5</code>: MD5 hash of the model file contents,</li>
+<li><code>software</code>: the software components used to create the report; the key <code>frog</code> describes the FROG software, the key <code>solver</code> the LP solver, further keys describe further software, e.g. <code>cobrapy</code>,</li>
+<li><code>environment</code>: description of the execution environment.</li>
+</ul>
+<p>The following fields are optional:</p>
+<ul>
+<li><code>model_sha256</code>: SHA256 hash of the model file contents,</li>
+<li><code>frog_id</code>: identifier of the FROG report, unique within a data repository,</li>
+<li><code>frog_date</code>: date of creating the FROG report.</li>
+</ul>
+<p>Optional fields are omitted, they are never written as <code>null</code>.</p>
+<p>A concrete example of the metadata is shown below</p>
+<pre><code class="language-json">{
+  &quot;frog_version&quot;: &quot;0.0.2&quot;,
+  &quot;model_filename&quot;: &quot;e_coli_core.xml&quot;,
+  &quot;model_md5&quot;: &quot;4574760460afe9e1b3388dc15f354706&quot;,
+  &quot;model_sha256&quot;: &quot;b4db506aeed0e434c1f5f1fdd35feda0dfe5d82badcfda0e9d1342335ab31116&quot;,
+  &quot;frog_id&quot;: &quot;cobrapy_tsv&quot;,
+  &quot;frog_date&quot;: &quot;2026-12-07&quot;,
+  &quot;software&quot;: {
+    &quot;frog&quot;: {
+      &quot;name&quot;: &quot;fbc_curation&quot;,
+      &quot;version&quot;: &quot;0.3.2&quot;,
+      &quot;url&quot;: &quot;https://doi.org/10.5281/zenodo.3708271&quot;
+    },
+    &quot;cobrapy&quot;: {
+      &quot;name&quot;: &quot;cobrapy&quot;,
+      &quot;version&quot;: &quot;0.32.1&quot;,
+      &quot;url&quot;: &quot;https://github.com/opencobra/cobrapy&quot;
+    },
+    &quot;solver&quot;: {
+      &quot;name&quot;: &quot;glpk&quot;,
+      &quot;version&quot;: &quot;5.0&quot;
+    }
+  },
+  &quot;environment&quot;: &quot;posix, Linux, 7.0.0-44-generic&quot;
+}
+</code></pre>
+<h2 id="01-objective-value">01 Objective value</h2>
+<p>The objective value file <code>01_objective.tsv</code> contains the four columns <code>model</code>, <code>objective</code>, <code>status</code> and <code>value</code>.
+The <code>value</code> is the optimal value of the respective objective function when the model is optimized. If the status is <code>infeasible</code>, the value is empty.</p>
+<pre><code>model   objective   status  value
+e_coli_core.xml obj optimal 0.8739215069684295
+</code></pre>
+<p>For more information on how to simulate the FBA see <a href="https://cobrapy.readthedocs.io/en/latest/simulating.html">https://cobrapy.readthedocs.io/en/latest/simulating.html</a>.</p>
+<h2 id="02-flux-variability-analysis-fva">02 Flux variability analysis (FVA)</h2>
+<p>The FVA file <code>02_fva.tsv</code> contains the eight columns <code>model</code>, <code>objective</code>, <code>reaction</code>, <code>flux</code>, <code>status</code>, <code>minimum</code>, <code>maximum</code> and <code>fraction_optimum</code>. The <code>reaction</code> column contains the SBML reaction id. The rows are sorted by reaction id.</p>
+<p>Flux variability is calculated with <code>fraction_optimum = 1.0</code>, i.e. the objective of the model is set to its maximum in the secondary optimization (percent of optimum is 100%). The <code>flux</code> column contains the reference flux of the reaction in an optimal FBA solution, i.e. the flux of this reaction, not the value of the objective. The <code>minimum</code> and <code>maximum</code> columns contain the minimum and maximum flux of the reaction in the FVA. Both are the result of a separate optimization, so at the level of the solver tolerance <code>minimum</code> may exceed <code>maximum</code> for a reaction which cannot carry flux.</p>
+<p>The <code>status</code> is <code>optimal</code> if at least one of the two optimizations was solved, and <code>infeasible</code> if both failed. The value of a failed optimization is empty. An objective which is <code>infeasible</code> in <code>01_objective.tsv</code> has no entries in the FVA file.</p>
+<pre><code>model   objective   reaction    flux    status  minimum maximum fraction_optimum
+e_coli_core.xml obj R_ACALD 0.0 optimal 1.1348525979450152e-14  0.0 1.0
+e_coli_core.xml obj R_ACALDt    0.0 optimal 3.662182303830574e-15   0.0 1.0
+e_coli_core.xml obj R_ACKr  1.0297466822596379e-15  optimal 0.0 0.0 1.0
+e_coli_core.xml obj R_ACONTa    6.007249575350356   optimal 6.007249575350388   6.007249575350355   1.0
+e_coli_core.xml obj R_ACONTb    6.007249575350356   optimal 6.007249575350388   6.007249575350264   1.0
+e_coli_core.xml obj R_ACt2r 1.0297466822596379e-15  optimal 1.772023695401875e-14   0.0 1.0
+e_coli_core.xml obj R_ADK1  0.0 optimal 0.0 -3.4583850794047745e-14 1.0
+...
+</code></pre>
+<p>For more information: <a href="https://cobrapy.readthedocs.io/en/latest/simulating.html#Running-FVA">https://cobrapy.readthedocs.io/en/latest/simulating.html#Running-FVA</a></p>
+<h2 id="03-gene-deletions">03 Gene deletions</h2>
+<p>The gene deletion file <code>03_gene_deletion.tsv</code> contains the five columns <code>model</code>, <code>objective</code>, <code>gene</code>, <code>status</code> and <code>value</code>.
+The <code>gene</code> column contains the SBML gene product ids. The <code>status</code> and <code>value</code> columns contain the status of the optimization and the optimal objective value under the given gene deletion. A gene is deleted by knocking out every reaction whose gene-protein-reaction association (GPR) becomes false without the gene. If the status is <code>infeasible</code> the value is empty. The rows are sorted by gene product id.</p>
+<pre><code>model   objective   gene    status  value
+e_coli_core.xml obj G_b0008 optimal 0.873921506968431
+e_coli_core.xml obj G_b0114 optimal 0.7966959254309566
+e_coli_core.xml obj G_b0115 optimal 0.7966959254309566
+e_coli_core.xml obj G_b0116 optimal 0.7823510529477391
+...
+e_coli_core.xml obj G_b2415 infeasible
+e_coli_core.xml obj G_b2416 infeasible
+...
+</code></pre>
+<p>For more information: <a href="https://cobrapy.readthedocs.io/en/latest/deletions.html">https://cobrapy.readthedocs.io/en/latest/deletions.html</a></p>
+<h2 id="04-reaction-deletions">04 Reaction deletions</h2>
+<p>The reaction deletion file <code>04_reaction_deletion.tsv</code> contains the five columns <code>model</code>, <code>objective</code>, <code>reaction</code>, <code>status</code> and <code>value</code>.
+The <code>reaction</code> column contains the SBML reaction ids. The <code>status</code> and <code>value</code> columns contain the status of the optimization and the optimal objective value under the given reaction deletion, i.e. with the flux bounds of the reaction set to zero. If the status is <code>infeasible</code> the value is empty. The rows are sorted by reaction id.</p>
+<pre><code>model   objective   reaction    status  value
+e_coli_core.xml obj R_ACALD optimal 0.8739215069684307
+e_coli_core.xml obj R_ACALDt    optimal 0.873921506968431
+e_coli_core.xml obj R_ACKr  optimal 0.873921506968431
+e_coli_core.xml obj R_ACONTa    optimal -3.2790312837402413e-15
+...
+</code></pre>
+<p>For more information: <a href="https://cobrapy.readthedocs.io/en/latest/deletions.html">https://cobrapy.readthedocs.io/en/latest/deletions.html</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": [], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
+</html>

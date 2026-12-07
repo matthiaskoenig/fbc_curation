@@ -1,0 +1,1141 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+        <meta name="author" content="Matthias König">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>SBML-fbc in the sbmlsim reader: Implementation Plan - fbc_curation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#sbml-fbc-in-the-sbmlsim-reader-implementation-plan" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="fbc_curation" class="md-header__button md-logo" aria-label="fbc_curation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            fbc_curation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              SBML-fbc in the sbmlsim reader: Implementation Plan
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="fbc_curation" class="md-nav__button md-logo" aria-label="fbc_curation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    fbc_curation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FROG files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-the-fbc-module-the-package-table-and-fbc-on-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: The fbc module, the package table, and Fbc on Model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-objectives-and-flux-objectives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: Objectives and flux objectives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-gene-products" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Gene products
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-flux-bounds-on-the-reaction-and-the-refusal-of-version-1-bounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: Flux bounds on the reaction, and the refusal of Version 1 bounds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-gene-product-associations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: Gene product associations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-version-3-user-defined-constraints-are-declared-not-dropped" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: Version 3 user-defined constraints are declared, not dropped
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-a-real-model-the-module-documentation-and-the-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: A real model, the module documentation, and the release
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-review-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Self-review notes
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="sbml-fbc-in-the-sbmlsim-reader-implementation-plan">SBML-fbc in the sbmlsim reader: Implementation Plan</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> Teach <code>sbmlsim-sbml</code> to read the SBML Level 3 <code>fbc</code> package into typed data, so that <code>fbc-core</code> can build a flux balance problem without its own SBML parser.</p>
+<p><strong>Architecture:</strong> <code>crates/sbml</code> of <code>sbmlsim-core</code> reads SBML core into plain-data structs and today discards <code>fbc</code> entirely: <code>READ_REQUIRED_PACKAGES</code> in <code>crates/sbml/src/model.rs:1126</code> lists the only package whose elements are read, and everything else is either refused (<code>required="true"</code>) or ignored (<code>required="false"</code>, which is what <code>fbc</code> normally is). This plan adds one entry to that table and one new module, <code>crates/sbml/src/fbc.rs</code>, which owns every <code>fbc</code> type and its reading. <code>Model</code> gains <code>fbc: Option&lt;Fbc&gt;</code> and <code>Reaction</code> gains three fields. Every change is additive; a consumer which does not read the new fields sees no difference, which is what keeps the ODE path safe.</p>
+<p><strong>Tech Stack:</strong> Rust edition 2024, toolchain 1.100.0, <code>roxmltree</code> 0.20, <code>thiserror</code> 2. No new dependency.</p>
+<p><strong>Spec:</strong> <a href="../../specs/2026-12-07-fbc-core-design/"><code>docs/superpowers/specs/2026-12-07-fbc-core-design.md</code></a>, section "Stage 1: <code>fbc</code> in <code>sbmlsim-core</code>".</p>
+<p><strong>Scope:</strong> This plan is Stage 1 of the design only, and it stands on its own: it ships a published <code>sbmlsim-sbml</code> which reads <code>fbc</code>, useful whether or not <code>fbc-core</code> is ever written. Stage 0 (the throwaway <code>feasible</code> spike) is not planned, because a spike skips the plan by definition; it runs in parallel and gates Stage 2. Stages 2 (<code>fbc-core</code>) and 3 (removing cameo from <code>fbc_curation</code>) get their own plans, because Stage 2's <code>crates/lp</code> interface depends on what the spike learns about <code>feasible</code>, and Stage 3 depends on the published <code>fbc_core</code> Python API. Nothing in this plan depends on either.</p>
+<p><strong>Working directory:</strong> <code>/home/mkoenig/git/sbmlsim-core</code>, which is 17 commits behind <code>origin/develop</code>; pull before starting and work on a branch off <code>develop</code>.</p>
+<h2 id="global-constraints">Global Constraints</h2>
+<ul>
+<li>Edition 2024, toolchain 1.100.0 as pinned by <code>rust-toolchain.toml</code>. No new dependency: <code>roxmltree</code> and <code>thiserror</code> only.</li>
+<li>Every change to <code>Model</code> and <code>Reaction</code> is <strong>additive</strong>. No existing field changes name, type or meaning, and no existing behaviour changes except that <code>fbc</code> stops being discarded.</li>
+<li><code>cargo clippy --all-targets --all-features -- -D warnings</code> and <code>cargo fmt --check</code> pass, as CI runs them.</li>
+<li>The crate must keep building for <code>wasm32-wasip1</code> and <code>wasm32-unknown-unknown</code>; CI has a per-crate step for this.</li>
+<li><code>crates/sbml</code> is the only published crate of the workspace (<code>sbmlsim-sbml</code>, on crates.io at 0.68.0 while the workspace is at 0.70.2). Every public item needs a doc comment, because <code>missing_docs</code> style is the crate's convention.</li>
+<li>Nothing is silently dropped. An <code>fbc</code> element the reader does not understand is refused, never ignored, following the rule the crate already states for <code>distrib</code>: "a model refused is better than a model simulated as if it were not there".</li>
+<li>Doc comments and code comments are prose, in the crate's existing voice: lowercase element names in backticks, the reason before the rule.</li>
+<li><code>fbc</code> namespace URIs: <code>http://www.sbml.org/sbml/level3/version1/fbc/version1</code>, <code>.../version2</code>, <code>.../version3</code>. The table matches with <code>starts_with</code>, so the prefix <code>http://www.sbml.org/sbml/level3/version1/fbc/version</code> covers all three.</li>
+</ul>
+<h2 id="review-focus">Review Focus</h2>
+<p>Input classes the spec implies which no task's own happy path exercises, most likely to bite first. Each has its test in the task that owns the code.</p>
+<ol>
+<li><strong>An empty <code>&lt;fbc:and/&gt;</code> or <code>&lt;fbc:or/&gt;</code>, or a <code>&lt;fbc:geneProductAssociation/&gt;</code> with no child.</strong> An empty association is exactly the shape of the bug in <code>fbc_curation</code> #108, where an empty GPR evaluated to true and no reaction was ever knocked out. A reasonable person expects a refusal, not a silently true association. Test in Task 5.</li>
+<li><strong><code>fbc:activeObjective</code> naming an objective which is not in the list.</strong> A dangling active objective means the model does not say what to optimise. A reasonable person expects a refusal rather than a silent <code>None</code>. Test in Task 2.</li>
+<li><strong>Two objectives, or two gene products, with the same id.</strong> The flux analysis would report one of them twice under the same key. A reasonable person expects a refusal. Test in Task 2 and Task 3.</li>
+<li><strong><code>fbc:strict</code> absent on <code>&lt;model&gt;</code>.</strong> It is a required attribute in <code>fbc</code> Version 2 and Version 3, and does not exist in Version 1. A reasonable person expects a refusal for V2 and V3, and <code>false</code> for V1. Test in Task 1.</li>
+<li><strong><code>fbc</code> Version 1 <code>&lt;fbc:fluxBound&gt;</code> elements.</strong> Version 1 carried bounds as list elements, not as attributes on the reaction, so reading a V1 model through the Version 2 path would give a model with no bounds at all and a flux analysis of nonsense. A reasonable person expects a refusal naming the element. Test in Task 4.</li>
+</ol>
+<hr />
+<h3 id="task-1-the-fbc-module-the-package-table-and-fbc-on-model">Task 1: The <code>fbc</code> module, the package table, and <code>Fbc</code> on <code>Model</code></h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/sbml/src/fbc.rs</code>
+- Modify: <code>crates/sbml/src/lib.rs</code> (add <code>mod fbc;</code>, <code>pub use fbc::*;</code>, and the package paragraph of the module docs at lines 35-50)
+- Modify: <code>crates/sbml/src/model.rs</code> (<code>READ_REQUIRED_PACKAGES</code> at 1126, <code>Model</code> at 326-366, the <code>Model</code> construction at ~1040)
+- Test: <code>crates/sbml/tests/fbc.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: the existing private helpers of <code>model.rs</code> - <code>err</code>, <code>req</code>, <code>opt</code>, <code>flag</code>, <code>child</code>, <code>items</code>, and the type alias <code>X</code> for a <code>roxmltree</code> node. <code>fbc.rs</code> needs them, so make them <code>pub(crate)</code>.
+- Produces:
+  <code>rust
+  pub struct Fbc {
+      pub strict: bool,
+      pub objectives: Vec&lt;Objective&gt;,
+      pub active_objective: Option&lt;String&gt;,
+      pub gene_products: Vec&lt;GeneProduct&gt;,
+      pub has_user_defined_constraints: bool,
+  }
+  // on Model: pub fbc: Option&lt;Fbc&gt;
+  pub(crate) fn read_fbc(model: X, ns: &amp;str) -&gt; Result&lt;Fbc, ReadError&gt;
+  pub(crate) fn fbc_namespace(root: X) -&gt; Option&lt;String&gt;</code>
+  <code>Model::fbc</code> is <code>None</code> when the document declares no <code>fbc</code> namespace, so one check tells a consumer whether this is a flux balance model. <code>Objective</code> and <code>GeneProduct</code> arrive empty in this task and are filled in Tasks 2 and 3.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<p>The test file needs four helpers, which every later task reuses. Write them in
+this task:</p>
+<pre><code class="language-rust">// crates/sbml/tests/fbc.rs
+use sbmlsim_sbml::{Gpr, ObjectiveKind, ReadError, read};
+
+const FBC_V2: &amp;str = &quot;http://www.sbml.org/sbml/level3/version1/fbc/version2&quot;;
+const STRICT: &amp;str = r#&quot;fbc:strict=&quot;true&quot;&quot;#;
+
+/// An SBML level 3 version 1 document which declares `fbc` version 2 with
+/// `required=&quot;false&quot;`, `model_attrs` on `&lt;model&gt;` and `body` inside it.
+fn fbc_doc(model_attrs: &amp;str, body: &amp;str) -&gt; String { /* format! around the two */ }
+
+/// The same with `fbc:required=&quot;true&quot;`.
+fn fbc_doc_required(model_attrs: &amp;str, body: &amp;str) -&gt; String { }
+
+/// The same declaring `fbc` version 3.
+fn fbc_v3_doc(body: &amp;str) -&gt; String { }
+
+/// The text of `tests/data/{name}`, as `tests/read.rs:4` reads a fixture.
+fn data(name: &amp;str) -&gt; String { }
+</code></pre>
+<pre><code class="language-rust">#[test]
+fn a_required_fbc_document_is_read() {
+    // fbc:required=&quot;true&quot; was refused with ReadError::Package before
+    let model = read(&amp;fbc_doc_required(STRICT, &quot;&quot;)).unwrap().model;
+    assert!(model.fbc.is_some());
+}
+
+#[test]
+fn a_document_without_fbc_has_no_fbc() {
+    let model = read(CORE_ONLY).unwrap().model;
+    assert!(model.fbc.is_none());
+}
+
+#[test]
+fn strict_is_read() {
+    assert!(read(&amp;fbc_doc(STRICT, &quot;&quot;)).unwrap().model.fbc.unwrap().strict);
+    assert!(!read(&amp;fbc_doc(r#&quot;fbc:strict=&quot;false&quot;&quot;#, &quot;&quot;)).unwrap().model.fbc.unwrap().strict);
+}
+
+#[test]
+fn strict_is_required_in_version_2() {
+    // Review Focus 4
+    assert!(matches!(read(&amp;fbc_doc(&quot;&quot;, &quot;&quot;)), Err(ReadError::Xml(m)) if m.contains(&quot;strict&quot;)));
+}
+
+#[test]
+fn an_unknown_fbc_element_is_refused() {
+    assert!(read(&amp;fbc_doc(STRICT, &quot;&lt;fbc:listOfSomethingNew/&gt;&quot;)).is_err());
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run the tests to verify they fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc</code>
+Expected: FAIL, the test file does not compile because <code>Model</code> has no field <code>fbc</code>.</p>
+<ul>
+<li>[ ] <strong>Step 3: Add the <code>fbc</code> types and <code>read_fbc</code> in <code>crates/sbml/src/fbc.rs</code></strong></li>
+</ul>
+<p>Declare <code>Fbc</code> as in the Interfaces block, with <code>Objective</code>, <code>FluxObjective</code>, <code>ObjectiveKind</code>, <code>GeneProduct</code> and <code>Gpr</code> as empty-for-now types with their final shapes (Tasks 2, 3 and 5 fill the reading):</p>
+<pre><code class="language-rust">pub enum ObjectiveKind { Maximize, Minimize }
+pub struct FluxObjective { pub id: Option&lt;String&gt;, pub reaction: String, pub coefficient: f64 }
+pub struct Objective { pub id: String, pub kind: ObjectiveKind, pub flux_objectives: Vec&lt;FluxObjective&gt; }
+pub struct GeneProduct { pub id: String, pub label: String, pub name: Option&lt;String&gt; }
+pub enum Gpr { And(Vec&lt;Gpr&gt;), Or(Vec&lt;Gpr&gt;), Ref(String) }
+</code></pre>
+<p>All derive <code>Debug, Clone, PartialEq</code>, as the rest of <code>model.rs</code> does. <code>read_fbc</code> reads <code>strict</code> only in this task: required for <code>fbc</code> Version 2 and 3, <code>false</code> for Version 1, which the namespace URI distinguishes. <code>fbc_namespace(root)</code> finds the declared <code>fbc</code> namespace among the root's namespace declarations.</p>
+<ul>
+<li>[ ] <strong>Step 4: Register <code>fbc</code> in <code>READ_REQUIRED_PACKAGES</code> of <code>crates/sbml/src/model.rs</code></strong></li>
+</ul>
+<p>Add the entry with prefix <code>"http://www.sbml.org/sbml/level3/version1/fbc/version"</code> and the element names the reader understands:</p>
+<pre><code class="language-rust">&amp;[
+    &quot;listOfObjectives&quot;, &quot;objective&quot;, &quot;listOfFluxObjectives&quot;, &quot;fluxObjective&quot;,
+    &quot;listOfGeneProducts&quot;, &quot;geneProduct&quot;,
+    &quot;geneProductAssociation&quot;, &quot;and&quot;, &quot;or&quot;, &quot;geneProductRef&quot;,
+    &quot;listOfUserDefinedConstraints&quot;, &quot;userDefinedConstraint&quot;,
+    &quot;listOfUserDefinedConstraintComponents&quot;, &quot;userDefinedConstraintComponent&quot;,
+    &quot;listOfKeyValuePairs&quot;, &quot;keyValuePair&quot;,
+]
+</code></pre>
+<p><code>fluxBound</code> and <code>listOfFluxBounds</code> are deliberately absent, so a Version 1 model which carries bounds that way is refused rather than read without bounds (Task 4). Extend the doc comment above the table: it currently says a read package "annotates and computes nothing", which is true of <code>distrib</code> and not of <code>fbc</code>; say instead that <code>fbc</code> is read as data for a consumer of the model and changes nothing the compiler computes.</p>
+<ul>
+<li>[ ] <strong>Step 5: Add <code>fbc: Option&lt;Fbc&gt;</code> to <code>Model</code> and fill it</strong></li>
+</ul>
+<p>Add the field to <code>Model</code> in <code>crates/sbml/src/model.rs</code> with a doc comment, and in the <code>Model</code> construction set it from <code>fbc_namespace(root).map(|ns| read_fbc(m, &amp;ns)).transpose()?</code>. <code>read_model</code> needs the root node for the namespace lookup, or the namespace passed in; pick whichever keeps the existing signature tidiest and say which in the commit.</p>
+<ul>
+<li>[ ] <strong>Step 6: Wire the module in <code>crates/sbml/src/lib.rs</code></strong></li>
+</ul>
+<p><code>mod fbc;</code> beside <code>mod model;</code>, <code>pub use fbc::*;</code> beside <code>pub use model::*;</code>, and rewrite the packages paragraph of the module docs (lines 35-50) so it names <code>fbc</code> as read into <code>Model::fbc</code> rather than listed among the ignored packages.</p>
+<ul>
+<li>[ ] <strong>Step 7: Run the tests to verify they pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc &amp;&amp; cargo test -p sbmlsim-sbml</code>
+Expected: PASS, and every existing test of the crate still passes.</p>
+<ul>
+<li>[ ] <strong>Step 8: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add crates/sbml/src/fbc.rs crates/sbml/src/lib.rs crates/sbml/src/model.rs crates/sbml/tests/fbc.rs
+git commit -m &quot;feat(sbml): read the fbc package into Model::fbc&quot;
+</code></pre>
+<hr />
+<h3 id="task-2-objectives-and-flux-objectives">Task 2: Objectives and flux objectives</h3>
+<p><strong>Files:</strong>
+- Modify: <code>crates/sbml/src/fbc.rs</code>
+- Test: <code>crates/sbml/tests/fbc.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>Fbc</code>, <code>Objective</code>, <code>FluxObjective</code>, <code>ObjectiveKind</code> of Task 1.
+- Produces: <code>Fbc::objectives</code> and <code>Fbc::active_objective</code> filled. <code>Objective::kind</code> is <code>ObjectiveKind::Maximize</code> for <code>fbc:type="maximize"</code> and <code>Minimize</code> for <code>"minimize"</code>; any other value is refused.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn objectives_are_read_in_order() {
+    // two objectives, the second minimising, with one flux objective each
+    let fbc = read(&amp;fbc_doc(STRICT, TWO_OBJECTIVES)).unwrap().model.fbc.unwrap();
+    assert_eq!(fbc.objectives.len(), 2);
+    assert_eq!(fbc.objectives[0].id, &quot;obj&quot;);
+    assert_eq!(fbc.objectives[0].kind, ObjectiveKind::Maximize);
+    assert_eq!(fbc.objectives[1].kind, ObjectiveKind::Minimize);
+    assert_eq!(fbc.active_objective.as_deref(), Some(&quot;obj&quot;));
+}
+
+#[test]
+fn flux_objectives_keep_reaction_and_coefficient() {
+    let o = &amp;read(&amp;fbc_doc(STRICT, TWO_OBJECTIVES)).unwrap().model.fbc.unwrap().objectives[0];
+    assert_eq!(o.flux_objectives.len(), 1);
+    assert_eq!(o.flux_objectives[0].reaction, &quot;R_BIOMASS&quot;);
+    assert_eq!(o.flux_objectives[0].coefficient, 1.0);
+}
+
+#[test]
+fn an_unknown_objective_type_is_refused() { /* fbc:type=&quot;sideways&quot; */ }
+
+#[test]
+fn a_dangling_active_objective_is_refused() {
+    // Review Focus 2: fbc:activeObjective=&quot;missing&quot;
+    assert!(matches!(read(&amp;xml), Err(ReadError::Xml(m)) if m.contains(&quot;activeObjective&quot;)));
+}
+
+#[test]
+fn two_objectives_with_one_id_are_refused() {
+    // Review Focus 3
+}
+
+#[test]
+fn an_objective_without_flux_objectives_is_read_as_empty() {
+    // an empty objective is legal; what it means is the consumer's decision
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run the tests to verify they fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc</code>
+Expected: FAIL, <code>objectives</code> is empty.</p>
+<ul>
+<li>[ ] <strong>Step 3: Read the objectives in <code>read_fbc</code></strong></li>
+</ul>
+<p><code>&lt;fbc:listOfObjectives&gt;</code> holds <code>&lt;fbc:objective&gt;</code> elements, each with <code>fbc:id</code>, <code>fbc:type</code> and a <code>&lt;fbc:listOfFluxObjectives&gt;</code> of <code>&lt;fbc:fluxObjective&gt;</code> with <code>fbc:reaction</code> and <code>fbc:coefficient</code>. <code>fbc:activeObjective</code> is on <code>listOfObjectives</code>. The existing <code>items</code> and <code>child</code> helpers match core elements by name; <code>fbc</code> elements are namespaced, so add a namespaced counterpart in <code>fbc.rs</code> rather than changing the core helpers. A coefficient keeps the double of its text, as every other number in this crate does.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests to verify they pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc</code>
+Expected: PASS</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add crates/sbml/src/fbc.rs crates/sbml/tests/fbc.rs
+git commit -m &quot;feat(sbml): read the objectives of the fbc package&quot;
+</code></pre>
+<hr />
+<h3 id="task-3-gene-products">Task 3: Gene products</h3>
+<p><strong>Files:</strong>
+- Modify: <code>crates/sbml/src/fbc.rs</code>
+- Test: <code>crates/sbml/tests/fbc.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>Fbc</code>, <code>GeneProduct</code> of Task 1.
+- Produces: <code>Fbc::gene_products</code> filled. <code>label</code> is required by the <code>fbc</code> specification, <code>name</code> is optional.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn gene_products_keep_id_label_and_name() {
+    let g = &amp;read(&amp;fbc_doc(STRICT, GENE_PRODUCTS)).unwrap().model.fbc.unwrap().gene_products[0];
+    assert_eq!((g.id.as_str(), g.label.as_str()), (&quot;G_b0008&quot;, &quot;b0008&quot;));
+    assert_eq!(g.name.as_deref(), Some(&quot;talB&quot;));
+}
+
+#[test]
+fn a_gene_product_without_a_label_is_refused() { }
+
+#[test]
+fn two_gene_products_with_one_id_are_refused() {
+    // Review Focus 3
+}
+
+#[test]
+fn a_model_without_gene_products_has_an_empty_list() {
+    // e_coli_core_no_genes is this case, and the FROG gene deletion table of it is empty
+    assert!(read(&amp;fbc_doc(STRICT, &quot;&quot;)).unwrap().model.fbc.unwrap().gene_products.is_empty());
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run the tests to verify they fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc</code>
+Expected: FAIL, <code>gene_products</code> is empty.</p>
+<ul>
+<li>[ ] <strong>Step 3: Read <code>&lt;fbc:listOfGeneProducts&gt;</code> in <code>read_fbc</code></strong></li>
+</ul>
+<p>Each <code>&lt;fbc:geneProduct&gt;</code> carries <code>fbc:id</code>, <code>fbc:label</code> and an optional <code>fbc:name</code>.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests to verify they pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc</code>
+Expected: PASS</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add crates/sbml/src/fbc.rs crates/sbml/tests/fbc.rs
+git commit -m &quot;feat(sbml): read the gene products of the fbc package&quot;
+</code></pre>
+<hr />
+<h3 id="task-4-flux-bounds-on-the-reaction-and-the-refusal-of-version-1-bounds">Task 4: Flux bounds on the reaction, and the refusal of Version 1 bounds</h3>
+<p><strong>Files:</strong>
+- Modify: <code>crates/sbml/src/fbc.rs</code>, <code>crates/sbml/src/model.rs</code> (<code>Reaction</code> at 260-277, the reaction construction at ~696)
+- Test: <code>crates/sbml/tests/fbc.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Produces: on <code>Reaction</code>, <code>pub lower_flux_bound: Option&lt;String&gt;</code> and <code>pub upper_flux_bound: Option&lt;String&gt;</code>, the <strong>identifiers of the parameters</strong> which carry the values, not the values. Resolving them against <code>Model::parameters</code> is <code>fbc-core</code>'s job, because only it knows what a bound must be.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn flux_bounds_are_the_parameter_ids() {
+    let r = &amp;read(&amp;fbc_doc(STRICT, REACTION_WITH_BOUNDS)).unwrap().model.reactions[0];
+    assert_eq!(r.lower_flux_bound.as_deref(), Some(&quot;cobra_0_bound&quot;));
+    assert_eq!(r.upper_flux_bound.as_deref(), Some(&quot;cobra_default_ub&quot;));
+}
+
+#[test]
+fn a_reaction_without_flux_bounds_has_none() {
+    // the reader does not invent a default; a missing bound under strict is fbc-core's error
+}
+
+#[test]
+fn a_version_1_flux_bound_element_is_refused() {
+    // Review Focus 5: &lt;fbc:listOfFluxBounds&gt; of fbc Version 1 would otherwise give a model
+    // with no bounds at all
+    assert!(matches!(read(&amp;V1_WITH_FLUX_BOUNDS), Err(ReadError::Xml(m)) if m.contains(&quot;fluxBound&quot;)));
+}
+
+#[test]
+fn a_core_reaction_is_unchanged() {
+    // a document without fbc reads a reaction with both bounds None
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run the tests to verify they fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc</code>
+Expected: FAIL, <code>Reaction</code> has no field <code>lower_flux_bound</code>.</p>
+<ul>
+<li>[ ] <strong>Step 3: Add the two fields to <code>Reaction</code> and read them</strong></li>
+</ul>
+<p><code>fbc:lowerFluxBound</code> and <code>fbc:upperFluxBound</code> are namespaced attributes on <code>&lt;reaction&gt;</code>. The reaction is read in <code>model.rs</code>, which does not know the <code>fbc</code> namespace, so pass it in or read the attributes by namespace URI directly; keep the choice consistent with how Task 1 passed the namespace to <code>read_fbc</code>. The refusal of <code>fluxBound</code> needs no code: <code>check_read_package_elements</code> already refuses any <code>fbc</code> element absent from the table of Task 1, so the test confirms the table rather than new logic.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests to verify they pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc &amp;&amp; cargo test -p sbmlsim-sbml</code>
+Expected: PASS</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add crates/sbml/src/fbc.rs crates/sbml/src/model.rs crates/sbml/tests/fbc.rs
+git commit -m &quot;feat(sbml): read the flux bounds of a reaction&quot;
+</code></pre>
+<hr />
+<h3 id="task-5-gene-product-associations">Task 5: Gene product associations</h3>
+<p><strong>Files:</strong>
+- Modify: <code>crates/sbml/src/fbc.rs</code>, <code>crates/sbml/src/model.rs</code> (<code>Reaction</code>, the reaction construction)
+- Test: <code>crates/sbml/tests/fbc.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Produces: on <code>Reaction</code>, <code>pub gene_product_association: Option&lt;Gpr&gt;</code>, with <code>Gpr</code> the tree of Task 1.</p>
+<p>This is the task the whole project exists to get right. <code>fbc_curation</code> #108 was an empty association which evaluated to true, so no reaction was ever knocked out and every gene deletion returned the wild type value, for years, unnoticed.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn a_single_gene_product_ref_is_a_leaf() {
+    assert_eq!(gpr_of(r#&quot;&lt;fbc:geneProductRef fbc:geneProduct=&quot;G_b0001&quot;/&gt;&quot;#),
+               Gpr::Ref(&quot;G_b0001&quot;.into()));
+}
+
+#[test]
+fn an_or_of_two_refs_is_read() {
+    // the shape of R_TALA in e_coli_core: talB or talA
+    assert_eq!(gpr_of(r#&quot;&lt;fbc:or&gt;&lt;fbc:geneProductRef fbc:geneProduct=&quot;G_b3916&quot;/&gt;
+                         &lt;fbc:geneProductRef fbc:geneProduct=&quot;G_b1723&quot;/&gt;&lt;/fbc:or&gt;&quot;#),
+               Gpr::Or(vec![Gpr::Ref(&quot;G_b3916&quot;.into()), Gpr::Ref(&quot;G_b1723&quot;.into())]));
+}
+
+#[test]
+fn an_and_nested_in_an_or_is_read() {
+    // the order of the children is the order of the document
+}
+
+#[test]
+fn a_reaction_without_an_association_has_none() { }
+
+#[test]
+fn an_empty_association_is_refused() {
+    // Review Focus 1, and the exact shape of fbc_curation #108
+    assert!(read(&amp;with_gpr(&quot;&quot;)).is_err());
+}
+
+#[test]
+fn an_empty_and_or_or_is_refused() {
+    // Review Focus 1: an empty `and` would be vacuously true and an empty `or` vacuously
+    // false, and either silently makes a gene non-essential
+    assert!(read(&amp;with_gpr(&quot;&lt;fbc:and/&gt;&quot;)).is_err());
+    assert!(read(&amp;with_gpr(&quot;&lt;fbc:or/&gt;&quot;)).is_err());
+}
+
+#[test]
+fn an_association_with_two_children_is_refused() {
+    // &lt;fbc:geneProductAssociation&gt; holds exactly one of and, or, geneProductRef
+}
+
+#[test]
+fn a_gene_product_ref_without_a_gene_product_is_refused() { }
+</code></pre>
+<p>Add the helper <code>fn gpr_of(body: &amp;str) -&gt; Gpr</code>, which wraps <code>body</code> in a <code>&lt;fbc:geneProductAssociation&gt;</code> on a reaction of an <code>fbc</code> document and returns the association, and <code>fn with_gpr(body: &amp;str) -&gt; String</code>, which gives the document text.</p>
+<ul>
+<li>[ ] <strong>Step 2: Run the tests to verify they fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc</code>
+Expected: FAIL, <code>Reaction</code> has no field <code>gene_product_association</code>.</p>
+<ul>
+<li>[ ] <strong>Step 3: Read the association into <code>Gpr</code> in <code>crates/sbml/src/fbc.rs</code></strong></li>
+</ul>
+<p>Signature:</p>
+<pre><code class="language-rust">pub(crate) fn read_gpr(association: X, ns: &amp;str) -&gt; Result&lt;Gpr, ReadError&gt;
+</code></pre>
+<p>The element has exactly one child, one of <code>and</code>, <code>or</code> or <code>geneProductRef</code>; anything else is an error naming the element. <code>and</code> and <code>or</code> recurse over their children and are refused when they have none. Depth is not limited: an association nests as deeply as the document does. Add the field to <code>Reaction</code> and read it in the reaction construction of <code>model.rs</code>.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests to verify they pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc</code>
+Expected: PASS</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add crates/sbml/src/fbc.rs crates/sbml/src/model.rs crates/sbml/tests/fbc.rs
+git commit -m &quot;feat(sbml): read the gene product association of a reaction&quot;
+</code></pre>
+<hr />
+<h3 id="task-6-version-3-user-defined-constraints-are-declared-not-dropped">Task 6: Version 3 user-defined constraints are declared, not dropped</h3>
+<p><strong>Files:</strong>
+- Modify: <code>crates/sbml/src/fbc.rs</code>
+- Test: <code>crates/sbml/tests/fbc.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Produces: <code>Fbc::has_user_defined_constraints: bool</code>.</p>
+<p>Task 1 put <code>userDefinedConstraint</code> and <code>keyValuePair</code> in the table of read elements, so a Version 3 document is not refused. They are not typed, which would silently drop a constraint that changes the answer. The flag is the smallest honest alternative: the reader says they are there and <code>fbc-core</code> refuses the flux analysis.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing tests</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn user_defined_constraints_are_declared() {
+    let fbc = read(&amp;fbc_v3_doc(WITH_USER_CONSTRAINT)).unwrap().model.fbc.unwrap();
+    assert!(fbc.has_user_defined_constraints);
+}
+
+#[test]
+fn a_model_without_user_defined_constraints_declares_none() {
+    assert!(!read(&amp;fbc_doc(STRICT, &quot;&quot;)).unwrap().model.fbc.unwrap().has_user_defined_constraints);
+}
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 2: Run the tests to verify they fail</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc</code>
+Expected: FAIL, the flag is always <code>false</code>.</p>
+<ul>
+<li>[ ] <strong>Step 3: Set the flag in <code>read_fbc</code></strong></li>
+</ul>
+<p><code>true</code> when a non-empty <code>&lt;fbc:listOfUserDefinedConstraints&gt;</code> is present. Document on the field that the constraints themselves are not read and that a consumer which solves the model must refuse it.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the tests to verify they pass</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc</code>
+Expected: PASS</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add crates/sbml/src/fbc.rs crates/sbml/tests/fbc.rs
+git commit -m &quot;feat(sbml): declare the user defined constraints of fbc version 3&quot;
+</code></pre>
+<hr />
+<h3 id="task-7-a-real-model-the-module-documentation-and-the-release">Task 7: A real model, the module documentation, and the release</h3>
+<p><strong>Files:</strong>
+- Create: <code>crates/sbml/tests/data/e_coli_core_fbc.xml</code> - <code>e_coli_core</code> reduced to about ten reactions, keeping both gene association shapes, both bound parameters and one objective
+- Modify: <code>crates/sbml/tests/fbc.rs</code>, <code>crates/sbml/src/lib.rs</code> (the doc example), <code>release-notes/&lt;version&gt;.md</code>
+- Test: <code>crates/sbml/tests/fbc.rs</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: everything Tasks 1-6 produce.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing test</strong></li>
+</ul>
+<pre><code class="language-rust">#[test]
+fn the_e_coli_core_fixture_reads_completely() {
+    let model = read(&amp;data(&quot;e_coli_core_fbc.xml&quot;)).unwrap().model;
+    let fbc = model.fbc.expect(&quot;the fixture declares fbc&quot;);
+    assert!(fbc.strict);
+    assert_eq!(fbc.active_objective.as_deref(), Some(&quot;obj&quot;));
+    assert_eq!(fbc.objectives[0].flux_objectives[0].reaction, &quot;R_BIOMASS_Ecoli_core_w_GAM&quot;);
+    // every reaction of a strict model carries both bounds
+    assert!(model.reactions.iter().all(|r| r.lower_flux_bound.is_some() &amp;&amp; r.upper_flux_bound.is_some()));
+    // R_NADH16 is an `and` of subunits, R_TALA an `or` of isozymes
+    assert!(matches!(gpr(&amp;model, &quot;R_NADH16&quot;), Gpr::And(_)));
+    assert!(matches!(gpr(&amp;model, &quot;R_TALA&quot;), Gpr::Or(_)));
+    // every gene named by an association is declared
+    let declared: HashSet&lt;&amp;str&gt; = fbc.gene_products.iter().map(|g| g.id.as_str()).collect();
+    assert!(refs_of(&amp;model).iter().all(|r| declared.contains(r)));
+}
+</code></pre>
+<p>Two more helpers for this test: <code>fn gpr&lt;'a&gt;(model: &amp;'a Model, reaction: &amp;str) -&gt; &amp;'a Gpr</code>,
+the association of the named reaction, and <code>fn refs_of(model: &amp;Model) -&gt; Vec&lt;&amp;str&gt;</code>,
+every <code>Gpr::Ref</code> identifier of every association, flattened.</p>
+<p>Build the fixture by trimming <code>src/fbc_curation/resources/examples/models/e_coli_core.xml</code> of the <code>fbc_curation</code> repository: keep <code>R_NADH16</code>, <code>R_TALA</code>, <code>R_BIOMASS_Ecoli_core_w_GAM</code>, the species and parameters they need, and the gene products their associations name.</p>
+<ul>
+<li>[ ] <strong>Step 2: Run the test to verify it fails</strong></li>
+</ul>
+<p>Run: <code>cargo test -p sbmlsim-sbml --test fbc::the_e_coli_core_fixture_reads_completely</code>
+Expected: FAIL, the fixture does not exist.</p>
+<ul>
+<li>[ ] <strong>Step 3: Add the fixture and the documentation</strong></li>
+</ul>
+<p>Add the trimmed model, and extend the crate-level doc example in <code>lib.rs</code> with a short <code>fbc</code> document, so that the published documentation shows how to reach an objective and an association. The doc test runs in CI.</p>
+<ul>
+<li>[ ] <strong>Step 4: Run the whole suite, the lints and the wasm builds</strong></li>
+</ul>
+<p>Run:</p>
+<pre><code class="language-bash">cargo test -p sbmlsim-sbml
+cargo clippy --all-targets --all-features -- -D warnings
+cargo fmt --check
+cargo build -p sbmlsim-sbml --target wasm32-wasip1
+cargo build -p sbmlsim-sbml --target wasm32-unknown-unknown
+</code></pre>
+<p>Expected: all PASS. The SBML Test Suite jobs of CI are the guard that the ODE path is unchanged; run them if the harness allows it locally.</p>
+<ul>
+<li>[ ] <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add crates/sbml/tests/data/e_coli_core_fbc.xml crates/sbml/tests/fbc.rs crates/sbml/src/lib.rs
+git commit -m &quot;test(sbml): read the fbc constructs of a real model&quot;
+</code></pre>
+<ul>
+<li>[ ] <strong>Step 6: Release and publish</strong></li>
+</ul>
+<p>Follow <code>docs/development.md</code>: a <code>release/x.y.z</code> branch off <code>develop</code>, a <code>release-notes/x.y.z.md</code> entry saying that <code>sbmlsim-sbml</code> now reads the <code>fbc</code> package, the version bump in the places that document lists, the tag, and <code>cargo publish -p sbmlsim-sbml</code>. The published crate is what Stage 2 depends on, so this step is the end of Stage 1, not an afterthought.</p>
+<hr />
+<h2 id="self-review-notes">Self-review notes</h2>
+<ul>
+<li><strong>Spec coverage.</strong> Every construct the spec's Stage 1 section names has a task: objectives and flux objectives (2), gene products (3), <code>strict</code> (1), flux bounds as parameter references (4), the <code>Gpr</code> tree of <code>And</code>/<code>Or</code>/<code>Ref</code> (5), Version 3 constructs (6), the additive-change and publish requirements (1 and 7). Two spec statements are refined by this plan and the refinement is deliberate: Version 1 <code>fluxBound</code> elements are <strong>refused</strong> rather than read, because reading a Version 1 model through the Version 2 path yields a model with no bounds at all; and Version 3 user constraints are <strong>declared through a flag</strong> rather than ignored, because ignoring them drops something that changes the answer. Both follow the rule the crate already states for <code>distrib</code>.</li>
+<li><strong>Not in this plan, by design.</strong> <code>Model::fbc</code> carries no stoichiometric matrix and resolves no bound: both belong to <code>fbc-core</code>, as the spec says.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
+</html>
