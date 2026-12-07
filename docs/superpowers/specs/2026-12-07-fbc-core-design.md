@@ -42,7 +42,9 @@ same model. A witness which carries a certificate addresses the cause.
   FROG specification.
 - SBML Level 3 `fbc` Version 2 and Version 3 reading, including objectives, flux
   objectives, flux bounds, gene products and gene-protein-reaction associations.
-- A library which is callable from Rust, from Python, and from a browser.
+- A library callable from Rust, from Python, and from JavaScript in the browser,
+  with the browser running the real algorithms client-side and not calling a
+  service.
 - Speed: genome-scale models, and flux variability analysis and deletions which
   reuse the simplex basis rather than solving each subproblem from scratch.
 - Replace the cameo backend of `fbc_curation` completely, and keep the FROG
@@ -81,10 +83,12 @@ Things which would make this a failure even if the code works:
 - `sbmlsim-core` is the family's SBML reader and the parsing belongs there.
 - MIT license, so a GPL dependency is excluded. This rules out GLPK and the
   `kair` crate.
-- Everything in the core path must build for `wasm32-unknown-unknown`. This
-  rules out HiGHS, CLP, SCIP and anything else reached through C or C++, and it
-  is why `crates/csolvers` of `sbmlsim-core` (SUNDIALS and KLU through `cc`)
-  cannot be a model for this crate.
+- **The browser is a hard requirement, not a preference.** `fbc-core` must run
+  client-side in JavaScript with no backend, so everything in the core path has
+  to build for `wasm32-unknown-unknown`. This rules out HiGHS, CLP, SCIP and
+  anything else reached through C or C++, and it is why `crates/csolvers` of
+  `sbmlsim-core` (SUNDIALS and KLU through `cc`) cannot be a model for this
+  crate. It is the constraint which no fallback may give up.
 - `sbmlsim-core` conventions: edition 2024, toolchain 1.100.0, shared workspace
   version, `cargo clippy --all-targets --all-features -- -D warnings`,
   `cargo fmt --check`, a per-crate `wasm32-wasip1` lint step in CI, release
@@ -199,6 +203,48 @@ asserts bit-identical output.
 If a model is only tractable with the barrier or with racing, that is an
 explicit, non-default option on the API and it is not what FROG uses.
 
+## The benchmark: everything, very light
+
+The benchmark covers every algorithm and runs in milliseconds, so that it can be
+part of the normal edit-and-check loop and of continuous integration rather than
+something done occasionally. Full genome-scale runs are not part of it.
+
+Why this matters here and not only for convenience: regenerating the example
+FROG archives of `fbc_curation` with cameo was measured on 2026-12-07 at over 35
+minutes of CPU for `iJR904` alone, without finishing, against 4.4 seconds for
+all three `e_coli_core` variants. A benchmark nobody can afford to run is a
+benchmark nobody runs.
+
+**Default model:** `e_coli_core`, 95 reactions and 137 gene products.
+
+**Subsets, fixed and deterministic** so that two runs and two machines compare:
+
+| Algorithm | Subset | cobrapy + GLPK baseline |
+|---|---|---|
+| Flux balance analysis | every objective of the model | 1.2 ms |
+| Flux variability analysis | the first 10 reactions by sorted identifier | 20.6 ms |
+| Single reaction deletion | the same 10 reactions | 2.5 ms |
+| Single gene deletion | the first 8 gene products by sorted identifier, plus `G_b2276` and `G_b0008` | 1.9 ms |
+| **Light subset total** | | **26.1 ms** |
+
+The two named gene products are not decoration. `G_b2276` is one subunit of the
+NADH dehydrogenase complex, joined by `and`, so knocking it out must knock out
+`R_NADH16`. `G_b0008` has the isozyme `talA`, joined by `or`, so knocking it out
+must change nothing. Those two cases are where cameo was silently wrong for
+years, and a benchmark which exercises the gene deletion path without them would
+have been green throughout.
+
+**Also in the light run, because coverage matters more than size:** the
+infeasible variant (`R_ATPM` lower bound 500), the two-objective variant, and
+the gene-free variant, all three built in `tests/conftest.py` of
+`fbc_curation` today. Each is one flux balance analysis, so they cost almost
+nothing and they cover the status mapping, the per-objective reporting and the
+empty-table case.
+
+**A `--full` mode exists and is opt-in**: every reaction and every gene of
+`iJR904` and `iJO1366`. It is for release time and for the headline numbers, and
+no everyday workflow depends on it.
+
 ## Architecture
 
 ### Stage 0: the spike (throwaway)
@@ -208,25 +254,31 @@ analysis linear program for `e_coli_core` and `iJO1366` from hand-extracted
 stoichiometry and solves it with `feasible`. The spike is deleted; what it
 teaches comes back into this document.
 
-It passes when all four hold:
+It runs the light subset defined below, on `e_coli_core` only, and it passes
+when all four hold:
 
-1. the objective value of `e_coli_core` and of `iJO1366` matches cobrapy to
-   `1e-9` relative;
-2. a warm-started flux variability analysis of `iJO1366` is no slower than
-   cobrapy's with GLPK on the same machine - the point of the project is speed,
-   so parity is the floor, not the target;
+1. the objective value matches cobrapy to `1e-9` relative, and every value of
+   the light subset matches cobrapy within the FROG tolerance;
+2. the light subset runs in **under 26 ms**, which is what cobrapy with GLPK
+   takes for the same work on the benchmark machine, measured on 2026-12-07:
+   1.2 ms for the flux balance analysis, 20.6 ms for ten flux variability
+   reactions, 2.5 ms for ten reaction deletions, 1.9 ms for nine gene deletions.
+   Parity is the floor, not the target - almost all of cobrapy's time is the ten
+   flux variability reactions, which is exactly the loop warm starting should
+   win;
 3. the infeasible `e_coli_core` variant of `tests/conftest.py` comes back
    infeasible with a Farkas certificate, not with a tolerance verdict;
-4. ten consecutive runs of the `iJO1366` flux variability analysis give
-   bit-identical output under the determinism settings below.
+4. ten consecutive runs give bit-identical output under the determinism settings
+   above.
 
-**If it fails, no stage proceeds and we talk.** The fallback gives up exactly one
-constraint, and which one is a decision for the conversation, not a silent
-substitution: either HiGHS through `highs-sys` with no FBC in the browser in the
-first step, or a slower pure-Rust solver, or `fbc-core` waits. Builder's call,
-recorded here: stages 1 and 2 do not start before the spike result, and
-`crates/lp` is written so that the `feasible` calls sit in one module, which is
-the only hedge taken.
+Nothing genome-scale is measured in the spike or in everyday work. `iJO1366` and
+`iJR904` appear once, at release time.
+
+**If it fails, no stage proceeds and we talk.** The browser is not negotiable, so
+HiGHS is not a fallback: the options are a slower pure-Rust solver, a narrower
+first step, or waiting for `feasible` to mature. Stages 1 and 2 do not start
+before the spike result, and `crates/lp` keeps the `feasible` calls in one
+module, which is the only hedge taken.
 
 ### Stage 1: `fbc` in `sbmlsim-core`
 
@@ -429,11 +481,14 @@ Builder's calls, so that the stages are not blocked on each other:
   `e_coli_core`.
 - The gene deletion regression of #108 cannot recur: a test asserts
   `G_b2276 < 0.5` and `G_b0008` equals the wild type.
-- A full FROG run on `iJO1366` is faster than the cobrapy backend. The spike
-  sets the number this is measured against; without it we would be inventing a
-  target.
+- The light benchmark is faster than the 26.1 ms cobrapy baseline, and it runs
+  on every commit. The genome-scale number is a release-time measurement, not a
+  development gate.
 - `cargo test`, `clippy -D warnings` and the `wasm32` build are green, and the
   Python wheel and the browser demo both run `e_coli_core`.
+- The browser demo runs the whole light benchmark client-side, with no network
+  call after the page and the module have loaded. This is the requirement, so it
+  is a test, not a demo: if it cannot run in the page, the step is not done.
 - `src/fbc_curation` contains no cameo.
 
 ## What is left to the builder
@@ -443,8 +498,9 @@ Builder's calls, so that the stages are not blocked on each other:
   re-solves. Keep it small, and keep `feasible` out of `crates/algorithms`.
 - Whether flux variability analysis parallelises over reactions natively. Warm
   starting is sequential by nature, so the obvious form is chunks of reactions,
-  one warm-started solver per thread. Measure before building it, and keep the
-  single-threaded path for `wasm32`.
+  one warm-started solver per thread. Do not build it until the light benchmark
+  says the sequential version is the bottleneck, and keep the single-threaded
+  path, because `wasm32` is the requirement and it has no threads.
 - The exact JSON contract between Python and Rust. Follow `crates/abi` of
   `sbmlsim-core`; a versioned shape per algorithm.
 - Tolerances. The FROG specification's `1e-6 + 1e-4 max(|a|,|b|)` governs the
@@ -459,15 +515,10 @@ Builder's calls, so that the stages are not blocked on each other:
 
 ## Open questions for the conversation
 
-1. **Is the browser a hard requirement or a strong preference?** It is the first
-   constraint in this document and it is what selects `feasible` over HiGHS. If
-   the spike disappoints, knowing which way this falls decides the fallback
-   without another round: HiGHS natively and no FBC in the browser, or a slower
-   pure-Rust solver and keep the browser.
-2. Is `fbc-core` its own repository under `matthiaskoenig`, or a second
+1. Is `fbc-core` its own repository under `matthiaskoenig`, or a second
    workspace inside `sbmlsim-core`? This document assumes its own repository.
-3. Does the second backend keep the `frog_id` `cameo`, or move to `fbccore`?
+2. Does the second backend keep the `frog_id` `cameo`, or move to `fbccore`?
    This document assumes `fbccore`, which changes a label inside the archive.
-4. Should the `exact` rational mode of `feasible` be an opt-in FROG mode from the
+3. Should the `exact` rational mode of `feasible` be an opt-in FROG mode from the
    start? This document leaves it for later and keeps the certificates in the
    log.
