@@ -109,7 +109,7 @@ class CuratorCobrapy(Curator):
             df = flux_variability_analysis(
                 model,
                 model.reactions,
-                fraction_of_optimum=fraction_of_optimum,  # ty: ignore[invalid-argument-type]
+                fraction_of_optimum=fraction_of_optimum,
             )
             df_out = pd.DataFrame(
                 {
@@ -132,10 +132,8 @@ class CuratorCobrapy(Curator):
             # status is optimal if any subproblem was solved, so solve the
             # subproblems one by one.
             df = pd.DataFrame(
-                index=[
-                    r.id for r in model.reactions
-                ],  # ty: ignore[invalid-argument-type]
-                columns=["minimum", "maximum"],  # ty: ignore[invalid-argument-type]
+                index=[r.id for r in model.reactions],
+                columns=["minimum", "maximum"],
                 dtype=float,
             )
             with model:
@@ -173,9 +171,7 @@ class CuratorCobrapy(Curator):
         :return: pandas.DataFrame
         """
         model = self.read_model()
-        df = single_gene_deletion(
-            model, model.genes
-        )  # ty: ignore[invalid-argument-type]
+        df = single_gene_deletion(model, model.genes)
         df = pd.DataFrame(
             {
                 "model": self.model_location,
@@ -192,7 +188,7 @@ class CuratorCobrapy(Curator):
         if not model.genes:
             logger.error("no genes in model")
             df = pd.DataFrame(
-                columns=[  # ty: ignore[invalid-argument-type]
+                columns=[
                     "model",
                     "objective",
                     "gene",
@@ -210,9 +206,7 @@ class CuratorCobrapy(Curator):
         :return: pandas.
         """
         model = self.read_model()
-        df = single_reaction_deletion(
-            model, model.reactions
-        )  # ty: ignore[invalid-argument-type]
+        df = single_reaction_deletion(model, model.reactions)
 
         df = pd.DataFrame(
             {

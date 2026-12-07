@@ -91,3 +91,15 @@ path = "./src/fbc_curation/__init__.py"
 
 [tool.hatch.metadata]
 allow-direct-references = true
+
+[tool.ty.rules]
+# Every finding of this rule in this project, at the time of writing, was a third-party
+# annotation being narrower than the library it describes, and none was a defect of ours.
+# cobrapy types single_gene_deletion and its siblings as taking list[Gene | str], which
+# DictList[Gene] cannot satisfy because list is invariant in its element type, and pandas' own
+# stubs reject DataFrame(columns=[...]) with no data and DataFrame(x) where x is typed Any -
+# both of which pandas documents. It is a warning rather than an error for that reason, so it
+# stays visible without failing a build. Inline suppressions were tried first and are the wrong
+# tool: which line reports depends on the pandas version an environment resolves, so a comment
+# that is needed in one environment is an unused-directive warning in the next.
+invalid-argument-type = "warn"

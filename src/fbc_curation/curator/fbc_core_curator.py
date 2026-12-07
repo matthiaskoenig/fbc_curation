@@ -114,9 +114,7 @@ class CuratorFbcCore(Curator):
         if not rows:
             logger.error("no genes in model")
             return FrogGeneDeletions.from_df(
-                pd.DataFrame(
-                    columns=["model", "objective", "gene", "status", "value"]
-                )  # ty: ignore[invalid-argument-type]
+                pd.DataFrame(columns=["model", "objective", "gene", "status", "value"])
             )
         df = self._frame(
             [
