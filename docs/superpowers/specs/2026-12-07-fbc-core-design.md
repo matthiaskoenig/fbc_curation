@@ -175,6 +175,16 @@ stage 0**: before any crate is laid out, `feasible` solves `e_coli_core` and
 behaviour on the infeasible model. If it fails that, the design holds and only
 this section changes.
 
+The spike as run narrowed that: `e_coli_core` only, against cobrapy only. The
+reasoning is in the stage 0 section itself - nothing genome-scale belongs in the
+spike or in everyday work, and HiGHS cannot run in the browser, so a HiGHS
+column would compare `feasible` against a solver this design has already ruled
+out rather than against the one it must replace. `iJO1366` stays where the
+release section puts it, at release time. The risk accepted by not running it in
+the spike is that `feasible` is fast and correct at 95 reactions and is neither
+at 2583; `crates/lp` is the hedge, and `iJO1366` is the first thing stage 2
+measures once the crate exists.
+
 `feasible` is used directly, not through [`good_lp`](https://github.com/rust-or/good_lp):
 `good_lp` consumes the model on `solve()` and documents no warm start, which
 would throw away the one property that makes a Rust flux variability analysis
@@ -194,11 +204,20 @@ A witness which gives a different answer on the second run is not a witness.
 succeeded in the next.
 
 Builder's call: `fbc-core` is configured for reproducibility over raw speed.
-One algorithm, dual simplex, selected explicitly through `Options::method`; no
-concurrent racing of barrier, PDLP and simplex; a fixed thread count rather than
-"all cores"; the same settings on `wasm32`, which is single-threaded anyway, so
-that the browser and the native library agree. A test runs a model ten times and
+One algorithm, selected explicitly through `Options::method`; no concurrent
+racing of barrier, PDLP and simplex; a fixed thread count rather than "all
+cores"; the same settings on `wasm32`, which is single-threaded anyway, so that
+the browser and the native library agree. A test runs a model ten times and
 asserts bit-identical output.
+
+The spike corrected which algorithm that is. `feasible` 0.4 has no `Method::Dual`:
+its methods are `Auto`, `Primal`, `Barrier` and `Pdlp`, and `Auto` is documented
+as "dual simplex when the start basis is dual feasible, primal otherwise". Since
+every call after the wild type is warm started from a basis, `Auto` is the dual
+simplex in the loops that matter, and it is what the spike pinned. `Primal` is
+the alternative if a model ever needs the algorithm fixed regardless of the
+basis. Ten runs were bit identical under `Auto` with one thread and no racing,
+native and in `wasm32` alike.
 
 If a model is only tractable with the barrier or with racing, that is an
 explicit, non-default option on the API and it is not what FROG uses.
@@ -219,13 +238,21 @@ benchmark nobody runs.
 
 **Subsets, fixed and deterministic** so that two runs and two machines compare:
 
-| Algorithm | Subset | cobrapy + GLPK baseline |
-|---|---|---|
-| Flux balance analysis | every objective of the model | 1.2 ms |
-| Flux variability analysis | the first 10 reactions by sorted identifier | 20.6 ms |
-| Single reaction deletion | the same 10 reactions | 2.5 ms |
-| Single gene deletion | the first 8 gene products by sorted identifier, plus `G_b2276` and `G_b0008` | 1.9 ms |
-| **Light subset total** | | **26.1 ms** |
+| Algorithm | Subset | cobrapy cold | cobrapy warm | fbc-core warm | in `wasm32` |
+|---|---|---|---|---|---|
+| Flux balance analysis | every objective of the model | 1.0 ms | 0.45 ms | 0.78 ms | 1.47 ms |
+| Flux variability analysis | the first 10 reactions by sorted identifier | 51.8 ms | 2.84 ms | 3.75 ms | 8.62 ms |
+| Single reaction deletion | the same 10 reactions | 1.8 ms | 1.61 ms | 0.91 ms | 2.17 ms |
+| Single gene deletion | the first 8 gene products by sorted identifier, plus `G_b2276` and `G_b0008` | 1.6 ms | 1.52 ms | 0.83 ms | 2.03 ms |
+| **Light subset total** | | **56.1 ms** | **6.51 ms** | **6.27 ms** | **14.3 ms** |
+
+Both cobrapy columns are the same work on the same machine, measured on
+2026-12-07 with `processes=1`: cold is the first call of each helper, warm is the
+best of five. The difference is cobrapy building state it then keeps, and it is
+almost all in flux variability. Warm is the honest comparison, and it is the one
+the spike was held to. The `fbc-core` columns are the stage 0 spike, best of
+five, warm started from the basis of the wild type; `wasm32` is the same build
+run under wasmtime, giving bit-identical values at 2.3x the time.
 
 The two named gene products are not decoration. `G_b2276` is one subunit of the
 NADH dehydrogenase complex, joined by `and`, so knocking it out must knock out
@@ -259,13 +286,11 @@ when all four hold:
 
 1. the objective value matches cobrapy to `1e-9` relative, and every value of
    the light subset matches cobrapy within the FROG tolerance;
-2. the light subset runs in **under 26 ms**, which is what cobrapy with GLPK
-   takes for the same work on the benchmark machine, measured on 2026-12-07:
-   1.2 ms for the flux balance analysis, 20.6 ms for ten flux variability
-   reactions, 2.5 ms for ten reaction deletions, 1.9 ms for nine gene deletions.
-   Parity is the floor, not the target - almost all of cobrapy's time is the ten
-   flux variability reactions, which is exactly the loop warm starting should
-   win;
+2. the light subset runs in **under what cobrapy with GLPK takes for the same
+   work warm**, which the spike measured at 6.51 ms rather than the 26.1 ms
+   first recorded here - see the corrected table of the benchmark section, and
+   the result below for why the first figure was a cold measurement. Parity is
+   the floor, not the target;
 3. the infeasible `e_coli_core` variant of `tests/conftest.py` comes back
    infeasible with a Farkas certificate, not with a tolerance verdict;
 4. ten consecutive runs give bit-identical output under the determinism settings
@@ -279,6 +304,78 @@ HiGHS is not a fallback: the options are a slower pure-Rust solver, a narrower
 first step, or waiting for `feasible` to mature. Stages 1 and 2 do not start
 before the spike result, and `crates/lp` keeps the `feasible` calls in one
 module, which is the only hedge taken.
+
+#### The result: it passes
+
+Run on 2026-12-07 against `feasible` 0.4.0 and cobrapy 0.29.1 with GLPK, on
+`e_coli_core` read through the `sbmlsim-sbml` 0.73.0 reader of stage 1 rather
+than from hand-extracted stoichiometry, which stage 1 landing first made
+unnecessary. All four criteria hold.
+
+| Criterion | Result |
+|---|---|
+| 1. values match cobrapy | objective to 3.8e-16 relative; flux variability to 1.8e-12, reaction deletion to 1.3e-14, gene deletion to 1.1e-15 absolute; no outcome disagrees about feasibility |
+| 2. the light subset is fast enough | 6.27 ms warm against cobrapy's 6.51 ms: parity |
+| 3. infeasible comes back certified | `Outcome::Infeasible` from the float solve, and `ExactOutcome::Infeasible` from `solve_exact` with a Farkas certificate of 73 multipliers, 56 of them non-zero |
+| 4. ten runs are bit identical | one distinct output over ten runs, native and in `wasm32` |
+
+**The browser requirement is met, and more strongly than asked.** The whole
+stack - the reader, `feasible`, and the `exact` feature with its rational
+arithmetic - builds for `wasm32-unknown-unknown` and for `wasm32-wasip1`
+without a shim. Run under wasmtime, the `wasm32` build gives output **bit for
+bit identical** to the native build: the same objective, the same flux
+variability bounds, the same deletion values, the same Farkas certificate. A
+witness in the browser is therefore the same witness as the one on the command
+line, not an approximation of it. It costs 2.3x the time: 14.3 ms warm against
+6.27 ms native.
+
+**Warm starting is what buys parity, and it is worth 4.4x.** Cold, with every
+solve started from scratch, the light subset takes 27.75 ms; warm started from
+the basis of the wild type it takes 6.27 ms. The gain is in the loops, as
+expected, but not only in the one the design named - flux variability went 13.22
+to 3.75 ms, reaction deletion 7.18 to 0.91 ms, gene deletion 6.60 to 0.83 ms.
+
+Four corrections to this document came out of the spike.
+
+**The cobrapy baseline of the benchmark section was a cold measurement.** The
+26.1 ms it records is what cobrapy costs on the first call of each helper, when
+it is building state it then keeps; the fifth call costs 6.5 ms. The table of
+the benchmark section now carries both. Two consequences: the real target is
+6.5 ms rather than 26.1 ms, four times tighter, and the design's reasoning that
+"almost all of cobrapy's time is the ten flux variability reactions, which is
+exactly the loop warm starting should win" does not hold warm, where flux
+variability is 2.8 ms of the 6.5 and the two deletion loops together are 3.1 ms.
+Parity was reached anyway, by warm starting all three loops rather than one.
+
+**A Farkas certificate needs the `exact` feature and `solve_exact`.** The
+`Outcome::Infeasible` of the ordinary `solve` is a unit variant carrying
+nothing. `Model::solve_exact` returns `ExactOutcome::Infeasible` wrapping an
+`InfeasibilityCertificate` whose `farkas()` gives the row multipliers as
+`BigRational`. So criterion 3 is met, but by a second API and a second solve,
+not as a by-product of the first: `crates/lp` exposes both, and a FROG
+`infeasible` status is certified by the exact path.
+
+**`feasible` 0.4 cannot remove a constraint.** There is no `remove_constr`. A
+row is retired by setting its bounds to the whole line with
+`set_constr_bounds`, which is how flux variability holds the objective at its
+optimum and then lets it go. The objective row is added once at build time and
+reused, rather than added and dropped per analysis.
+
+**cobrapy strips the `R_` and `G_` prefixes** that the SBML document carries, so
+its reaction and gene ids are `ACALD` and `b2276` where the document and this
+engine say `R_ACALD` and `G_b2276`. Stage 3 maps between them when it compares;
+the design's own named genes, `G_b2276` and `G_b0008`, are `b2276` and `b0008`
+to cobrapy. Both behaved as the benchmark section predicts: knocking out
+`G_b2276`, one subunit of an `and`, drops growth from 0.8739 to 0.2117, and
+knocking out `G_b0008`, one isozyme of an `or`, leaves it at 0.8739.
+
+**The risk that remains is the crate's youth**, not its correctness. `feasible`
+0.4.0 had 31 downloads in all when the spike ran, and a solver this young will
+have bugs that a model outside `e_coli_core` finds. That is the risk
+`crates/lp` is a hedge against, and it is now the only open one: nothing about
+the API or the numbers argues against proceeding.
+
+The spike itself is deleted, as planned.
 
 ### Stage 1: `fbc` in `sbmlsim-core`
 
