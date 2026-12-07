@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make the engine of stage 2a usable from the command line, from Python and from a browser page, and prove the browser claim by running the light benchmark in a real page with no network call after load.
+**Goal:** Give the engine of stage 2a an exact rational mode, then make it usable from the command line, from Python and from a browser page, and prove the browser claim by running the light benchmark in a real page with no network call after load.
 
-**Architecture:** One JSON contract, three callers. `crates/abi` owns the request and response shapes and their version, so the command line, the Python extension and the wasm module cannot disagree about what an answer looks like. `crates/cli` is a thin binary over it; `crates/python` is pyo3 with abi3, built by maturin; `crates/wasm` passes JSON through module memory behind `extern "C"`, with a `js/*.mjs` wrapper over that. Nothing in `crates/model`, `crates/lp`, `crates/algorithms` or `crates/frog` changes shape to suit a caller.
+**Architecture:** An exact mode in the engine, then one JSON contract and three callers. `crates/abi` owns the request and response shapes and their version, so the command line, the Python extension and the wasm module cannot disagree about what an answer looks like. `crates/cli` is a thin binary over it; `crates/python` is pyo3 with abi3, built by maturin; `crates/wasm` passes JSON through module memory behind `extern "C"`, with a `js/*.mjs` wrapper over that. Nothing in `crates/model`, `crates/lp`, `crates/algorithms` or `crates/frog` changes shape to suit a caller.
 
 **Tech Stack:** Rust edition 2024, toolchain 1.100.0; `serde`/`serde_json`; `clap` for the command line; `pyo3` with `abi3-py314` and maturin; `wasm32-unknown-unknown` with no bindgen; Node for the wrapper tests; Playwright with headless chromium for the page test.
 
@@ -22,6 +22,8 @@
 - Determinism: `Method::Auto`, `threads(1)`, `concurrent(false)`, identical on `wasm32`. No caller may offer a flag that changes them.
 - The FROG `StatusCode` has exactly two values; the field names and spelling of `crates/frog` match `src/fbc_curation/frog.py` and do not change here.
 - `Cargo.lock` is committed. `feasible` stays pinned at the version the lock names.
+- **The `frog_id` of this backend is `fbc-core`**, decided 2026-12-07; the design doc's assumed `fbccore` is superseded. It is Stage 3 that writes it into a report, but no caller here may name the backend anything else.
+- **The exact rational mode is an alternative mode, never the default.** Decided 2026-12-07. The float mode is what FROG reports today and what the cobrapy comparison is against; exact is opt-in, per call.
 - `fbc_core` is the Python distribution name, built by maturin as an abi3 wheel for manylinux x86_64 and aarch64, macOS arm64 and x86_64, and Windows x86_64.
 - Never add agent attribution to a commit message, a pull request description, a comment or a document.
 
@@ -29,11 +31,11 @@
 
 Five conditions the spec implies that no happy path here exercises, most likely to bite first:
 
-1. **A panic crossing a foreign boundary.** Stage 2a's ledger defers this deliberately: `fba(&m, 99)` and an out-of-range reaction index panic, which is idiomatic in Rust and an abort in pyo3 and a trap in wasm, killing the interpreter or the module rather than returning an error. Every entry point must turn a bad index into a reported error. Pinned in Tasks 1 and 3.
-2. **A non-finite number in JSON.** `serde_json` cannot represent `NaN` or infinity: a flux or a bound that is infinite - which an unbounded direction or a non-strict model produces legitimately - either serialises as `null` and is read as a missing value, or fails the whole response. The contract must say which, and say it once. Pinned in Task 1.
-3. **A zero-length or oversized response through module memory.** `allocate(0)` gives the null pointer, and a response the module cannot allocate gives one too; a wrapper that does not check reads from address zero. Pinned in Task 4.
-4. **A model the reader refuses, reaching a caller.** An `fbc` V1 document, a quadratic objective, a bound naming no parameter: each is an error from stage 2a, and each caller must report it with the message rather than emit empty tables or exit zero. Pinned in Tasks 2, 3 and 5.
-5. **The page needing a network call after load.** The spec's requirement is client-side with no backend, so the test must assert the absence of requests, not merely that the numbers appear. A page that silently fetches the model, a polyfill or a CDN module passes a naive test and fails the requirement. Pinned in Task 6.
+1. **A panic crossing a foreign boundary.** Stage 2a's ledger defers this deliberately: `fba(&m, 99)` and an out-of-range reaction index panic, which is idiomatic in Rust and an abort in pyo3 and a trap in wasm, killing the interpreter or the module rather than returning an error. Every entry point must turn a bad index into a reported error. Pinned in Tasks 2 and 4.
+2. **A number the contract cannot represent.** `serde_json` has neither a non-finite float nor a rational. An infinite bound - which an unbounded direction or a non-strict model produces legitimately - either serialises as `null` and is read as a missing value, or fails the whole response; and the exact mode's `BigRational` has no JSON type at all. The contract must decide both, in one place: `null` for the first, a `"numerator/denominator"` string for the second. Pinned in Tasks 1 and 2.
+3. **A zero-length or oversized response through module memory.** `allocate(0)` gives the null pointer, and a response the module cannot allocate gives one too; a wrapper that does not check reads from address zero. Pinned in Task 5.
+4. **A model the reader refuses, reaching a caller.** An `fbc` V1 document, a quadratic objective, a bound naming no parameter: each is an error from stage 2a, and each caller must report it with the message rather than emit empty tables or exit zero. Pinned in Tasks 3, 4 and 6.
+5. **The page needing a network call after load.** The spec's requirement is client-side with no backend, so the test must assert the absence of requests, not merely that the numbers appear. A page that silently fetches the model, a polyfill or a CDN module passes a naive test and fails the requirement. Pinned in Task 7.
 
 ---
 
@@ -41,6 +43,7 @@ Five conditions the spec implies that no happy path here exercises, most likely 
 
 | File | Responsibility |
 |---|---|
+| `crates/lp/src/exact.rs` | the exact rational solve, behind `Mode` |
 | `crates/abi/src/lib.rs` | the request and response shapes, their version, and the error shape |
 | `crates/cli/src/main.rs` | `fbc-core` on the command line |
 | `crates/python/src/lib.rs` | pyo3 module `fbc_core._core` |
@@ -55,7 +58,107 @@ Five conditions the spec implies that no happy path here exercises, most likely 
 
 ---
 
-### Task 1: `crates/abi`, the one contract
+### Task 1: the exact rational mode
+
+**Files:**
+- Create: `crates/lp/src/exact.rs`
+- Modify: `crates/lp/src/lib.rs`, `crates/algorithms/src/{lib.rs,fba.rs,fva.rs,deletion.rs}`, `crates/frog/src/lib.rs`
+- Test: `crates/lp/tests/exact.rs`, `crates/algorithms/tests/exact.rs`
+
+**The decision this task implements:** the exact mode is an alternative mode, per call, never the default. `feasible`'s `exact` feature is already enabled and already used for infeasibility certificates; this makes the optimum itself exact.
+
+**What "exact" changes, and what it must not.** `ExactOutcome::Optimal(ExactSolution)` carries `objective() -> &BigRational` and `values() -> Vec<BigRational>`, with `objective_f64()` and `values_f64()` beside them. The tables keep **exactly** the shape they have: the numeric fields stay `f64`, taken from the exact solution's own rounding rather than from a float simplex, because the FROG field names and types match `frog.py` and that is a Global Constraint. What the mode buys is that those floats are the correctly rounded value of the true optimum and are identical on every platform - which is the reproducibility #110 went looking for. The rational itself is reported in **one** added place, `FbaResult::exact_objective: Option<String>`, as `"numerator/denominator"`.
+
+**Interfaces:**
+- Consumes: `feasible`'s `Model::solve_exact(&Options) -> Result<ExactOutcome, Error>` and `ExactSolution`.
+- Produces:
+  - `pub enum Mode { Float, Exact }` in `fbc-core-lp`, `Default` being `Float`, `Copy`, serde `rename_all = "snake_case"`
+  - `Lp::solve_with(&mut self, mode: Mode, basis: Option<&Basis>) -> Solved`; `Lp::solve` keeps its signature and means `solve_with(Mode::Float, basis)`, so stage 2a's callers and its 67 tests are untouched
+  - `Solved` gains `pub exact_objective: Option<String>`, `None` in float mode
+  - `fn exact(&mut self, basis: Option<&Basis>) -> Solved` in `crates/lp/src/exact.rs`, mapping `ExactOutcome::{Optimal,Infeasible,Unbounded,Stopped}` onto the existing `Status`; `Unbounded` here carries a certificate where the float path has nothing, and that is noted but not yet surfaced
+  - `fba(model, objective, mode)`, `fba_all(model, mode)`, `fva(model, objective, fraction_of_optimum, reactions, mode)`, `reaction_deletion(model, objective, reactions, mode)`, `gene_deletion(model, objective, genes, mode)`, and `tables(model, model_id, fraction_of_optimum, mode)`: `mode` is the last parameter of each, so every call site reads the same way
+  - `FbaResult` gains `pub exact_objective: Option<String>`
+
+- [ ] **Step 1: Write the failing tests** in `crates/lp/tests/exact.rs` and `crates/algorithms/tests/exact.rs`
+
+```rust
+#[test]
+fn the_exact_optimum_agrees_with_the_float_optimum_on_the_wild_type() {
+    // the two modes must not disagree about e_coli_core: if they do, one of them is wrong
+    let float = fba(&model(), 0, Mode::Float);
+    let exact = fba(&model(), 0, Mode::Exact);
+    assert_eq!(exact.status, Status::Optimal);
+    assert!((exact.value.unwrap() - float.value.unwrap()).abs() < 1e-9);
+}
+
+#[test]
+fn the_exact_mode_reports_the_optimum_as_a_rational() {
+    let r = fba(&model(), 0, Mode::Exact);
+    let s = r.exact_objective.expect("the exact mode reports a rational");
+    let (num, den) = s.split_once('/').expect("a fraction");
+    assert!(num.parse::<i128>().is_ok() || num.len() > 18, "{s}");
+    assert!(den.parse::<i128>().is_ok() || den.len() > 18, "{s}");
+}
+
+#[test]
+fn the_float_mode_reports_no_rational() {
+    assert!(fba(&model(), 0, Mode::Float).exact_objective.is_none());
+}
+
+#[test]
+fn ten_exact_solves_are_bit_identical() {
+    // the point of the mode: identical on every run, and so on every platform
+    let first = fba(&model(), 0, Mode::Exact);
+    for _ in 0..9 {
+        let again = fba(&model(), 0, Mode::Exact);
+        assert_eq!(again.value.unwrap().to_bits(), first.value.unwrap().to_bits());
+        assert_eq!(again.exact_objective, first.exact_objective);
+    }
+}
+
+#[test]
+fn an_infeasible_program_is_infeasible_in_both_modes() {
+    // R_EX_glc__D_e deleted: cobrapy says infeasible, and exact must agree
+}
+
+#[test]
+fn every_algorithm_takes_the_mode_and_agrees_with_the_float_mode() {
+    // fva, reaction_deletion and gene_deletion over the benchmark subset, each within 1e-9
+}
+
+#[test]
+fn the_four_tables_can_be_built_in_the_exact_mode() {
+    // tables(.., Mode::Exact) over the ten-reaction subset, with the same row counts
+}
+```
+
+- [ ] **Step 2: Run them and watch them fail**
+
+Run: `cargo test -p fbc-core-lp -p fbc-core-algorithms --all-features`
+Expected: FAIL to build - `Mode` is not defined.
+
+- [ ] **Step 3: Implement the mode**
+
+`solve_exact` takes the same `Options` as `solve`, so the determinism settings and `warm_start` carry over unchanged. Render the rational with `BigRational::numer`/`denom`. Keep `Lp::solve`'s body as `solve_with(Mode::Float, basis)`: stage 2a's tests are the regression suite for the float path and none of them may be edited in this task.
+
+- [ ] **Step 4: Run the tests and watch them pass, then the whole suite**
+
+Run: `cargo test --all-features`
+Expected: the 7 new tests pass and **all 67 of stage 2a still pass** - 74 in total. A stage 2a test that needed editing is a finding: the float path changed when it should not have.
+
+- [ ] **Step 5: Measure what the mode costs**
+
+Add an `fba_exact` benchmark beside the existing ones and run the light benchmark. Record the exact mode's time in `README.md` next to the float mode's 0.75 ms. A mode that is thousands of times slower is still worth having as an opt-in, but the figure must be published, not discovered by a user.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add -A && git commit -m "feat(lp): an exact rational mode, as an alternative to the float solve"
+```
+
+---
+
+### Task 2: `crates/abi`, the one contract
 
 **Files:**
 - Create: `crates/abi/Cargo.toml`, `crates/abi/src/lib.rs`
@@ -66,7 +169,8 @@ Five conditions the spec implies that no happy path here exercises, most likely 
 - Consumes: `fbc-core-frog`'s `FrogTables`, `fbc-core-algorithms`' result types, `fbc-core-model`'s `ModelError`.
 - Produces:
   - `pub const ABI_VERSION: u32 = 1;`
-  - `pub enum Request { Fba { objective: Option<String> }, Fva { objective: Option<String>, fraction_of_optimum: f64, reactions: Option<Vec<String>> }, ReactionDeletion { objective: Option<String>, reactions: Option<Vec<String>> }, GeneDeletion { objective: Option<String>, genes: Option<Vec<String>> }, Frog { fraction_of_optimum: f64 } }`, `#[derive(Deserialize)]`, `#[serde(tag = "algorithm", rename_all = "snake_case")]`. Every selector is by **identifier, not index**, which is what keeps Review Focus 1 out of reach of a caller; `None` means the whole model.
+  - `pub enum Request { Fba { .. }, Fva { .. }, ReactionDeletion { .. }, GeneDeletion { .. }, Frog { .. } }`, `#[derive(Deserialize)]`, `#[serde(tag = "algorithm", rename_all = "snake_case")]`, carrying the fields each algorithm of Task 1 takes: `objective: Option<String>`, and `fraction_of_optimum: f64`, `reactions: Option<Vec<String>>` or `genes: Option<Vec<String>>` where they apply. Every selector is by **identifier, not index**, which is what keeps Review Focus 1 out of reach of a caller; `None` means the whole model.
+  - every variant also carries `#[serde(default)] mode: Mode`, so a request that names no mode gets `Mode::Float` and the exact mode is opt-in per call, as decided
   - `pub struct Response { pub abi_version: u32, pub result: Outcome }`, `#[derive(Serialize)]`
   - `pub enum Outcome { Ok(Value), Error { message: String } }` with `#[serde(rename_all = "snake_case")]`, `Value` being the algorithm's own serialised result
   - `pub fn run(model_text: &str, request: &Request) -> Response` - reads the document, builds the model, resolves every identifier to an index, runs the algorithm, and turns **every** failure into `Outcome::Error` with the message. It does not panic and it does not return `Result`.
@@ -130,6 +234,24 @@ fn every_algorithm_of_the_contract_answers() {
 }
 
 #[test]
+fn a_request_may_ask_for_the_exact_mode_and_a_request_without_one_is_float() {
+    let exact: serde_json::Value =
+        serde_json::from_str(&run_json(&ecoli_text(), r#"{"algorithm":"fba","mode":"exact"}"#)).unwrap();
+    assert!(exact["result"]["ok"][0]["exact_objective"].as_str().is_some());
+    let float: serde_json::Value =
+        serde_json::from_str(&run_json(&ecoli_text(), r#"{"algorithm":"fba"}"#)).unwrap();
+    assert!(float["result"]["ok"][0]["exact_objective"].is_null());
+}
+
+#[test]
+fn an_unknown_mode_is_an_error_and_not_a_silent_float_solve() {
+    // a caller who misspells "exact" must be told, not quietly given the default
+    let v: serde_json::Value =
+        serde_json::from_str(&run_json(&ecoli_text(), r#"{"algorithm":"fba","mode":"rational"}"#)).unwrap();
+    assert!(v["result"]["error"]["message"].as_str().unwrap().contains("mode"));
+}
+
+#[test]
 fn a_gene_is_named_by_its_id_or_its_label() {
     // `G_b0008` and `b0008` must both resolve, as they do in the engine
 }
@@ -147,7 +269,7 @@ Resolve identifiers with `FbcModel::reaction_index` and `FbcModel::gene_index`, 
 - [ ] **Step 4: Run the tests and watch them pass**
 
 Run: `cargo test -p fbc-core-abi`
-Expected: 8 passed.
+Expected: 10 passed.
 
 - [ ] **Step 5: Commit**
 
@@ -157,7 +279,7 @@ git add -A && git commit -m "feat(abi): the one JSON contract of the callers"
 
 ---
 
-### Task 2: `crates/cli`
+### Task 3: `crates/cli`
 
 **Files:**
 - Create: `crates/cli/Cargo.toml`, `crates/cli/src/main.rs`
@@ -165,7 +287,7 @@ git add -A && git commit -m "feat(abi): the one JSON contract of the callers"
 
 **Interfaces:**
 - Consumes: `fbc-core-abi`'s `run_json`.
-- Produces: the binary `fbc-core`, with `fbc-core frog <model> [--fraction <f>]`, `fbc-core fba <model> [--objective <id>]`, `fbc-core fva <model> [--fraction <f>] [--reaction <id>]...`, `fbc-core reaction-deletion <model> [--reaction <id>]...`, `fbc-core gene-deletion <model> [--gene <id>]...`. Each writes the `Response` as JSON to standard output. **Exit status is 0 for `Outcome::Ok` and 1 for `Outcome::Error`**, and the message goes to standard error as well as into the JSON.
+- Produces: the binary `fbc-core`, with `fbc-core frog <model> [--fraction <f>]`, `fbc-core fba <model> [--objective <id>]`, `fbc-core fva <model> [--fraction <f>] [--reaction <id>]...`, `fbc-core reaction-deletion <model> [--reaction <id>]...`, `fbc-core gene-deletion <model> [--gene <id>]...`, and `--exact` on every one of them. Each writes the `Response` as JSON to standard output. **Exit status is 0 for `Outcome::Ok` and 1 for `Outcome::Error`**, and the message goes to standard error as well as into the JSON.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -226,7 +348,7 @@ git add -A && git commit -m "feat(cli): fbc-core on the command line"
 
 ---
 
-### Task 3: `crates/python`
+### Task 4: `crates/python`
 
 **Files:**
 - Create: `crates/python/Cargo.toml`, `crates/python/src/lib.rs`
@@ -235,7 +357,7 @@ git add -A && git commit -m "feat(cli): fbc-core on the command line"
 
 **Interfaces:**
 - Consumes: `fbc-core-abi`'s `run_json`.
-- Produces: the module `fbc_core._core` with `run_json(model_text: str, request_json: str) -> str`, and over it in `python/fbc_core/__init__.py`: `fba(model_text, objective=None) -> dict`, `fva(model_text, fraction_of_optimum=1.0, reactions=None, objective=None) -> dict`, `reaction_deletion(...)`, `gene_deletion(...)`, `frog(model_text, fraction_of_optimum=1.0) -> dict`, and `class FbcCoreError(Exception)`. Each raises `FbcCoreError` with the message on `Outcome::Error` rather than returning it, because that is what a Python caller expects.
+- Produces: the module `fbc_core._core` with `run_json(model_text: str, request_json: str) -> str`, and over it in `python/fbc_core/__init__.py`: `fba(model_text, objective=None) -> dict`, `fva(model_text, fraction_of_optimum=1.0, reactions=None, objective=None) -> dict`, `reaction_deletion(...)`, `gene_deletion(...)`, `frog(model_text, fraction_of_optimum=1.0) -> dict`, each also taking `mode="float"`, and `class FbcCoreError(Exception)`. Each raises `FbcCoreError` with the message on `Outcome::Error` rather than returning it, because that is what a Python caller expects.
 
 - [ ] **Step 1: Write the failing tests** in `python/tests/test_fbc_core.py`
 
@@ -290,7 +412,7 @@ git add -A && git commit -m "feat(python): the pyo3 bindings, published as fbc_c
 
 ---
 
-### Task 4: `crates/wasm`
+### Task 5: `crates/wasm`
 
 **Files:**
 - Create: `crates/wasm/Cargo.toml`, `crates/wasm/src/lib.rs`
@@ -353,7 +475,7 @@ git add -A && git commit -m "feat(wasm): the module entry points, JSON through m
 
 ---
 
-### Task 5: the JavaScript wrapper
+### Task 6: the JavaScript wrapper
 
 **Files:**
 - Create: `js/fbc-core.mjs`, `js/package.json`, `js/test/wrapper.test.mjs`, `js/build.mjs`
@@ -400,7 +522,7 @@ git add -A && git commit -m "feat(js): the wrapper over the wasm module"
 
 ---
 
-### Task 6: the page, and the test that it is a page
+### Task 7: the page, and the test that it is a page
 
 **Files:**
 - Create: `docs/demo/index.html`, `docs/demo/demo.mjs`
@@ -464,7 +586,7 @@ git add -A && git commit -m "feat(demo): the light benchmark in a page, and the 
 
 ---
 
-### Task 7: the wheels, the npm package and CI
+### Task 8: the wheels, the npm package and CI
 
 **Files:**
 - Create: `.github/workflows/publish.yml`
@@ -504,7 +626,7 @@ The release itself - the tag, PyPI, npm, crates.io - is Matthias's to authorise,
 
 ## Notes for the executor
 
-- **Stage 2a's deferred minors are worth clearing as you pass through them**, and two are in this plan's way: out-of-range indices panicking (Task 1 removes the exposure by taking identifiers, not indices) and the benchmark subsets being defined three times (Task 6 needs them in a fourth place, the page - put them in `crates/bench` and depend on it, or accept a fourth copy and say so).
+- **Stage 2a's deferred minors are worth clearing as you pass through them**, and two are in this plan's way: out-of-range indices panicking (Task 2 removes the exposure by taking identifiers, not indices) and the benchmark subsets being defined three times (Task 7 needs them in a fourth place, the page - put them in `crates/bench` and depend on it, or accept a fourth copy and say so).
 - **`tables()` takes no subset**, so the page would run the full model where the benchmark runs ten reactions. Either add a subset parameter to `tables` or have the page call the four algorithms directly; the latter needs no change to `crates/frog`.
 - **Do not add a flag that changes the solver settings.** `Method::Auto`, one thread, no racing: a caller that can change them can make a report that does not reproduce, which is the whole point of the engine.
 - The cobrapy numbers every "matches cobrapy" assertion uses are in the Stage 0 result of the design and in stage 2a's tests: growth 0.8739215069684303, `G_b2276` 0.2117, `G_b0008` the wild type.
