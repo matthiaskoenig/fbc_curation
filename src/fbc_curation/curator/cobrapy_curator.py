@@ -1,5 +1,6 @@
 """Provide cobrapy fbc curator."""
 
+import logging
 from pathlib import Path
 from typing import List
 
@@ -14,8 +15,7 @@ from cobra.flux_analysis import (
     single_reaction_deletion,
 )
 from cobra.io import read_sbml_model
-from pymetadata import log
-from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
+from cobra.util import fix_objective_as_constraint
 
 from fbc_curation.curator import Curator
 from fbc_curation.frog import (
@@ -35,7 +35,7 @@ from fbc_curation.frog import (
 configuration = cobra.Configuration()
 configuration.processes = 1
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class CuratorCobrapy(Curator):
@@ -49,7 +49,9 @@ class CuratorCobrapy(Curator):
 
     def read_model(self) -> Model:
         """Read the model."""
-        return read_sbml_model(str(self.model_path), f_replace={})
+        model = read_sbml_model(str(self.model_path), f_replace={})
+        self.set_objective(model)
+        return model
 
     def set_metadata(self) -> FrogMetaData:
         """Create metadata dictionary."""
@@ -59,9 +61,7 @@ class CuratorCobrapy(Curator):
             version=cobra_version,
             url="https://github.com/opencobra/cobrapy",
         )
-        solver = Tool(
-            name="glpk", version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}", url=None
-        )
+        solver = self.solver_tool()
         md = super().metadata(solver=solver, software=software)
         return md
 
@@ -72,7 +72,8 @@ class CuratorCobrapy(Curator):
         """
         model = self.read_model()
         try:
-            solution = model.optimize()
+            # optimize() does not raise for an infeasible model by default
+            solution = model.optimize(raise_error=True)
             df = pd.DataFrame(
                 {
                     "model": self.model_location,
@@ -102,7 +103,6 @@ class CuratorCobrapy(Curator):
         """
         model = self.read_model()
         solution = model.optimize()
-        objective_value = solution.objective_value
         try:
             df = flux_variability_analysis(
                 model, model.reactions, fraction_of_optimum=fraction_of_optimum
@@ -112,7 +112,9 @@ class CuratorCobrapy(Curator):
                     "model": self.model_location,
                     "objective": self.objective_id,
                     "reaction": df.index,
-                    "flux": objective_value * fraction_of_optimum,
+                    # FROG spec "Flux variability report file": reference flux of the
+                    # reaction in an optimal FBA solution
+                    "flux": solution.fluxes[df.index],
                     "status": StatusCode.OPTIMAL,
                     "minimum": df.minimum,
                     "maximum": df.maximum,
@@ -121,16 +123,39 @@ class CuratorCobrapy(Curator):
             )
         except OptimizationError as e:
             logger.error(f"{e}")
+            # cobrapy stops at the first failed subproblem. FROG spec "Compound
+            # termination status": only failed subproblems are missing and the
+            # status is optimal if any subproblem was solved, so solve the
+            # subproblems one by one.
+            df = pd.DataFrame(
+                index=[r.id for r in model.reactions],
+                columns=["minimum", "maximum"],
+                dtype=float,
+            )
+            with model:
+                fix_objective_as_constraint(model, fraction=fraction_of_optimum)
+                for reaction in model.reactions:
+                    model.objective = reaction
+                    for direction, column in [("min", "minimum"), ("max", "maximum")]:
+                        model.objective_direction = direction
+                        df.loc[reaction.id, column] = model.slim_optimize(
+                            error_value=float("nan")
+                        )
             df_out = pd.DataFrame(
                 {
                     "model": self.model_location,
                     "objective": self.objective_id,
-                    "reaction": [r.id for r in model.reactions],
-                    "flux": CuratorConstants.VALUE_INFEASIBLE,
-                    "status": StatusCode.INFEASIBLE,
-                    "minimum": CuratorConstants.VALUE_INFEASIBLE,
-                    "maximum": CuratorConstants.VALUE_INFEASIBLE,
-                    "fraction_optimum": 1.0,
+                    "reaction": df.index,
+                    "flux": solution.fluxes[df.index],
+                    "status": [
+                        StatusCode.INFEASIBLE
+                        if pd.isna(lb) and pd.isna(ub)
+                        else StatusCode.OPTIMAL
+                        for lb, ub in zip(df.minimum, df.maximum)
+                    ],
+                    "minimum": df.minimum,
+                    "maximum": df.maximum,
+                    "fraction_optimum": fraction_of_optimum,
                 }
             )
         return FrogFVA.from_df(df_out)

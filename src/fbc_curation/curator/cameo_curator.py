@@ -4,6 +4,7 @@ This is DEPRECATED and no longer used.
 Too many issues with package compatibility.
 """
 
+import logging
 from pathlib import Path
 from typing import List
 
@@ -16,8 +17,6 @@ from fbc_curation.cameo.flux_analysis.analysis import (
 )
 from cobra.core import Model
 from cobra.io import read_sbml_model
-from pymetadata import log
-from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
 
 from fbc_curation.curator import Curator
 from fbc_curation.frog import (
@@ -33,7 +32,7 @@ from fbc_curation.frog import (
 )
 
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class CuratorCameo(Curator):
@@ -57,18 +56,18 @@ class CuratorCameo(Curator):
 
     def read_model(self) -> Model:
         """Read SBML model."""
-        return read_sbml_model(str(self.model_path), f_replace={})
+        model = read_sbml_model(str(self.model_path), f_replace={})
+        self.set_objective(model)
+        return model
 
     def set_metadata(self) -> FrogMetaData:
         """Create metadata dictionary."""
         software = Tool(
             name="cameo",
             version=cameo_version,
-            url="https://github.com/opencobra/cobrapy",
+            url="https://github.com/biosustain/cameo",
         )
-        solver = Tool(
-            name="glpk", version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}", url=None
-        )
+        solver = self.solver_tool()
         return super().metadata(software=software, solver=solver)
 
     def objectives(self) -> FrogObjectives:
@@ -102,7 +101,6 @@ class CuratorCameo(Curator):
         """Perform FVA."""
         model = self.read_model()
         result = fba(model)
-        objective_value = result.objective_value
         try:
             fva_result: FluxVariabilityResult = flux_variability_analysis(
                 model,
@@ -115,8 +113,17 @@ class CuratorCameo(Curator):
                     "model": self.model_location,
                     "objective": self.objective_id,
                     "reaction": df.index,
-                    "flux": objective_value * fraction_of_optimum,
-                    "status": StatusCode.OPTIMAL,
+                    # FROG spec "Flux variability report file": reference flux of the
+                    # reaction in an optimal FBA solution
+                    "flux": result.fluxes[df.index],
+                    # FROG spec "Compound termination status": optimal if at
+                    # least one of the subproblems was solved
+                    "status": [
+                        StatusCode.INFEASIBLE
+                        if pd.isna(lb) and pd.isna(ub)
+                        else StatusCode.OPTIMAL
+                        for lb, ub in zip(df.lower_bound, df.upper_bound)
+                    ],
                     "minimum": df.lower_bound,
                     "maximum": df.upper_bound,
                     "fraction_optimum": fraction_of_optimum,

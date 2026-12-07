@@ -80,19 +80,14 @@ def flux_variability_analysis(model, reactions=None, fraction_of_optimum=0.0):
             else:
                 ub_flag = True
 
-            if lb_flags[reaction.id] is True and ub_flag is True:
-                fva_sol[reaction.id]["lower_bound"] = 0
-                fva_sol[reaction.id]["upper_bound"] = 0
-                [lb_flags[reaction.id], ub_flag] = [False, False]
-            elif lb_flags[reaction.id] is True and ub_flag is False:
-                fva_sol[reaction.id]["lower_bound"] = fva_sol[reaction.id][
-                    "upper_bound"
-                ]
+            # FROG spec "Compound termination status": subproblems without
+            # solution must be reported as missing (NaN), not as 0 or as the
+            # value of the other direction
+            if lb_flags[reaction.id] is True:
+                fva_sol[reaction.id]["lower_bound"] = numpy.nan
                 lb_flags[reaction.id] = False
-            elif lb_flags[reaction.id] is False and ub_flag is True:
-                fva_sol[reaction.id]["upper_bound"] = fva_sol[reaction.id][
-                    "lower_bound"
-                ]
+            if ub_flag is True:
+                fva_sol[reaction.id]["upper_bound"] = numpy.nan
                 ub_flag = False
 
             model.solver.objective.set_linear_coefficients(

@@ -1,15 +1,18 @@
 """Base class for all FBC curators."""
 
+import importlib.metadata
+import logging
 import os
 import platform
 from collections import defaultdict, namedtuple
+from datetime import date
 from pathlib import Path
 from typing import Dict, List, Optional
 
 import cobra
 import libsbml
 from cobra.io import read_sbml_model
-from pymetadata import log
+from cobra.util.solver import interface_to_str
 from pymetadata.console import console
 
 from fbc_curation import __citation__, __software__, __version__
@@ -21,15 +24,16 @@ from fbc_curation.frog import (
     FrogObjectives,
     FrogReactionDeletions,
     FrogReport,
+    StatusCode,
     Tool,
 )
 
 
 ObjectiveInformation = namedtuple(
-    "ObjectiveInformation", "active_objective objective_ids"
+    "ObjectiveInformation", "active_objective objective_ids flux_objectives"
 )
 
-logger = log.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class Curator:
@@ -43,11 +47,14 @@ class Curator:
         self.frog_id: str = frog_id
         self.curators = curators
         self.model_path: Path = model_path
-        self.model_location: str = f"./{self.model_path.name}"
-        active_objective, objective_ids = Curator._read_objective_information(
-            model_path
+        # FROG spec: the `model` column is the base name of the model file
+        self.model_location: str = self.model_path.name
+        active_objective, objective_ids, flux_objectives = (
+            Curator._read_objective_information(model_path)
         )
         self.objective_id = active_objective
+        self.objective_ids = objective_ids
+        self.flux_objectives = flux_objectives
 
     def __str__(self) -> str:
         """Create string representation."""
@@ -62,20 +69,62 @@ class Curator:
         """Read the model."""
         raise NotImplementedError
 
+    def set_objective(self, model: cobra.Model) -> None:
+        """Set the SBML objective `self.objective_id` on the cobra model.
+
+        cobrapy only reads the active objective from SBML-fbc.
+        """
+        if self.objective_id not in self.flux_objectives:
+            return
+        direction, coefficients = self.flux_objectives[self.objective_id]
+        model.objective = {
+            model.reactions.get_by_id(rid): coefficient
+            for rid, coefficient in coefficients.items()
+        }
+        model.objective_direction = direction
+
+    @staticmethod
+    def solver_tool() -> Tool:
+        """Describe the LP solver used by cobrapy (cobra.Configuration().solver).
+
+        FROG spec "Metadata file": `software.solver` describes the solver which
+        was used, not always GLPK.
+        """
+        interface = interface_to_str(cobra.Configuration().solver)
+        if interface.startswith("glpk"):
+            from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
+
+            return Tool(
+                name="glpk",
+                version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}",
+                url=None,
+            )
+        # optlang interface: (solver name, Python package of the solver)
+        name, package = {
+            "hybrid": ("highs", "highspy"),
+            "gurobi": ("gurobi", "gurobipy"),
+        }.get(interface, (interface, interface))
+        return Tool(name=name, version=importlib.metadata.version(package), url=None)
+
     def metadata(self, software: Tool, solver: Tool) -> FrogMetaData:
         """Create metadata."""
         md = FrogMetaData(
-            model_location=self.model_location,
+            model_filename=self.model_location,
             model_md5=FrogMetaData.md5_for_path(self.model_path),
+            model_sha256=FrogMetaData.sha256_for_path(self.model_path),
             frog_id=self.frog_id,
-            frog_software=Tool(
-                name=__software__,
-                version=__version__,
-                url=__citation__,
-            ),
-            curators=self.curators,
-            software=software,
-            solver=solver,
+            frog_date=date.today(),
+            # FROG spec "Metadata file": `software.frog` and `software.solver`
+            # are required, further software is listed under its own key
+            software={
+                "frog": Tool(
+                    name=__software__,
+                    version=__version__,
+                    url=__citation__,
+                ),
+                software.name: software,
+                "solver": solver,
+            },
             environment=f"{os.name}, {platform.system()}, {platform.release()}",
         )
 
@@ -108,17 +157,28 @@ class Curator:
         logger.info("* metadata")
         metadata = self.set_metadata()
 
-        logger.info("* objectives")
-        objectives = self.objectives()
+        objectives = FrogObjectives(objectives=[])
+        fva = FrogFVA(fva=[])
+        reaction_deletions = FrogReactionDeletions(deletions=[])
+        gene_deletions = FrogGeneDeletions(deletions=[])
+        # FROG spec: entries for each objective described by the model file
+        for objective_id in self.objective_ids:
+            self.objective_id = objective_id
+            logger.info(f"* objectives '{objective_id}'")
+            objective = self.objectives()
+            objectives.objectives.extend(objective.objectives)
 
-        logger.info("* fva")
-        fva = self.fva()
+            logger.info("* fva")
+            # FROG spec "Flux variability report file": no FVA entries for an
+            # objective which is infeasible in the objective report
+            if all(o.status == StatusCode.OPTIMAL for o in objective.objectives):
+                fva.fva.extend(self.fva().fva)
 
-        logger.info("* reactiondeletions")
-        reaction_deletions = self.reaction_deletions()
+            logger.info("* reactiondeletions")
+            reaction_deletions.deletions.extend(self.reaction_deletions().deletions)
 
-        logger.info("* genedeletions")
-        gene_deletions = self.gene_deletions()
+            logger.info("* genedeletions")
+            gene_deletions.deletions.extend(self.gene_deletions().deletions)
 
         return FrogReport(
             metadata=metadata,
@@ -153,8 +213,9 @@ class Curator:
                     gene_essential = False
                 else:
                     # eval_gpr: True if the gene reaction rule is true with
-                    # the given knockouts otherwise false
-                    gene_essential = not cobra.core.gene.GPR().eval(knockouts={gene.id})
+                    # the given knockouts otherwise false; evaluate the GPR of
+                    # this reaction (`tree`), an empty GPR() is always true
+                    gene_essential = not tree.eval(knockouts={gene.id})
 
                 if gene_essential:
                     knockout_reactions[gene.id].append(reaction.id)
@@ -173,19 +234,25 @@ class Curator:
             # problems with the automatic up-conversions
             active_objective = "obj"
             objective_ids = ["obj"]
+            flux_objectives = {}
         else:
             active_objective = fbc_model.getActiveObjective().getId()
             objective_ids = []
+            # direction and coefficients per objective: {id: ("max", {rid: c})}
+            flux_objectives = {}
             objective: libsbml.Objective
             for objective in fbc_model.getListOfObjectives():
                 objective_ids.append(objective.getId())
+                flux_objectives[objective.getId()] = (
+                    "min" if objective.getType() == "minimize" else "max",
+                    {
+                        flux_objective.getReaction(): flux_objective.getCoefficient()
+                        for flux_objective in objective.getListOfFluxObjectives()
+                    },
+                )
 
-        if len(objective_ids) > 1:
-            logger.warning(
-                f"Multiple objectives exist in SBML-fbc ({objective_ids}), "
-                f"only active objective '{active_objective}' results "
-                f"are reported"
-            )
         return ObjectiveInformation(
-            active_objective=active_objective, objective_ids=objective_ids
+            active_objective=active_objective,
+            objective_ids=objective_ids,
+            flux_objectives=flux_objectives,
         )
