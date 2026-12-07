@@ -1,0 +1,473 @@
+# fbc-core: a Rust FBC engine and an independent FROG witness
+
+Design document, 2026-12-07.
+
+Drives [fbc_curation#112](https://github.com/matthiaskoenig/fbc_curation/issues/112).
+
+## Intent and why
+
+`fbc_curation` creates FROG reports with two backends, cobrapy and cameo, and
+compares them against each other. The cameo backend is a vendored and patched
+copy of a package which is no longer maintained: `src/fbc_curation/cameo` holds
+four files of copied cameo code, and the flux variability analysis in it had to
+be edited again in the specification conformance work of
+[#110](https://github.com/matthiaskoenig/fbc_curation/pull/110). Its gene
+deletion was wrong for years ([#108](https://github.com/matthiaskoenig/fbc_curation/issues/108)):
+every value equalled the wild type, because the essentiality test evaluated an
+empty gene-protein-reaction association. Nobody noticed, because the second
+backend was not independent enough to contradict the first in a way anybody
+looked at.
+
+`fbc-core` replaces it with a Rust engine which we own. It is written for two
+jobs at once:
+
+1. **An engine.** A fast implementation of the constraint-based algorithms which
+   is usable outside FROG, in `slidesim` and in other contexts, natively, from
+   Python, and in the browser.
+2. **A witness.** An implementation independent of cobrapy, whose agreement with
+   cobrapy means something, and which can say *why* a result is infeasible
+   rather than reporting a tolerance verdict.
+
+The second job is what makes the project worth doing rather than buying. The
+open problems of FROG today are numerical, not architectural: near-zero flux
+variability bounds which differ between solvers, `infeasible` statuses which are
+tolerance artefacts, and a solver which is not deterministic between runs on the
+same model. A witness which carries a certificate addresses the cause.
+
+## Goals
+
+- The four FROG algorithms: flux balance analysis of every objective of the
+  model, flux variability analysis, single reaction deletion, single gene
+  deletion, with results which agree with cobrapy within the tolerances of the
+  FROG specification.
+- SBML Level 3 `fbc` Version 2 and Version 3 reading, including objectives, flux
+  objectives, flux bounds, gene products and gene-protein-reaction associations.
+- A library which is callable from Rust, from Python, and from a browser.
+- Speed: genome-scale models, and flux variability analysis and deletions which
+  reuse the simplex basis rather than solving each subproblem from scratch.
+- Replace the cameo backend of `fbc_curation` completely, and keep the FROG
+  report byte-format and the public Python API of `fbc_curation` unchanged.
+- Certificates for infeasible and unbounded outcomes.
+
+## Non-goals
+
+- A general metabolic engineering toolbox. No strain design, no media
+  optimisation, no sampling, no dynamic flux balance analysis in the first step.
+- Mixed-integer formulations: no loopless flux balance analysis, no MOMA, no
+  ROOM, no minimal media.
+- Writing SBML. `fbc-core` reads models; it does not write them.
+- Replacing cobrapy. cobrapy stays the reference the witness is compared with.
+- A solver of our own. The optimization engine is a dependency.
+
+## Anti-goals
+
+Things which would make this a failure even if the code works:
+
+- A second implementation which is not actually independent. If `fbc-core`
+  shares code, a solver, or a tolerance convention with cobrapy to the point
+  that the two cannot disagree, the comparison stops being evidence and the
+  project has achieved nothing but speed.
+- A silent wrong answer. A deletion which reports the wild type value, which is
+  exactly what cameo did, is worse than a crash. Every algorithm needs a test
+  which fails if the knockout does not happen.
+- Being pinned out of the browser. If `fbc-core` ends up needing a C or C++
+  library, it leaves the distribution story of `sbmlsim-core` and most of the
+  reuse argument disappears.
+- A parser of our own. If `fbc-core` grows a second SBML reader next to the one
+  in `sbmlsim-core`, both rot.
+
+## Constraints
+
+- `sbmlsim-core` is the family's SBML reader and the parsing belongs there.
+- MIT license, so a GPL dependency is excluded. This rules out GLPK and the
+  `kair` crate.
+- Everything in the core path must build for `wasm32-unknown-unknown`. This
+  rules out HiGHS, CLP, SCIP and anything else reached through C or C++, and it
+  is why `crates/csolvers` of `sbmlsim-core` (SUNDIALS and KLU through `cc`)
+  cannot be a model for this crate.
+- `sbmlsim-core` conventions: edition 2024, toolchain 1.100.0, shared workspace
+  version, `cargo clippy --all-targets --all-features -- -D warnings`,
+  `cargo fmt --check`, a per-crate `wasm32-wasip1` lint step in CI, release
+  branch `release/x.y.z` with `release-notes/x.y.z.md`.
+- The FROG report format is fixed by the FROG specification and by the
+  `fbc_curation` schema. `fbc-core` produces the numbers, not the format.
+
+## Approaches
+
+Three ways were considered.
+
+**A. Everything inside the `sbmlsim-core` workspace.** Add a `crates/fbc` which
+holds the typed `fbc` model, the linear program, and the algorithms, and wire it
+into `crates/python` and `crates/wasm` the way `crates/stats` and
+`crates/sampling` are wired. One repository, one release train, Python and
+WebAssembly almost free. The cost is that `sbmlsim-core` takes on a linear
+programming dependency it does not need for ordinary differential equation work,
+and its release cadence has to cover FBC as well.
+
+**B. Parsing in `sbmlsim-core`, algorithms in a separate `fbc-core`.** Chosen.
+Two stages. First, `crates/sbml` of `sbmlsim-core` learns the `fbc` package and
+`sbmlsim-sbml` is published with it. Then `fbc-core` is its own workspace which
+depends on the published `sbmlsim-sbml` and on the solver. It matches the shape
+of the rest of the family (`pymetadata-core`, `pkpdutils-core`,
+`sbml4humans-core`), it keeps the two concerns in separate release cycles, and
+the first stage makes `sbmlsim-sbml` a genuinely general SBML reader, which is
+worth having on its own. The cost is cross-repository release coordination
+whenever the parser changes, and the Python and WebAssembly plumbing is written
+a second time.
+
+**C. A standalone `fbc-core` with its own reader.** Quickest to a working flux
+balance analysis, and maximally independent, which has some appeal for a
+witness. Rejected: it forks SBML parsing and we would own two readers for good.
+
+**Decision: B.** The deciding argument is that stage one is useful whether or not
+`fbc-core` is ever finished, and that a separate crate keeps the solver out of
+`sbmlsim-core`.
+
+## The optimization engine
+
+[`feasible`](https://github.com/cgaray/feasible), `MIT OR Apache-2.0`, chosen in
+the conversation.
+
+Why it fits, in order of importance:
+
+1. **It builds for `wasm32-unknown-unknown`** (single-threaded; multi-threaded
+   natively). It is pure Rust with no C and no FFI: the dependencies are `faer`,
+   `flate2`, `serde_json` and `ctrlc`, and the library sets
+   `#![forbid(unsafe_code)]`. Nothing else credible in this space can go to the
+   browser.
+2. **Warm start.** `Options::warm_start(basis)` reuses an optimal `Basis` after
+   changed bounds or changed objective coefficients. Flux variability analysis is
+   `2N` re-solves and the deletions are `N` re-solves of a problem which differs
+   from its predecessor in one or two bounds; this is the whole performance
+   argument of the project.
+3. **Certificates.** Infeasible and unbounded are reported only with a verified
+   Farkas proof or an improving ray, never on a tolerance. There is also an
+   `exact` feature with rational arithmetic and VIPR certificates. This is what
+   lets the witness say *why*.
+4. The implementation follows the literature: dual simplex with dual
+   steepest-edge pricing, a bound-flipping ratio test with Harris tolerances,
+   cost perturbation, Markowitz threshold pivoting, Forrest-Tomlin basis updates,
+   hypersparse triangular solves, presolve with full primal, dual and basis
+   postsolve, power-of-two scaling, a Mehrotra barrier with Gondzio correctors
+   and crossover, and PDLP, raced concurrently.
+5. MSRV 1.88, below the 1.100.0 which `sbmlsim-core` pins.
+
+The risk, recorded so that it is not forgotten: the repository was created on
+2026-11-06 and the crate was first published on 2026-12-03, version 0.4.0, with
+282 commits, one author, one star and Linux-only continuous integration. Its own
+benchmarks are reproducible and clean (Netlib 93 of 93, shifted geometric mean
+0.049 s; the large set 28 of 29 at 1.828 s) but they are measured against
+published optima and **not against another solver**, so its speed relative to
+HiGHS is unknown. Its test suite is unusually serious on paper: property tests,
+Karush-Kuhn-Tucker certificates on random and badly scaled problems,
+brute-force enumeration of random mixed-integer problems, presolve on and off
+equivalence over thousands of random models, independent VIPR verification, and
+TLA+ trace conformance for the parallel branch and bound. Nobody outside the
+project has used it in anger.
+
+**This is a decision taken with open eyes, and the mitigation is the spike in
+stage 0**: before any crate is laid out, `feasible` solves `e_coli_core` and
+`iJO1366` and is checked against cobrapy and against HiGHS for value, timing and
+behaviour on the infeasible model. If it fails that, the design holds and only
+this section changes.
+
+`feasible` is used directly, not through [`good_lp`](https://github.com/rust-or/good_lp):
+`good_lp` consumes the model on `solve()` and documents no warm start, which
+would throw away the one property that makes a Rust flux variability analysis
+worth writing.
+
+**A solver abstraction is deliberately not built in the first step.** The
+conversation asked for the `feasible` based solver and nothing else. The
+algorithms are written against a small internal `Lp` type which owns the
+`feasible` model, so a second backend behind a feature flag stays possible
+later, but no trait, no feature and no second code path is written now.
+
+## Determinism
+
+A witness which gives a different answer on the second run is not a witness.
+`fbc_curation` already has this problem: #110 found HiGHS non-deterministic on
+`iYO844`, where the same flux variability subproblem failed in one run and
+succeeded in the next.
+
+Builder's call: `fbc-core` is configured for reproducibility over raw speed.
+One algorithm, dual simplex, selected explicitly through `Options::method`; no
+concurrent racing of barrier, PDLP and simplex; a fixed thread count rather than
+"all cores"; the same settings on `wasm32`, which is single-threaded anyway, so
+that the browser and the native library agree. A test runs a model ten times and
+asserts bit-identical output.
+
+If a model is only tractable with the barrier or with racing, that is an
+explicit, non-default option on the API and it is not what FROG uses.
+
+## Architecture
+
+### Stage 0: the spike (throwaway)
+
+A scratch Rust binary outside both repositories which builds the flux balance
+analysis linear program for `e_coli_core` and `iJO1366` from hand-extracted
+stoichiometry and solves it with `feasible`. The spike is deleted; what it
+teaches comes back into this document.
+
+It passes when all four hold:
+
+1. the objective value of `e_coli_core` and of `iJO1366` matches cobrapy to
+   `1e-9` relative;
+2. a warm-started flux variability analysis of `iJO1366` is no slower than
+   cobrapy's with GLPK on the same machine - the point of the project is speed,
+   so parity is the floor, not the target;
+3. the infeasible `e_coli_core` variant of `tests/conftest.py` comes back
+   infeasible with a Farkas certificate, not with a tolerance verdict;
+4. ten consecutive runs of the `iJO1366` flux variability analysis give
+   bit-identical output under the determinism settings below.
+
+**If it fails, no stage proceeds and we talk.** The fallback gives up exactly one
+constraint, and which one is a decision for the conversation, not a silent
+substitution: either HiGHS through `highs-sys` with no FBC in the browser in the
+first step, or a slower pure-Rust solver, or `fbc-core` waits. Builder's call,
+recorded here: stages 1 and 2 do not start before the spike result, and
+`crates/lp` is written so that the `feasible` calls sit in one module, which is
+the only hedge taken.
+
+### Stage 1: `fbc` in `sbmlsim-core`
+
+`crates/sbml` of `sbmlsim-core` gains typed `fbc` support. Today it drops the
+package: a package with `required="false"` is ignored, and `fbc` is normally
+`required="false"` (`fbc:required="false"` and `fbc:strict="true"` in
+`e_coli_core.xml`). The lossless `crates/reader` does keep `fbc` elements, but
+only as untyped extension trees.
+
+Added to `sbmlsim_sbml::Model`:
+
+- `objectives: Vec<Objective>` with `id`, `kind` (maximize or minimize) and
+  `flux_objectives: Vec<FluxObjective>` of `reaction` and `coefficient`;
+  `active_objective: Option<String>`.
+- `gene_products: Vec<GeneProduct>` with `id`, `label`, `name`.
+- `strict: bool` from `fbc:strict`.
+- On `Reaction`: `lower_flux_bound: Option<String>` and
+  `upper_flux_bound: Option<String>`, the parameter identifiers, and
+  `gene_product_association: Option<Gpr>`.
+- `Gpr` as a tree of `And(Vec<Gpr>)`, `Or(Vec<Gpr>)` and `Ref(String)`,
+  which is what `e_coli_core.xml` contains.
+
+Every one of these is an **additive** change to plain-data structs with `Vec`
+fields, and the ODE path must be unaffected: a consumer which does not read the
+new fields sees no difference, and the SBML Test Suite jobs already in
+`sbmlsim-core` CI are the guard on that. The one behavioural change is that
+`fbc` stops being discarded, which no ODE consumer observes.
+
+Flux bounds stay parameter references at this level; resolving them against
+`Model::parameters` is the job of `fbc-core`, which knows what a default bound
+means. `fbc` Version 3 `keyValuePair` and user-defined constraints are read if
+present and otherwise ignored; a quadratic objective is an error in `fbc-core`,
+not in the reader.
+
+This is published as `sbmlsim-sbml`, and it is a change which stands on its own:
+it turns the published crate into a general SBML reader rather than an
+ODE-specialised one. `sbmlsim-sbml` is the only crate of the workspace with
+`publish = true` and it is on crates.io at 0.68.0 while the workspace is at
+0.70.2, so stage 1 ends with a republish. That lag is the cost of approach B:
+`fbc-core` can only use what has been published.
+
+### Stage 2: the `fbc-core` workspace
+
+A new repository, `matthiaskoenig/fbc-core`, MIT, laid out like
+`sbmlsim-core`:
+
+- `crates/model` - the FBC model: identifiers, the stoichiometry in compressed
+  sparse column form, resolved flux bounds, objectives, gene products and
+  gene-protein-reaction trees, built from `sbmlsim_sbml::Model`. Flux bound
+  resolution, `strict` checking, and refusal of a model with an `fbc` plugin and
+  no objective live here.
+- `crates/lp` - the thin layer over `feasible`: build the flux balance linear
+  program from the model, change one bound, change the objective, re-solve with
+  the previous basis, read fluxes, reduced costs, duals and the status with its
+  certificate.
+- `crates/algorithms` - flux balance analysis, flux variability analysis,
+  single reaction deletion, single gene deletion, gene-protein-reaction
+  evaluation. One file per algorithm.
+- `crates/frog` - the FROG report: the four tables as plain data, serialised to
+  the shapes `fbc_curation` expects. No file writing, no COMBINE archive; that
+  stays in Python.
+- `crates/cli` - `fbc-core` on the command line, so the engine is usable without
+  Python.
+- `crates/python` - pyo3, abi3, maturin, following `crates/python` of
+  `sbmlsim-core`: one `#[pyfunction]` module per algorithm, published as
+  `fbc_core`.
+- `crates/wasm` - the `extern "C"` and JSON-through-module-memory pattern of
+  `crates/wasm` of `sbmlsim-core`, with a `js/*.mjs` wrapper, so that the
+  algorithms run in the browser and in `slidesim`.
+
+The split exists so that `crates/algorithms` has no idea how it is being called
+and `crates/model` has no idea what solves it.
+
+### The algorithms
+
+All four take a model and an objective identifier, because the FROG
+specification asks for an entry per objective of the model.
+
+**Flux balance analysis.** Maximise or minimise the flux objective subject to
+`S v = 0` and `lb <= v <= ub`. Returns the objective value, the flux vector, and
+the status with a certificate when it is not optimal.
+
+**Flux variability analysis.** Fix the objective at `fraction_of_optimum` times
+its optimum as an extra constraint, then minimise and maximise each reaction in
+turn, **each re-solve warm-started from the basis of the previous one**. The
+reference flux reported per reaction is its flux in the optimal solution, which
+is what the specification asks for and what cobrapy and cameo both got wrong
+until #110. A failed subproblem is a missing value for that direction only; the
+status is optimal if either direction solved.
+
+**Single reaction deletion.** For each reaction, set both bounds to zero,
+re-solve warm-started, restore. `N` re-solves.
+
+**Single gene deletion.** For each gene product, find the reactions whose
+gene-protein-reaction association evaluates to false once that gene is knocked
+out, set their bounds to zero, re-solve warm-started, restore. The
+gene-protein-reaction evaluation is three-valued over the `And`/`Or`/`Ref` tree
+and is its own unit-tested function, because this is exactly where cameo was
+wrong: a reaction with `or` over two genes must survive the loss of one
+(`G_b0008`, which has the isozyme `talA`), and a reaction with `and` over
+subunits must not (`G_b2276`, a subunit of the NADH dehydrogenase complex).
+`tests/test_gene_deletion.py` of `fbc_curation` already encodes both; the Rust
+tests mirror them.
+
+### Solver outcomes, FROG statuses and edge cases
+
+The FROG `StatusCode` has two values, `optimal` and `infeasible`, and a missing
+numeric value is an empty field. That is fixed by the specification and by
+`fbc_curation`, so the mapping is forced:
+
+- optimal, certificate not needed: `optimal` with the value.
+- certified infeasible or unbounded: `infeasible`, empty value, and the
+  certificate goes to the log and to the `fbc-core` API, not into the report.
+- anything else - iteration limit, time limit, numerical trouble, a certificate
+  which does not verify: `infeasible` in the report, with the real outcome
+  logged at error level. #110 left non-optimal statuses as a known limitation
+  for exactly this reason; `fbc-core` does not invent a third status.
+- a failed flux variability direction is a missing value **for that direction
+  only**, and the row's status is `optimal` if either direction solved. This is
+  the "compound termination status" rule of the specification, and getting it
+  wrong in both backends is what #110 had to fix.
+- a deletion which makes the model infeasible is `infeasible` with an empty
+  value, not zero.
+
+Model cases, answered from the FROG specification and from the existing test
+models rather than left to guesswork:
+
+- **No flux bound on a reaction.** With `fbc:strict="true"` every reaction must
+  carry both bounds, so a missing bound is an error, not a default.
+  `e_coli_core.xml` references the parameters `cobra_default_lb`,
+  `cobra_default_ub` and `cobra_0_bound`; resolving a bound means looking the
+  parameter up, and a bound which names a non-existent or non-constant parameter
+  is an error.
+- **A model with no gene products.** The gene deletion table is empty and the
+  header row is still written. `e_coli_core_no_genes.xml` and
+  `test_report_tsv_header_no_genes` already pin this.
+- **A gene product in no association.** It is essential for no reaction, so its
+  deletion knocks out nothing and the value equals the wild type. This matches
+  what `Curator._knockout_reactions_for_genes` returns today.
+- **`fbc:strict="false"`.** Read and reported, and the flux analyses still run;
+  a non-strict model may carry bounds which are not constant parameters, and
+  those are an error for the analysis.
+- **`fbc` Version 1.** Builder's call: read through the same typed path where
+  the constructs coincide, and refuse a model whose objectives cannot be
+  recovered, with a clear error. The Python path reaches V1 models through
+  libsbml up-conversion today, and `_read_objective_information` already has a
+  branch for a model without an `fbc` plugin.
+- **A quadratic objective, or `fbc` V3 user-defined constraints.** Read if
+  present, refused for the flux analyses in the first step.
+
+### Stage 3: `fbc_curation` drops cameo
+
+The cameo footprint is small and contained:
+
+- delete `src/fbc_curation/cameo/` (four vendored files) and
+  `src/fbc_curation/curator/cameo_curator.py`;
+- add `src/fbc_curation/curator/fbccore_curator.py`, a `CuratorFbcCore(Curator)`
+  which calls `fbc_core` and fills the same `Frog*` models. It implements the
+  existing interface - `read_model`, `set_metadata`, `objectives`, `fva`,
+  `gene_deletions`, `reaction_deletions` - so `Curator.run` and everything above
+  it is untouched;
+- `worker.py`: the curator list becomes `["cobrapy", "fbccore"]` in the loop at
+  line 84 and in `_frog_for_sbml`;
+- `metadata.json` `software` gains an `fbc_core` entry with the crate version,
+  and `solver` reports `feasible` with its version;
+- tests: `tests/test_gene_deletion.py`, `tests/test_report.py` and
+  `tests/test_examples.py` swap `CuratorCameo` for `CuratorFbcCore`, keeping
+  every assertion, so the new backend has to pass the tests the old one passed;
+- `benchmark/scripts/run_fbc_curation.py` and the sample output in `README.md`
+  and `docs/README.md` follow;
+- `fbc_core` becomes a dependency of `fbc_curation`, and the example FROG
+  archives are regenerated.
+
+The FROG report format does not change. The `frog_id` of the second backend
+changes from `cameo` to `fbccore`, which is a label inside the archive, not a
+format change.
+
+## Release and delivery
+
+Builder's calls, so that the stages are not blocked on each other:
+
+- During development `fbc-core` depends on `sbmlsim-sbml` by path or git, and
+  `fbc_curation` depends on `fbc_core` by path. Neither stage **merges** on such
+  a dependency.
+- Stage 1 ends with a `sbmlsim-core` release off `develop` - `release/x.y.z`, a
+  `release-notes/x.y.z.md`, the tag, and `cargo publish -p sbmlsim-sbml`.
+- `fbc_core` goes to PyPI as a maturin abi3 wheel for manylinux, macOS (both
+  architectures) and Windows, following `crates/python` and `pyproject.toml` of
+  `sbmlsim-core`. `fbc-core` has no C dependency, so the wheel matrix is simple.
+- Stage 3 merges only after the first `fbc_core` release is on PyPI, because
+  `fbc_curation` CI has to be able to install it. This also means
+  `fbc_curation` can keep cameo until the moment it is replaced, and the two
+  never coexist in a release.
+
+## What success looks like
+
+- `fbc-core` and cobrapy are "FROG reproducible" under
+  `FrogComparison.compare_reports` on all eight models of the #110 test set,
+  including the infeasible, two-objective and gene-free variants of
+  `e_coli_core`.
+- The gene deletion regression of #108 cannot recur: a test asserts
+  `G_b2276 < 0.5` and `G_b0008` equals the wild type.
+- A full FROG run on `iJO1366` is faster than the cobrapy backend. The spike
+  sets the number this is measured against; without it we would be inventing a
+  target.
+- `cargo test`, `clippy -D warnings` and the `wasm32` build are green, and the
+  Python wheel and the browser demo both run `e_coli_core`.
+- `src/fbc_curation` contains no cameo.
+
+## What is left to the builder
+
+- The internal shape of `crates/lp`: whether a bound change goes through a
+  handle type or through indices, and how the basis is carried between
+  re-solves. Keep it small, and keep `feasible` out of `crates/algorithms`.
+- Whether flux variability analysis parallelises over reactions natively. Warm
+  starting is sequential by nature, so the obvious form is chunks of reactions,
+  one warm-started solver per thread. Measure before building it, and keep the
+  single-threaded path for `wasm32`.
+- The exact JSON contract between Python and Rust. Follow `crates/abi` of
+  `sbmlsim-core`; a versioned shape per algorithm.
+- Tolerances. The FROG specification's `1e-6 + 1e-4 max(|a|,|b|)` governs the
+  comparison, not the solver; pick solver tolerances that make that comparison
+  hold and write down which ones.
+- Whether `fbc-core` emits the Farkas certificate into the FROG report. The
+  specification has no field for it, so for now it belongs in the log and in the
+  `fbc-core` API, not in `metadata.json`. Raising a field for it with the
+  specification authors is a separate conversation.
+- `fbc` Version 3 user-defined constraints: read and refused for the flux
+  analyses in the first step. Revisit when a model needs them.
+
+## Open questions for the conversation
+
+1. **Is the browser a hard requirement or a strong preference?** It is the first
+   constraint in this document and it is what selects `feasible` over HiGHS. If
+   the spike disappoints, knowing which way this falls decides the fallback
+   without another round: HiGHS natively and no FBC in the browser, or a slower
+   pure-Rust solver and keep the browser.
+2. Is `fbc-core` its own repository under `matthiaskoenig`, or a second
+   workspace inside `sbmlsim-core`? This document assumes its own repository.
+3. Does the second backend keep the `frog_id` `cameo`, or move to `fbccore`?
+   This document assumes `fbccore`, which changes a label inside the archive.
+4. Should the `exact` rational mode of `feasible` be an opt-in FROG mode from the
+   start? This document leaves it for later and keeps the certificates in the
+   log.
