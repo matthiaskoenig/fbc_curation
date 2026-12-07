@@ -52,6 +52,23 @@ If you use `fbc_curation` or `runfrog` please cite us via
 pip install fbc-curation
 ```
 
+### LP solver
+
+The reports are created with the LP solver which is configured in cobrapy, by
+default GLPK. The solver is reported in `metadata.json`. To use HiGHS install
+
+```bash
+pip install fbc-curation[highs]
+```
+
+and configure it before the FROG analysis:
+
+```python
+import cobra
+
+cobra.Configuration().solver = "hybrid"
+```
+
 ## Run FROG
 
 ### Command line tool

@@ -65,6 +65,13 @@ docs = [
     "mkdocs-material",
     "mkdocs-jupyter",
 ]
+# HiGHS as LP solver; optlang exposes HiGHS through its `hybrid` interface,
+# which requires scipy and osqp in addition to highspy
+highs = [
+    "highspy",
+    "scipy",
+    "osqp",
+]
 
 
 
