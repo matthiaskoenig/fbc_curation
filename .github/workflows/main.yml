@@ -7,9 +7,10 @@ jobs:
     # checking was decorative: nothing failed when it did not pass
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - name: Install uv and set the python version
-      uses: astral-sh/setup-uv@v7
+      # pinned exactly: setup-uv publishes no floating major tag past v7, so @v10 is a 404
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         python-version: "3.12"
         enable-cache: true
@@ -37,9 +38,10 @@ jobs:
             python-version: "3.13"
 
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - name: Install uv and set the python version
-      uses: astral-sh/setup-uv@v7
+      # pinned exactly: setup-uv publishes no floating major tag past v7, so @v10 is a 404
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         python-version: ${{ matrix.python-version }}
         enable-cache: true
@@ -62,9 +64,9 @@ jobs:
       id-token: write
       contents: write
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
     - name: Get tag
@@ -85,7 +87,7 @@ jobs:
       with:
         packages-dir: dist
     - name: Create GitHub release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         body_path: "release-notes/${{ github.ref_name }}.md"
         draft: false

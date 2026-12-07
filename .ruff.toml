@@ -6,7 +6,9 @@ exclude = [
 line-length = 88
 indent-width = 4
 
-target-version = "py313"
+# matches requires-python in pyproject.toml: a newer target would let syntax through
+# that the oldest supported interpreter cannot parse
+target-version = "py312"
 
 
 [lint]
