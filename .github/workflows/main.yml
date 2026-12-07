@@ -8,12 +8,19 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        python-version: ["3.11", "3.12", "3.13"]
+        # 3.15 is missing because cobra cannot be installed on it: swiglpk, which optlang
+        # and so cobra depend on, ships wheels for cp38 to cp314 only, and without one pip
+        # falls back to a source build that needs GLPK's headers. Nothing here can fix that,
+        # and installing GLPK in CI would only make CI pass while users still could not
+        # install the package. Add "3.15" here and to the classifiers and tox envlist on the
+        # day swiglpk ships a cp315 wheel.
+        python-version: ["3.12", "3.13", "3.14"]
         exclude:
-          - os: macos-latest
-            python-version: "3.11"
+          # macOS runs the newest only; every version runs on linux
           - os: macos-latest
             python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.13"
 
     steps:
     - uses: actions/checkout@v4
@@ -33,10 +40,10 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.13"]
+        python-version: ["3.14"]
     environment:
       name: pypi
-      url: https://pypi.org/p/<your-pypi-project-name>
+      url: https://pypi.org/p/fbc_curation
     permissions:
       id-token: write
       contents: write
