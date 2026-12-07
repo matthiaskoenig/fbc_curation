@@ -2,20 +2,52 @@
 
 Code for creating JSON schema using pydantic.
 https://json-schema.org/
+
+Running this module writes the JSON schema of the FROG report and the
+documentation page which embeds it.
 """
-from orjson import orjson
+
+from pathlib import Path
+
+import orjson
 from pymetadata.console import console
 
 from fbc_curation import FROG_SCHEMA_VERSION_1
 from fbc_curation.frog import FrogReport
 
 
-if __name__ == "__main__":
-    schema_dict = FrogReport.model_json_schema()
-    console.rule(style="white")
-    console.print(schema_dict)
-    console.rule(style="white")
+SCHEMA_URL = (
+    "https://raw.githubusercontent.com/matthiaskoenig/fbc_curation/develop/"
+    "src/fbc_curation/resources/schema/frog-schema-version-1.json"
+)
+SCHEMA_DOC_PATH = Path(__file__).parent.parent.parent / "docs" / "schema.md"
 
-    with open(FROG_SCHEMA_VERSION_1, "w+b") as f_json:
-        json_bytes = orjson.dumps(schema_dict, option=orjson.OPT_INDENT_2)
+
+def write_schema() -> bytes:
+    """Write the JSON schema of the FROG report."""
+    schema_dict = FrogReport.model_json_schema()
+    json_bytes: bytes = orjson.dumps(schema_dict, option=orjson.OPT_INDENT_2)
+    with open(FROG_SCHEMA_VERSION_1, "wb") as f_json:
         f_json.write(json_bytes)
+    return json_bytes
+
+
+def write_schema_docs(json_bytes: bytes) -> None:
+    """Write the documentation page which embeds the JSON schema."""
+    content = (
+        "# JSON Schema\n\n"
+        "The JSON schema for FROG version 1 is available from\n"
+        f"[frog-schema-version-1.json]({SCHEMA_URL})\n\n"
+        "This page is generated with `python -m fbc_curation.schema`.\n\n"
+        "```json\n" + json_bytes.decode("utf-8") + "\n```\n"
+    )
+    SCHEMA_DOC_PATH.write_text(content)
+
+
+if __name__ == "__main__":
+    json_bytes = write_schema()
+    console.rule(style="white")
+    console.print(f"{FROG_SCHEMA_VERSION_1}")
+    write_schema_docs(json_bytes)
+    console.print(f"{SCHEMA_DOC_PATH}")
+    console.rule(style="white")

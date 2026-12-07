@@ -1,6 +1,8 @@
 """Create curation information for example models."""
+
 import logging
 from pathlib import Path
+from typing import Optional
 
 from pymetadata.console import console
 from pymetadata.omex import EntryFormat, ManifestEntry, Omex
@@ -44,11 +46,16 @@ def run_examples() -> None:
         run_example(model_filename)
 
 
-def run_example(filename: str) -> Path:
-    """Run single example helper function."""
+def run_example(filename: str, output_dir: Optional[Path] = None) -> Path:
+    """Run single example helper function.
 
+    The FROG archive is written to `output_dir`, by default to the example
+    archives in the package resources.
+    """
     model_path = EXAMPLE_DIR / "models" / filename
-    omex_path = EXAMPLE_DIR / "frogs" / f"{filename.split('.')[0]}_FROG.omex"
+    if output_dir is None:
+        output_dir = EXAMPLE_DIR / "frogs"
+    omex_path = output_dir / f"{filename.split('.')[0]}_FROG.omex"
 
     run_frog(
         source_path=model_path,

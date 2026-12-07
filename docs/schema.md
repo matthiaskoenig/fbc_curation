@@ -3,76 +3,11 @@
 The JSON schema for FROG version 1 is available from
 [frog-schema-version-1.json](https://raw.githubusercontent.com/matthiaskoenig/fbc_curation/develop/src/fbc_curation/resources/schema/frog-schema-version-1.json)
 
+This page is generated with `python -m fbc_curation.schema`.
+
 ```json
 {
   "$defs": {
-    "Creator": {
-      "description": "Creator/curator in ModelHistory and other COMBINE formats.\n\nExtended by optional orcid.",
-      "properties": {
-        "familyName": {
-          "title": "Familyname",
-          "type": "string"
-        },
-        "givenName": {
-          "title": "Givenname",
-          "type": "string"
-        },
-        "email": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Email"
-        },
-        "organization": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Organization"
-        },
-        "site": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Site"
-        },
-        "orcid": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Orcid"
-        }
-      },
-      "required": [
-        "familyName",
-        "givenName"
-      ],
-      "title": "Creator",
-      "type": "object"
-    },
     "FrogFVA": {
       "description": "Definition of FROG FVA.",
       "properties": {
@@ -217,14 +152,25 @@ The JSON schema for FROG version 1 is available from
       "type": "object"
     },
     "FrogMetaData": {
-      "description": "FROG metadata.",
+      "description": "FROG metadata.\n\nProperties of `metadata.json` as defined by the FROG specification\n(section \"Metadata file\", schema `frog-metadata-v1.json`).",
       "properties": {
-        "model.location": {
-          "description": "Location of the model in the COMBINE archive for which the FROG analysis was performed.",
-          "title": "Model.Location",
+        "frog_version": {
+          "default": "0.0.2",
+          "description": "Version of the FROG specification followed by the report.",
+          "title": "Frog Version",
           "type": "string"
         },
-        "model.md5": {
+        "model_filename": {
+          "description": "Base name of the model file for which the FROG analysis was performed.",
+          "title": "Model Filename",
+          "type": "string"
+        },
+        "model_md5": {
+          "description": "MD5 hash of model",
+          "title": "Model Md5",
+          "type": "string"
+        },
+        "model_sha256": {
           "anyOf": [
             {
               "type": "string"
@@ -233,33 +179,44 @@ The JSON schema for FROG version 1 is available from
               "type": "null"
             }
           ],
-          "description": "MD5 hash of model",
-          "title": "Model.Md5"
+          "default": null,
+          "description": "SHA256 hash of model",
+          "title": "Model Sha256"
         },
         "frog_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
           "description": "Id for the FROG analysis. All frog_ids within an archive must be unique.",
-          "title": "Frog Id",
-          "type": "string"
+          "title": "Frog Id"
         },
-        "frog.software": {
-          "$ref": "#/$defs/Tool",
-          "description": "Software used to run FROG (e.g. 'fbc_curation')"
-        },
-        "frog.curators": {
-          "description": "Curators which executed the FROG analysis.",
-          "items": {
-            "$ref": "#/$defs/Creator"
-          },
-          "title": "Frog.Curators",
-          "type": "array"
+        "frog_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Date of creating the FROG report.",
+          "title": "Frog Date"
         },
         "software": {
-          "$ref": "#/$defs/Tool",
-          "description": "Software used to run FBC (e.g. 'COBRA', 'cobrapy')."
-        },
-        "solver": {
-          "$ref": "#/$defs/Tool",
-          "description": "Solver used to solve LP problem (e.g. 'CPLEX', 'GUROBI', 'GLPK')."
+          "additionalProperties": {
+            "$ref": "#/$defs/Tool"
+          },
+          "description": "Software used to create the report; 'frog' is the software used to run FROG (e.g. 'fbc_curation'), 'solver' the solver used to solve the LP problem (e.g. 'GLPK'), other keys for further software (e.g. 'cobrapy').",
+          "title": "Software",
+          "type": "object"
         },
         "environment": {
           "anyOf": [
@@ -275,13 +232,9 @@ The JSON schema for FROG version 1 is available from
         }
       },
       "required": [
-        "model.location",
-        "model.md5",
-        "frog_id",
-        "frog.software",
-        "frog.curators",
+        "model_filename",
+        "model_md5",
         "software",
-        "solver",
         "environment"
       ],
       "title": "FrogMetaData",
@@ -302,8 +255,15 @@ The JSON schema for FROG version 1 is available from
           "$ref": "#/$defs/StatusCode"
         },
         "value": {
-          "title": "Value",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
         }
       },
       "required": [
@@ -427,14 +387,14 @@ The JSON schema for FROG version 1 is available from
               "type": "null"
             }
           ],
+          "default": null,
           "description": "URL of tool/software/library.",
           "title": "Url"
         }
       },
       "required": [
         "name",
-        "version",
-        "url"
+        "version"
       ],
       "title": "Tool",
       "type": "object"

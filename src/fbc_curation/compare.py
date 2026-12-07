@@ -80,7 +80,7 @@ class FrogComparison:
         Returns dictionary of {model_location: ...}
 
         """
-        reports: List[FrogReport] = []
+        reports: List[Tuple[str, FrogReport]] = []
         omex = Omex.from_omex(omex_path)
         # pymetadata>=0.9 extracts entries lazily in `get_path`; extract all
         # entries so that the TSV files next to each metadata.json exist
@@ -89,18 +89,25 @@ class FrogComparison:
         for entry in omex.manifest.entries:
             if entry.format == EntryFormat.FROG_JSON_V1:
                 report = FrogReport.from_json(path=omex.get_path(entry.location))
-                reports.append(report)
+                reports.append((entry.location, report))
             elif entry.format == EntryFormat.FROG_METADATA_V1:
                 path = omex.get_path(entry.location).parent
                 report = FrogReport.from_tsv(path)
-                reports.append(report)
+                reports.append((entry.location, report))
+
+        if not reports:
+            logger.warning(
+                f"No FROG report in omex '{omex_path}'. The manifest must use the "
+                f"FROG entry formats, e.g. '{EntryFormat.FROG_JSON_V1.value}'."
+            )
 
         # get model reports per model
         model_reports: Dict[str, Dict[str, FrogReport]] = {}
-        for report in reports:
+        for location, report in reports:
             model_location = report.metadata.model_filename
             d = model_reports.get(model_location, {})
-            frog_id = report.metadata.frog_id
+            # frog_id is optional in FROG metadata
+            frog_id = report.metadata.frog_id or location
             if frog_id in d:
                 logger.error(
                     f"duplicate FROG report: '{frog_id}' for '{model_location}'"
@@ -122,14 +129,10 @@ class FrogComparison:
         Returns dictionary of {model_location: ...}
 
         """
-        reports: List[FrogReport] = []
-
-        for directory in report_paths:
-            reports.append(FrogReport.from_tsv(directory))
-
         # get model reports per model
         model_reports: Dict[str, Dict[str, FrogReport]] = {}
-        for directory, report in zip(report_paths, reports):
+        for directory in report_paths:
+            report = FrogReport.from_tsv(directory)
             model_location = report.metadata.model_filename
             d = model_reports.get(model_location, {})
             # frog_id is optional in FROG metadata

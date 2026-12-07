@@ -7,7 +7,7 @@ import platform
 from collections import defaultdict, namedtuple
 from datetime import date
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import cobra
 import libsbml
@@ -32,6 +32,9 @@ from fbc_curation.frog import (
 ObjectiveInformation = namedtuple(
     "ObjectiveInformation", "active_objective objective_ids flux_objectives"
 )
+
+# objective direction and reaction coefficients: {objective_id: (direction, {rid: c})}
+FluxObjectives = Dict[str, Tuple[str, Dict[str, float]]]
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +107,12 @@ class Curator:
             "hybrid": ("highs", "highspy"),
             "gurobi": ("gurobi", "gurobipy"),
         }.get(interface, (interface, interface))
-        return Tool(name=name, version=importlib.metadata.version(package), url=None)
+        try:
+            version: Optional[str] = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            logger.warning(f"No version for solver package '{package}'")
+            version = None
+        return Tool(name=name, version=version, url=None)
 
     def metadata(self, software: Tool, solver: Tool) -> FrogMetaData:
         """Create metadata."""
@@ -161,24 +169,30 @@ class Curator:
         fva = FrogFVA(fva=[])
         reaction_deletions = FrogReactionDeletions(deletions=[])
         gene_deletions = FrogGeneDeletions(deletions=[])
-        # FROG spec: entries for each objective described by the model file
-        for objective_id in self.objective_ids:
-            self.objective_id = objective_id
-            logger.info(f"* objectives '{objective_id}'")
-            objective = self.objectives()
-            objectives.objectives.extend(objective.objectives)
+        # FROG spec: entries for each objective described by the model file.
+        # `self.objective_id` selects the objective of the next analysis, the
+        # active objective of the model is restored afterwards.
+        active_objective = self.objective_id
+        try:
+            for objective_id in self.objective_ids:
+                self.objective_id = objective_id
+                logger.info(f"* objectives '{objective_id}'")
+                objective = self.objectives()
+                objectives.objectives.extend(objective.objectives)
 
-            logger.info("* fva")
-            # FROG spec "Flux variability report file": no FVA entries for an
-            # objective which is infeasible in the objective report
-            if all(o.status == StatusCode.OPTIMAL for o in objective.objectives):
-                fva.fva.extend(self.fva().fva)
+                logger.info("* fva")
+                # FROG spec "Flux variability report file": no FVA entries for an
+                # objective which is infeasible in the objective report
+                if all(o.status == StatusCode.OPTIMAL for o in objective.objectives):
+                    fva.fva.extend(self.fva().fva)
 
-            logger.info("* reactiondeletions")
-            reaction_deletions.deletions.extend(self.reaction_deletions().deletions)
+                logger.info("* reactiondeletions")
+                reaction_deletions.deletions.extend(self.reaction_deletions().deletions)
 
-            logger.info("* genedeletions")
-            gene_deletions.deletions.extend(self.gene_deletions().deletions)
+                logger.info("* genedeletions")
+                gene_deletions.deletions.extend(self.gene_deletions().deletions)
+        finally:
+            self.objective_id = active_objective
 
         return FrogReport(
             metadata=metadata,
@@ -234,11 +248,10 @@ class Curator:
             # problems with the automatic up-conversions
             active_objective = "obj"
             objective_ids = ["obj"]
-            flux_objectives = {}
+            flux_objectives: FluxObjectives = {}
         else:
             active_objective = fbc_model.getActiveObjective().getId()
             objective_ids = []
-            # direction and coefficients per objective: {id: ("max", {rid: c})}
             flux_objectives = {}
             objective: libsbml.Objective
             for objective in fbc_model.getListOfObjectives():

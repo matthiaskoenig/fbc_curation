@@ -89,6 +89,7 @@ def test_frog_metadata_json(tmp_path: Path) -> None:
 def test_solver_tool() -> None:
     """Test that the solver configured in cobrapy is reported."""
     import cobra
+    from cobra.util.solver import solvers
 
     from fbc_curation.curator import Curator
 
@@ -96,7 +97,9 @@ def test_solver_tool() -> None:
     solver = configuration.solver
     try:
         assert Curator.solver_tool().name == "glpk"
-        pytest.importorskip("highspy")
+        # the HiGHS interface requires optlang with `highs_interface`
+        if "hybrid" not in solvers:
+            pytest.skip("cobrapy has no 'hybrid' (HiGHS) solver interface")
         configuration.solver = "hybrid"
         assert Curator.solver_tool().name == "highs"
     finally:

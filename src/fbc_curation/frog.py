@@ -1,4 +1,5 @@
 """FROG schema definition."""
+
 from __future__ import annotations
 
 import hashlib
@@ -28,11 +29,12 @@ logger = logging.getLogger(__name__)
 
 class BaseModel(PydanticBaseModel):
     """Base model."""
+
     model_config = ConfigDict(
         use_enum_values=True,
     )
 
-    @model_validator(mode='before')
+    @model_validator(mode="before")
     def change_nan_to_none(cls, values: dict[str, Any]) -> dict[str, Any]:
         """Replace NaN with None for all fields."""
         for field, value in values.items():
@@ -143,6 +145,7 @@ class FrogMetaData(BaseModel):
     Properties of `metadata.json` as defined by the FROG specification
     (section "Metadata file", schema `frog-metadata-v1.json`).
     """
+
     model_config = ConfigDict(
         use_enum_values=True,
         validate_by_name=True,
@@ -169,6 +172,8 @@ class FrogMetaData(BaseModel):
         description="Id for the FROG analysis. All frog_ids within an archive must be "
         "unique.",
     )
+    # optional in the spec table of the metadata file; `frog-metadata-v1.json`
+    # does not list the property although it sets `additionalProperties: false`
     frog_date: Optional[date] = Field(
         default=None,
         description="Date of creating the FROG report.",
@@ -229,9 +234,9 @@ class FrogObjectives(BaseModel):
         if len(df) > 0:
             df.sort_values(by=["objective"], inplace=True)
             df.index = range(len(df))
-            df.loc[
-                df.status == StatusCode.INFEASIBLE.value, "value"
-            ] = CuratorConstants.VALUE_INFEASIBLE
+            df.loc[df.status == StatusCode.INFEASIBLE.value, "value"] = (
+                CuratorConstants.VALUE_INFEASIBLE
+            )
 
         return df
 
@@ -240,7 +245,6 @@ class FrogFVA(BaseModel):
     """Definition of FROG FVA."""
 
     fva: List[FrogFVASingle]
-
 
     @staticmethod
     def from_df(df: pd.DataFrame) -> FrogFVA:
@@ -302,9 +306,9 @@ class FrogReactionDeletions(BaseModel):
         if len(df) > 0:
             df.sort_values(by=["reaction"], inplace=True)
             df.index = range(len(df))
-            df.loc[
-                df.status == StatusCode.INFEASIBLE.value, "value"
-            ] = CuratorConstants.VALUE_INFEASIBLE
+            df.loc[df.status == StatusCode.INFEASIBLE.value, "value"] = (
+                CuratorConstants.VALUE_INFEASIBLE
+            )
 
         return df
 
@@ -340,9 +344,9 @@ class FrogGeneDeletions(BaseModel):
         if len(df) > 0:
             df.sort_values(by=["gene"], inplace=True)
             df.index = range(len(df))
-            df.loc[
-                df.status == StatusCode.INFEASIBLE.value, "value"
-            ] = CuratorConstants.VALUE_INFEASIBLE
+            df.loc[df.status == StatusCode.INFEASIBLE.value, "value"] = (
+                CuratorConstants.VALUE_INFEASIBLE
+            )
 
         return df
 

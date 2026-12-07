@@ -52,23 +52,23 @@ def frog_task(
     """
     logger.info(f"Loading '{source_path_str}'")
 
-    omex_path = Path(source_path_str)
-    if not omex_path.exists():
-        raise IOError(f"Path does not exist: '{omex_path}'")
-    if not omex_path.is_file():
-        raise IOError(f"Path is not a file: '{omex_path}'")
+    source_path = Path(source_path_str)
+    if not source_path.exists():
+        raise IOError(f"Path does not exist: '{source_path}'")
+    if not source_path.is_file():
+        raise IOError(f"Path is not a file: '{source_path}'")
 
     # move data for task
 
-    if Omex.is_omex(omex_path):
-        omex = Omex().from_omex(omex_path)
+    if Omex.is_omex(source_path):
+        omex = Omex().from_omex(source_path)
     else:
         # Path is SBML we create a new archive
         omex = Omex()
         omex.add_entry(
-            entry_path=omex_path,
+            entry_path=source_path,
             entry=ManifestEntry(
-                location=f"./{omex_path.name}", format=EntryFormat.SBML, master=True
+                location=f"./{source_path.name}", format=EntryFormat.SBML, master=True
             ),
         )
 
@@ -99,9 +99,9 @@ def frog_task(
             content["frogs"][entry.location] = report_dict
 
     # save archive for download
-    omex_path = Path(omex_path_str)
-    console.rule("Write OMEX", style="white")
-    omex.to_omex(omex_path=omex_path)
+    if omex_path_str is not None:
+        console.rule("Write OMEX", style="white")
+        omex.to_omex(omex_path=Path(omex_path_str))
 
     return content
 
