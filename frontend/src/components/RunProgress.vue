@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { CheckIcon, CircleDashedIcon, LoaderIcon } from "@lucide/vue";
+import { CheckIcon, CircleDashedIcon, CircleSlashIcon, LoaderIcon } from "@lucide/vue";
+import FrogIcon from "./FrogIcon.vue";
 import { storeToRefs } from "pinia";
 import { computed } from "vue";
 
@@ -71,21 +72,34 @@ function duration(seconds: number): string {
 
     <template v-else>
       <div
-        v-if="state !== 'idle'"
+        v-if="state === 'running' || state === 'done'"
         data-progress
         role="progressbar"
         :aria-valuenow="done"
         aria-valuemin="0"
         :aria-valuemax="planned"
         :aria-label="`${done} of ${planned} tables computed`"
-        class="mb-5"
+        class="mb-7"
       >
-        <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-          <div
-            data-progress-fill
-            class="h-full rounded-full bg-frog-600 transition-[width] duration-300 ease-out"
-            :style="{ width: `${percent}%` }"
-          />
+        <div class="relative">
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+            <div
+              data-progress-fill
+              class="h-full rounded-full bg-frog-600 transition-[width] duration-300 ease-out"
+              :style="{ width: `${percent}%` }"
+            />
+          </div>
+          <!-- The frog rides at the head of what is done, and hops while there is more to
+               come. It is decoration over a bar that already carries the number. -->
+          <span
+            data-frog
+            aria-hidden="true"
+            class="absolute bottom-0 -translate-x-1/2 text-frog-700 transition-[left] duration-300 ease-out dark:text-frog-300"
+            :class="state === 'running' ? 'animate-hop' : ''"
+            :style="{ left: `${percent}%` }"
+          >
+            <FrogIcon class="size-5" />
+          </span>
         </div>
         <p class="mt-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
           {{ done }} of {{ planned }} tables
@@ -112,6 +126,11 @@ function duration(seconds: number): string {
                 v-else-if="row.state === 'running'"
                 class="size-4 animate-spin text-frog-500"
                 aria-label="running"
+              />
+              <CircleSlashIcon
+                v-else-if="row.state === 'stopped'"
+                class="size-4 text-slate-400 dark:text-slate-600"
+                aria-label="stopped"
               />
               <CircleDashedIcon
                 v-else
@@ -144,6 +163,7 @@ function duration(seconds: number): string {
               {{ rowCount(row.rows) }} &middot; {{ duration(row.seconds) }}
             </template>
             <template v-else-if="row.state === 'running'">running</template>
+            <template v-else-if="row.state === 'stopped'">stopped</template>
             <template v-else>waiting</template>
           </span>
         </li>

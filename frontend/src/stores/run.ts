@@ -19,7 +19,7 @@ export type RunState = "idle" | "running" | "done" | "failed" | "cancelled";
 export type TableProgress = {
   table: TableName;
   mode: Arithmetic;
-  state: "waiting" | "running" | "done";
+  state: "waiting" | "running" | "done" | "stopped";
   rows: number;
   seconds: number;
 };
@@ -146,9 +146,15 @@ export const useRunStore = defineStore("run", () => {
         results.value = new Map();
         state.value = "cancelled";
         reason.value = null;
+        // Nothing was kept, so no table may go on saying it is running, and none may keep
+        // a check and a row count over rows that have just been thrown away.
+        stop(() => true);
       } else {
         state.value = "failed";
         reason.value = error instanceof Error ? error.message : String(error);
+        // The tables that finished keep their check: beside the error, which table got
+        // through is what tells a reader where it broke. The rest stopped.
+        stop((entry) => entry.state !== "done");
       }
     } finally {
       // A superseded run must not stop the live run's clock or drop its pool handle.
@@ -156,6 +162,17 @@ export const useRunStore = defineStore("run", () => {
         stopTicking();
         elapsedSeconds.value = (Date.now() - startedAt) / 1000;
         pool = null;
+      }
+    }
+  }
+
+  /** Mark every table the predicate picks as stopped: it is not running and never finished. */
+  function stop(picked: (entry: TableProgress) => boolean): void {
+    for (const entry of Object.values(tables.value)) {
+      if (picked(entry)) {
+        entry.state = "stopped";
+        entry.rows = 0;
+        entry.seconds = 0;
       }
     }
   }

@@ -135,6 +135,45 @@ describe("the run", () => {
     expect(store.reason).toBeNull();
   });
 
+  it("stops every table on cancel, because a cancelled run keeps nothing", async () => {
+    // A table left saying "running" after cancel says the analysis is still going, and a
+    // table left saying "done" offers rows the store has just thrown away.
+    const pool = stubPool();
+    const store = useRunStore();
+    store.poolFactory = pool.createPool;
+    const running = store.start(SOURCE);
+    await tick();
+    pool.started("objective");
+    pool.finished("objective", 1, 0.2);
+    pool.started("fva");
+    store.cancel();
+    await running;
+    expect(Object.values(store.tables).map((table) => table.state)).toEqual([
+      "stopped",
+      "stopped",
+      "stopped",
+      "stopped",
+    ]);
+  });
+
+  it("stops the tables that were still running when the run failed", async () => {
+    // The ones that finished keep their check: next to the error, which table got through
+    // is what tells a reader where it broke.
+    const pool = stubPool();
+    const store = useRunStore();
+    store.poolFactory = pool.createPool;
+    const running = store.start(SOURCE);
+    await tick();
+    pool.started("objective");
+    pool.finished("objective", 1, 0.2);
+    pool.started("fva");
+    pool.reject(new Error("the model carries no fbc package"));
+    await running;
+    expect(store.tables["objective"]).toMatchObject({ state: "done", rows: 1 });
+    expect(store.tables["fva"]?.state).toBe("stopped");
+    expect(store.tables["geneDeletion"]?.state).toBe("stopped");
+  });
+
   it("counts elapsed seconds while running and stops when done", async () => {
     vi.useFakeTimers();
     const pool = stubPool();

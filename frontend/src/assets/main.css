@@ -33,3 +33,21 @@ html.dark {
 @utility animate-working {
   animation: working 1.1s ease-in-out infinite;
 }
+
+/* The frog rides the progress bar, and hops while there is more to come. */
+@keyframes hop {
+  0%,
+  100% {
+    transform: translate(-50%, 0) rotate(0deg);
+  }
+  35% {
+    transform: translate(-50%, -7px) rotate(-8deg);
+  }
+  70% {
+    transform: translate(-50%, 0) rotate(0deg);
+  }
+}
+
+@utility animate-hop {
+  animation: hop 1.2s ease-in-out infinite;
+}

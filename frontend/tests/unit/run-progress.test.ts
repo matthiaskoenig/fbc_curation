@@ -245,3 +245,64 @@ describe("the progress of a run", () => {
     expect(page.find('[data-table="objective"] [data-working]').exists()).toBe(false);
   });
 });
+
+describe("the frog on the bar", () => {
+  it("rides at the head of what is done", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.tables["objective"]!.state = "done";
+    });
+    expect(page.get("[data-frog]").attributes("style")).toContain("left: 25%");
+  });
+
+  it("jumps while the run is going", () => {
+    const page = show((store) => {
+      store.state = "running";
+    });
+    expect(page.get("[data-frog]").classes()).toContain("animate-hop");
+  });
+
+  it("sits still once the run is done, having nowhere left to go", () => {
+    const page = show((store) => {
+      store.state = "done";
+      for (const table of Object.values(store.tables)) {
+        table.state = "done";
+      }
+    });
+    expect(page.get("[data-frog]").classes()).not.toContain("animate-hop");
+    expect(page.get("[data-frog]").attributes("style")).toContain("left: 100%");
+  });
+});
+
+describe("a run that was stopped", () => {
+  it("shows no spinner and no moving mark once a table has stopped", () => {
+    const page = show((store) => {
+      store.state = "cancelled";
+      for (const table of Object.values(store.tables)) {
+        table.state = "stopped";
+      }
+    });
+    expect(page.find("[data-working]").exists()).toBe(false);
+    expect(page.find(".animate-spin").exists()).toBe(false);
+  });
+
+  it("says a stopped table stopped, not that it is waiting", () => {
+    // "waiting" promises a table that is about to be computed. Nothing is coming.
+    const page = show((store) => {
+      store.state = "cancelled";
+      store.tables["fva"]!.state = "stopped";
+    });
+    expect(page.get('[data-table="fva"]').text()).toContain("stopped");
+    expect(page.get('[data-table="fva"]').text()).not.toContain("waiting");
+  });
+
+  it("hides the bar once the run has stopped, having nothing left to measure", () => {
+    const page = show((store) => {
+      store.state = "cancelled";
+      for (const table of Object.values(store.tables)) {
+        table.state = "stopped";
+      }
+    });
+    expect(page.find("[data-progress]").exists()).toBe(false);
+  });
+});
