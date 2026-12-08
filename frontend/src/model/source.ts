@@ -1,3 +1,5 @@
+import type { FoundReport } from "./omex";
+
 /** Where a model came from, which the page shows so a visitor can tell one run from another. */
 export type Origin = "upload" | "url" | "example";
 
@@ -6,6 +8,14 @@ export type ModelSource = {
   text: string;
   filename: string;
   origin: Origin;
+  /**
+   * FROG reports the archive this came from already carried.
+   *
+   * A visitor who opens an archive with a report in it is usually asking whether this
+   * engine gets the same answers, so the reports travel with the model and a run is
+   * compared against them. Empty for a plain model, and for an archive with none.
+   */
+  reports?: FoundReport[];
 };
 
 /** What a link carried, when it carried anything. */

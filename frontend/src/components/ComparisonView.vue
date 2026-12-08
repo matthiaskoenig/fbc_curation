@@ -3,17 +3,13 @@ import { CheckIcon, LoaderIcon, TriangleAlertIcon } from "@lucide/vue";
 import { computed } from "vue";
 
 import { COMPARISON_ISSUE_URL } from "../build";
-import type { Arithmetic } from "../engine/engine";
 import { ABSOLUTE_TOLERANCE, RELATIVE_TOLERANCE } from "../model/compare";
 import type { RunComparison } from "../pages/tabs";
 
 const props = defineProps<{ comparison: RunComparison }>();
 
-/** What each arithmetic is called where a reader can see it. */
-const NAMES: Record<Arithmetic, string> = { float: "Optimization", exact: "Exact" };
-
-const left = computed(() => NAMES[props.comparison.left]);
-const right = computed(() => NAMES[props.comparison.right]);
+const left = computed(() => props.comparison.left);
+const right = computed(() => props.comparison.right);
 
 /** A value as the reader sees it, at the precision the rest of the page uses. */
 function shown(value: unknown): string {
@@ -140,9 +136,13 @@ const apart = (absolute: number | undefined, relative: number | undefined): stri
       <code class="font-mono">{{ absoluteTolerance }}</code> absolute plus
       <code class="font-mono">{{ relativeTolerance }}</code> relative of each other, which is what
       the FROG specification says under "Treating numeric values". A status is compared exactly,
-      because no tolerance forgives an answer that changed from optimal to infeasible. This holds
-      two tables this page computed against each other; the verdict over whole reports, with their
-      metadata and severities, is being built in
+      because no tolerance forgives an answer that changed from optimal to infeasible.
+      <template v-if="comparison.brought"
+        >{{ right }} came out of the archive that was opened, and is compared table by table against
+        what this page computed.</template
+      >
+      <template v-else>This holds two tables this page computed against each other.</template>
+      The verdict over whole reports, with their metadata and severities, is being built in
       <a :href="COMPARISON_ISSUE_URL" class="text-frog-700 hover:underline dark:text-frog-300"
         >fbc-core</a
       >.

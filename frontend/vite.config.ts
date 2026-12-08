@@ -45,11 +45,28 @@ function commit(): string {
   }
 }
 
+/**
+ * The version of the engine this build bundles.
+ *
+ * Read from what is installed rather than from the range in package.json: a report names
+ * the engine that computed it, and "^0.1.3" is not a version anything ran at.
+ */
+function engineVersion(): string {
+  const manifest = JSON.parse(
+    readFileSync(resolve(__dirname, "node_modules/fbc-core/package.json"), "utf8"),
+  ) as { version?: string };
+  if (manifest.version === undefined) {
+    throw new Error("fbc-core is installed without a version");
+  }
+  return manifest.version;
+}
+
 export default defineConfig({
   base: "./",
   define: {
     __APP_VERSION__: JSON.stringify(version()),
     __APP_COMMIT__: JSON.stringify(commit()),
+    __ENGINE_VERSION__: JSON.stringify(engineVersion()),
   },
   plugins: [vue(), tailwindcss()],
 });

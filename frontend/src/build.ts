@@ -29,6 +29,9 @@ export const APP_VERSION: string = __APP_VERSION__;
  */
 export const APP_COMMIT: string = __APP_COMMIT__;
 
+/** The engine version this build bundles, which is what a report it writes was computed by. */
+export const ENGINE_VERSION: string = __ENGINE_VERSION__;
+
 /** The repository page for a commit. */
 export const COMMIT_URL = (commit: string): string => `${REPOSITORY_URL}/commit/${commit}`;
 

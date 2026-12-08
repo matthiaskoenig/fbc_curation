@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+
+import { unzipSync } from "fflate";
 import { expect, test } from "@playwright/test";
 
 /** Opens the example and starts its run, leaving the page on the run route. */
@@ -42,6 +45,14 @@ test("cancel stops the run and leaves the page usable", async ({ page }) => {
 
   await expect(page.getByText(/cancelled, nothing was kept/i)).toBeVisible();
   await expect(page.getByRole("tab", { name: "Flux variability" })).toBeHidden();
+
+  // Cancel has to stop the tables too. A spinner still turning, or a mark still
+  // travelling, says the analysis is going when it was torn down.
+  await expect(page.locator('[data-state="running"]')).toHaveCount(0);
+  await expect(page.locator("[data-working]")).toHaveCount(0);
+  // Nothing was kept, so no table may still show a check and a row count.
+  await expect(page.locator('[data-state="done"]')).toHaveCount(0);
+  await expect(page.locator('[data-state="stopped"]')).toHaveCount(4);
 
   // The page is still usable afterwards: another model runs to completion.
   await page.getByRole("button", { name: "Open another model" }).click();
@@ -160,4 +171,58 @@ test("a run in one arithmetic offers neither a choice nor a comparison", async (
   await expect(page.locator("[data-tab]")).toHaveCount(4, { timeout: 180_000 });
   await expect(page.locator("[data-arithmetic-pick]")).toHaveCount(0);
   await expect(page.locator('[data-tab="comparison"]')).toHaveCount(0);
+});
+
+test("a finished run saves as a FROG archive", async ({ page }) => {
+  await page.goto("/?example=e_coli_core");
+  await page.getByRole("button", { name: "Compute the FROG tables" }).click();
+  await expect(page.locator("[data-tab]")).toHaveCount(4, { timeout: 180_000 });
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("[data-archive-download]").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("e_coli_core_FROG.omex");
+
+  // A real zip, holding the model, a manifest and the four tables under the format's names.
+  const path = await download.path();
+  const bytes = new Uint8Array(await readFile(path));
+  const files = unzipSync(bytes);
+  expect(Object.keys(files).sort()).toEqual([
+    "FROG/fbc-core/01_objective.tsv",
+    "FROG/fbc-core/02_fva.tsv",
+    "FROG/fbc-core/03_gene_deletion.tsv",
+    "FROG/fbc-core/04_reaction_deletion.tsv",
+    "FROG/fbc-core/metadata.json",
+    "e_coli_core.xml",
+    "manifest.xml",
+  ]);
+
+  const objective = new TextDecoder().decode(files["FROG/fbc-core/01_objective.tsv"]);
+  expect(objective.split("\n")[0]).toBe("model\tobjective\tstatus\tvalue");
+  // The optimum of e_coli_core, at full precision rather than at what the page displays.
+  expect(objective).toContain("0.8739215069684303");
+
+  const manifest = new TextDecoder().decode(files["manifest.xml"]);
+  expect(manifest).toContain(
+    'format="http://identifiers.org/combine.specifications/frog-objective-version-1"',
+  );
+});
+
+test("an archive with a report in it is compared against the run", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles("../src/fbc_curation/resources/examples/frogs/e_coli_core_FROG.omex");
+
+  // The model came out of the archive, under its own name rather than the archive's.
+  await expect(page.locator("[data-opened]")).toContainText("e_coli_core.xml");
+
+  await page.getByRole("button", { name: "Compute the FROG tables" }).click();
+  await expect(page.locator('[data-tab="comparison"]')).toBeVisible({ timeout: 180_000 });
+  await page.getByRole("tab", { name: "Comparison" }).click();
+
+  // Four reports ride in that archive, so each is a pair to pick from.
+  await expect(page.locator("[data-pair] [data-pick]").first()).toContainText("Optimization vs");
+  await expect(page.locator("[data-verdict]")).toContainText(/agree/i);
 });

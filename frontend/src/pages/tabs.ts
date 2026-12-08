@@ -1,6 +1,7 @@
 import type { Tab } from "../components/TableTabs.vue";
 import { COLUMNS, type Arithmetic, type Row, type TableName } from "../engine/engine";
 import { type Comparison, compareTables } from "../model/compare";
+import type { FoundReport } from "../model/omex";
 import { tableFilename } from "../model/tsv";
 import type { TableProgress } from "../stores/run";
 
@@ -73,10 +74,20 @@ export type TableComparison = Comparison & {
   ready: boolean;
 };
 
-/** What comparing a whole run of two arithmetics found. */
+/** What each arithmetic is called where a reader can see it. */
+export const ARITHMETIC_NAMES: Record<Arithmetic, string> = {
+  float: "Optimization",
+  exact: "Exact",
+};
+
+/** What comparing two whole reports found. */
 export type RunComparison = {
-  left: Arithmetic;
-  right: Arithmetic;
+  /** What is on the left, named as a reader sees it. */
+  left: string;
+  /** What is on the right: the other arithmetic, or a report the archive carried. */
+  right: string;
+  /** True when the right side came out of an archive rather than from this run. */
+  brought: boolean;
   tables: TableComparison[];
   /**
    * True when every table agrees, false as soon as one does not, null while nothing has
@@ -102,11 +113,74 @@ export function comparisonFor(
     return null;
   }
   const [left, right] = modes as [Arithmetic, Arithmetic];
-  const compared = ORDER.filter(
+  return pairUp(
+    ARITHMETIC_NAMES[left],
+    ARITHMETIC_NAMES[right],
+    false,
+    (table) => results.get(taskId(table, left)),
+    (table) => results.get(taskId(table, right)),
     (table) => taskId(table, left) in tables && taskId(table, right) in tables,
-  ).map((table) => {
-    const a = results.get(taskId(table, left));
-    const b = results.get(taskId(table, right));
+  );
+}
+
+/**
+ * Every pair worth holding against each other.
+ *
+ * The two arithmetics of this run first, when both ran, then each arithmetic against each
+ * report the archive carried. A visitor who opens an archive that already holds a report
+ * is asking whether this engine gets the same answers, so that is the comparison the page
+ * has to be able to show.
+ */
+export function comparisonsFor(
+  tables: Record<string, TableProgress>,
+  results: Map<string, Row[]>,
+  brought: FoundReport[],
+): RunComparison[] {
+  const modes = arithmeticsIn(tables);
+  const all: RunComparison[] = [];
+
+  const between = comparisonFor(tables, results);
+  if (between !== null) {
+    all.push(between);
+  }
+  for (const mode of modes) {
+    for (const report of brought) {
+      all.push(
+        pairUp(
+          ARITHMETIC_NAMES[mode],
+          displayName(report.curator),
+          true,
+          (table) => results.get(taskId(table, mode)),
+          (table) => report.tables[table],
+          (table) => taskId(table, mode) in tables,
+        ),
+      );
+    }
+  }
+  return all;
+}
+
+/**
+ * A report's name as a reader should see it.
+ *
+ * The format appends `_tsv` to the id of a report held as TSV files, so that it does not
+ * collide with the same report held as JSON. That is bookkeeping inside the archive; what
+ * a reader is being told is which curator produced the report.
+ */
+const displayName = (curator: string): string => curator.replace(/_tsv$/u, "");
+
+/** Two sources of the same four tables, told apart. */
+function pairUp(
+  left: string,
+  right: string,
+  brought: boolean,
+  rowsLeft: (table: TableName) => Row[] | undefined,
+  rowsRight: (table: TableName) => Row[] | undefined,
+  planned: (table: TableName) => boolean,
+): RunComparison {
+  const compared = ORDER.filter(planned).map((table) => {
+    const a = rowsLeft(table);
+    const b = rowsRight(table);
     const ready = a !== undefined && b !== undefined;
     const outcome = ready
       ? compareTables(a, b, COLUMNS[table])
@@ -117,6 +191,7 @@ export function comparisonFor(
   return {
     left,
     right,
+    brought,
     tables: compared,
     // A difference already found is the answer, whatever is still running: waiting for the
     // rest before saying so would hide what a reader is waiting for. Null is reserved for

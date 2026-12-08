@@ -21,8 +21,9 @@ const show = (over: Partial<RunComparison> = {}) =>
   mount(ComparisonView, {
     props: {
       comparison: {
-        left: "float" as const,
-        right: "exact" as const,
+        left: "Optimization",
+        right: "Exact",
+        brought: false,
         tables: [table()],
         agree: true,
         ...over,
@@ -108,6 +109,16 @@ describe("ComparisonView", () => {
   it("names the tolerances it judged by, so the verdict can be checked", () => {
     expect(show().text()).toContain("1e-6");
     expect(show().text()).toContain("1e-4");
+  });
+
+  it("says it compared two tables it computed itself, when it did", () => {
+    expect(show().get("[data-compare-note]").text()).toContain("this page computed");
+  });
+
+  it("does not claim it computed a report that came out of an archive", () => {
+    const page = show({ right: "cobrapy", brought: true });
+    expect(page.get("[data-compare-note]").text()).toContain("archive");
+    expect(page.get("[data-compare-note]").text()).not.toContain("two tables this page computed");
   });
 
   it("says where the authoritative comparison will come from", () => {

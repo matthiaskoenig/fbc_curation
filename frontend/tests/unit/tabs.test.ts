@@ -83,6 +83,65 @@ describe("arithmeticsIn", () => {
     expect(arithmeticsIn(progress("both"))).toEqual(["float", "exact"]));
 });
 
+const found = (curator: string, maximum: number) => ({
+  curator,
+  model: "m.xml",
+  tables: {
+    objective: [{ objective_id: "obj", status: "optimal", value: 0.8 }],
+    fva: fva(maximum),
+    reactionDeletion: [],
+    geneDeletion: [],
+  },
+});
+
+describe("comparisonsFor", () => {
+  it("compares a run against a report the archive brought", async () => {
+    const { comparisonsFor } = await import("../../src/pages/tabs");
+    const all = comparisonsFor(progress("float"), new Map([["fva", fva(1)]]), [
+      found("cobrapy", 1),
+    ]);
+    expect(all.map((one) => one.right)).toEqual(["cobrapy"]);
+    expect(all[0]?.brought).toBe(true);
+  });
+
+  it("drops the suffix the format uses to tell a TSV report from a JSON one", async () => {
+    // "cobrapy_tsv" is how the archive keeps two copies of one report apart. A reader is
+    // being told which curator produced it, and that is "cobrapy".
+    const { comparisonsFor } = await import("../../src/pages/tabs");
+    const all = comparisonsFor(progress("float"), new Map(), [found("cobrapy_tsv", 1)]);
+    expect(all[0]?.right).toBe("cobrapy");
+    expect(all[0]?.left).toBe("Optimization");
+    expect(all[0]?.agree).toBeNull();
+  });
+
+  it("compares both arithmetics against each other and against what was brought", async () => {
+    const { comparisonsFor } = await import("../../src/pages/tabs");
+    const results = new Map([
+      ["fva", fva(1)],
+      ["fva:exact", fva(1)],
+    ]);
+    const all = comparisonsFor(progress("both"), results, [found("cobrapy", 1)]);
+    expect(all.map((one) => `${one.left} vs ${one.right}`)).toEqual([
+      "Optimization vs Exact",
+      "Optimization vs cobrapy",
+      "Exact vs cobrapy",
+    ]);
+  });
+
+  it("has nothing to compare when one arithmetic ran and nothing was brought", async () => {
+    const { comparisonsFor } = await import("../../src/pages/tabs");
+    expect(comparisonsFor(progress("float"), new Map(), [])).toEqual([]);
+  });
+
+  it("reports a brought report that disagrees", async () => {
+    const { comparisonsFor } = await import("../../src/pages/tabs");
+    const all = comparisonsFor(progress("float"), new Map([["fva", fva(1)]]), [
+      found("cobrapy", 1.5),
+    ]);
+    expect(all[0]?.tables.find((table) => table.table === "fva")?.differences).toHaveLength(1);
+  });
+});
+
 describe("comparisonFor", () => {
   it("is nothing when only one arithmetic ran, since there is nothing to compare", () => {
     expect(comparisonFor(progress("float"), new Map())).toBeNull();

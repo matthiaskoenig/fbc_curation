@@ -17,9 +17,18 @@ const fva = (maximum: number) => [
   { reaction: "R1", status: "optimal", flux: 0, minimum: 0, maximum },
 ];
 
-function finished(choice: "float" | "both", results: [string, ReturnType<typeof fva>][] = []) {
+function finished(
+  choice: "float" | "both",
+  results: [string, ReturnType<typeof fva>][] = [],
+  reports: unknown[] = [],
+) {
   const run = useRunStore();
-  run.source = { filename: "e_coli_core.xml", text: "<sbml/>", origin: "example" };
+  run.source = {
+    filename: "e_coli_core.xml",
+    text: "<sbml/>",
+    origin: "example",
+    reports: reports as never,
+  };
   run.tables = Object.fromEntries(
     planFor(choice).map((task) => [
       task.id,
@@ -30,6 +39,26 @@ function finished(choice: "float" | "both", results: [string, ReturnType<typeof 
   run.state = "done";
   return mount(RunPage, { global: { plugins: [router] } });
 }
+
+describe("saving the whole report", () => {
+  it("offers the archive once the run is done", () => {
+    expect(finished("float").get("[data-archive-download]").text()).toMatch(/omex|archive/iu);
+  });
+
+  it("names it after the model", () => {
+    expect(
+      finished("float").get("[data-archive-download]").attributes("data-archive-download"),
+    ).toBe("e_coli_core_FROG.omex");
+  });
+
+  it("does not offer it before a run has finished", () => {
+    setActivePinia(createPinia());
+    const run = useRunStore();
+    run.state = "running";
+    const page = mount(RunPage, { global: { plugins: [router] } });
+    expect(page.find("[data-archive-download]").exists()).toBe(false);
+  });
+});
 
 describe("the results of a run in one arithmetic", () => {
   it("offers no arithmetic to choose between, because there is only one", () => {
@@ -96,5 +125,54 @@ describe("the results of a run in both arithmetics", () => {
     await page.get('[data-tab="comparison"]').trigger("click");
     expect(page.get("[data-verdict]").text()).toMatch(/differ/iu);
     expect(page.get("[data-difference]").text()).toContain("R1");
+  });
+});
+
+const brought = (curator: string, maximum: number) => ({
+  curator,
+  model: "e_coli_core.xml",
+  tables: {
+    objective: [{ objective_id: "obj", status: "optimal", value: 0.8 }],
+    fva: fva(maximum),
+    reactionDeletion: [],
+    geneDeletion: [],
+  },
+});
+
+describe("a model opened from an archive that already held a report", () => {
+  it("offers a comparison even though only one arithmetic ran", () => {
+    const page = finished("float", [["fva", fva(1)]], [brought("cobrapy", 1)]);
+    expect(page.find('[data-tab="comparison"]').exists()).toBe(true);
+  });
+
+  it("holds the run against what the archive brought", async () => {
+    const page = finished("float", [["fva", fva(1)]], [brought("cobrapy", 1.5)]);
+    await page.get('[data-tab="comparison"]').trigger("click");
+    expect(page.get("[data-verdict]").text()).toMatch(/differ/iu);
+    expect(page.get("[data-difference]").text()).toContain("R1");
+  });
+
+  it("offers each pair when there is more than one", async () => {
+    const page = finished(
+      "both",
+      [
+        ["fva", fva(1)],
+        ["fva:exact", fva(1)],
+      ],
+      [brought("cobrapy", 1)],
+    );
+    await page.get('[data-tab="comparison"]').trigger("click");
+    const picks = page.findAll("[data-pair] [data-pick]");
+    expect(picks.map((pick) => pick.text())).toEqual([
+      "Optimization vs Exact",
+      "Optimization vs cobrapy",
+      "Exact vs cobrapy",
+    ]);
+  });
+
+  it("does not offer a pair picker when there is only one pair", async () => {
+    const page = finished("float", [["fva", fva(1)]], [brought("cobrapy", 1)]);
+    await page.get('[data-tab="comparison"]').trigger("click");
+    expect(page.find("[data-pair]").exists()).toBe(false);
   });
 });

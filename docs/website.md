@@ -12,9 +12,14 @@ browser: `iJR904`, with 1075 reactions, takes about 40 seconds on four workers.
 ## 1. Provide a model
 
 A model reaches the page in four ways: dropped onto the page, chosen with the file picker,
-fetched from a link, or taken from the examples that ship with the site.
+fetched from a link, or taken from the examples that ship with the site. It can be a plain
+SBML document or a COMBINE archive.
 
 ![Providing a model](images/screenshots/website-model.png)
+
+A COMBINE archive is opened rather than refused: the page takes the model out of it, named
+as the archive's manifest names it. If the archive already carries FROG reports, they come
+with it and the run is compared against them - see [Comparison](#comparison) below.
 
 A link has to be served over `https` and the host has to permit reads from another site.
 Many do not, and the page says so rather than failing silently. The examples need no
@@ -100,9 +105,11 @@ saves - `e_coli_core_fva.tsv` for optimization, `e_coli_core_fva_exact.tsv` for 
 
 ### Comparison
 
-A run in both arithmetics gets one more tab, which holds the two against each other:
+There is one more tab whenever there are two reports to hold against each other: a run in
+both arithmetics, a model opened from an archive that already carried a FROG report, or
+both at once. Where there is more than one pair, the pair is chosen at the top.
 
-![The two arithmetics compared](images/screenshots/website-comparison.png)
+![A run compared against the report its archive carried](images/screenshots/website-comparison.png)
 
 Two values are the same answer when they are within `1e-6` absolute plus `1e-4` relative of
 each other, which is what the FROG specification says under "Treating numeric values" and
@@ -116,27 +123,48 @@ they are, absolutely and relatively, so a difference can be judged rather than j
 counted. A difference found in one table is reported while the others are still being
 computed.
 
-This compares two tables the page computed itself. Comparing whole FROG reports - every
-table, the metadata, the severities, and what the outcome is called - is the format's job
-and is being built once in
+This is how a cobrapy report is checked against this engine without leaving the browser:
+produce the archive with `runfrog`, open it here, and run. The reports in it are compared
+against what the page computes, table by table.
+
+Comparing whole FROG reports - every table, the metadata, the severities, and what the
+outcome is called - is the format's job and is being built once in
 [fbc-core](https://github.com/matthiaskoenig/fbc-core/issues/6), rather than a second time
-here. For a comparison against a cobrapy report, use `runfrog`.
+here. `runfrog` already gives that verdict from the command line.
 
 ## Taking the results away
 
-Each table saves as a TSV file from its own tab, with the engine's own column names and
-the values at full precision - the whole table, not the rows the filter happens to leave.
+The whole report saves as a COMBINE archive, which is what a FROG report is:
 
-A whole FROG report as an OMEX archive is not offered in the page yet. A FROG report is
-more than the four tables: it carries the report's metadata, the format's own column names
-and a COMBINE manifest around them, and that is being built once in
-[fbc-core](https://github.com/matthiaskoenig/fbc-core/issues/9) so that Rust, Python and
-the browser all write the same archive rather than three that drift apart. Until then,
-`runfrog` writes it:
+![Saving the report](images/screenshots/website-archive.png)
 
-```bash
-runfrog -i e_coli_core.xml -o e_coli_core_FROG.omex
+Inside it:
+
 ```
+manifest.xml                              what each file is, by COMBINE format URI
+e_coli_core.xml                           the model the report is about
+FROG/fbc-core/metadata.json               what computed it, and the model's md5 and sha256
+FROG/fbc-core/01_objective.tsv
+FROG/fbc-core/02_fva.tsv
+FROG/fbc-core/03_gene_deletion.tsv
+FROG/fbc-core/04_reaction_deletion.tsv
+```
+
+A run in both arithmetics writes two report directories, `FROG/fbc-core` and
+`FROG/fbc-core-exact`, both declared in the manifest. The tables carry the format's own
+column names rather than the page's, and every number is at full precision rather than at
+the six digits the page displays.
+
+An archive written here opens anywhere a FROG archive does, `runfrog` included, and the
+reverse holds: an archive `runfrog` wrote opens in the page.
+
+Each table also saves on its own as a TSV file from its own tab, with the engine's column
+names - the whole table, not the rows the filter happens to leave.
+
+The archive is written in the page for now. It is being built once in
+[fbc-core](https://github.com/matthiaskoenig/fbc-core/issues/9), so that Rust, Python and
+the browser share one writer rather than three that drift apart; when it lands, this page
+will call it.
 
 ## Both themes
 

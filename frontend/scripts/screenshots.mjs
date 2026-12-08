@@ -73,6 +73,16 @@ await page.waitForFunction(
 await page.getByRole("tab", { name: "Flux variability" }).click();
 await page.waitForTimeout(300);
 await shot("website-arithmetic", "[data-tabs]");
+await shot("website-archive", "[data-archive-download] >> xpath=ancestor::div[2]");
+
+// The comparison the page is really for: a run held against the report an archive already
+// carried. The reference archive ships with the Python package.
+await page.goto(SITE, { waitUntil: "networkidle" });
+await page
+  .locator('input[type="file"]')
+  .setInputFiles("../src/fbc_curation/resources/examples/frogs/e_coli_core_FROG.omex");
+await page.click("[data-compute]");
+await page.waitForSelector('[data-tab="comparison"]', { timeout: 300_000 });
 await page.getByRole("tab", { name: "Comparison" }).click();
 await page.waitForTimeout(300);
 await shot("website-comparison", "[data-tabs]");
