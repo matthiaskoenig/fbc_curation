@@ -15,6 +15,8 @@ constraint-based computational model, which can be used in the model curation pr
 validating model behavior, e.g., when submitting the model to
 [BioModels](https://www.ebi.ac.uk/biomodels/curation/fbc).
 
+The code is available from <https://github.com/matthiaskoenig/fbc_curation>.
+
 FROG can be run three ways:
 
 - **[Website](website.md)** - in a browser at <https://runfrog.de>, with nothing to install and
@@ -36,7 +38,7 @@ The format itself is described in [FROG files](reference_files.md) and pinned by
 
 If you use `fbc_curation` or `runfrog` please cite us via
 
-[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.3708271.svg)](https://doi.org/10.5281/zenodo.3597770)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.3708271.svg)](https://doi.org/10.5281/zenodo.3708271)
 
 
 ## License
@@ -47,4 +49,4 @@ If you use `fbc_curation` or `runfrog` please cite us via
 
 Matthias König (MK) was supported by the Federal Ministry of Education and Research (BMBF, Germany) within the research network Systems Medicine of the Liver (LiSyM, grant number 031L0054). MK is supported by the Federal Ministry of Education and Research (BMBF, Germany) within ATLAS by grant number 031L0304B and by the German Research Foundation (DFG) within the Research Unit Program FOR 5151 QuaLiPerF (Quantifying Liver Perfusion-Function Relationship in Complex Resection - A Systems Medicine Approach) by grant number 436883643 and by grant number 465194077 (Priority Programme SPP 2311, Subproject SimLivA).
 
-© 2020–2025 Matthias König
+© 2020-2026 Matthias König
