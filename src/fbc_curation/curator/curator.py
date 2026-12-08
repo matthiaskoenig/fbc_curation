@@ -103,17 +103,25 @@ class Curator:
         model.objective_direction = direction
 
     @staticmethod
+    def default_solver() -> str:
+        """The solver a report is produced over when none is named.
+
+        Not cobrapy's configured solver, which is whichever optlang backend happens to be
+        installed: a report produced over one is not the report another installation
+        produces, and a FROG report exists to be reproduced (issue #63). glpk is the one
+        solver every installation has, because cobrapy depends on swiglpk itself.
+        """
+        return "glpk"
+
+    @staticmethod
     def resolve_solver(solver: Optional[str]) -> str:
         """Resolve a solver name to the optlang interface cobrapy knows it by.
 
-        `None` is the solver cobrapy is configured with, which is what every report was
-        produced over before a solver could be named. An unknown name is refused here,
-        where the curator is created, rather than at the first solve.
+        `None` is `default_solver()`, not the ambient configuration. An unknown name is
+        refused here, where the curator is created, rather than at the first solve.
         """
         if solver is None:
-            # cobrapy ships no types, so the interface name needs one here
-            configured: str = interface_to_str(cobra.Configuration().solver)
-            return configured
+            return Curator.default_solver()
         interface = SOLVER_ALIASES.get(solver, solver)
         if interface not in solvers:
             available = ", ".join(sorted(set(solvers) | set(SOLVER_ALIASES)))
@@ -138,8 +146,10 @@ class Curator:
         if interface.startswith("glpk"):
             from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
 
+            # glpk and glpk_exact are different solvers and give different numbers, so a
+            # report that called both of them "glpk" would mislead about its own origin.
             return Tool(
-                name="glpk",
+                name="glpk-exact" if interface == "glpk_exact" else "glpk",
                 version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}",
                 url=None,
             )

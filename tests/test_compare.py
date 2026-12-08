@@ -54,8 +54,17 @@ def test_compare_value() -> None:
 def test_compare_status() -> None:
     """Test that a different status is not reproducible."""
     report2 = report.model_copy(deep=True)
-    report2.reaction_deletions.deletions[0].status = StatusCode.INFEASIBLE
-    report2.reaction_deletions.deletions[0].value = None
+    # Not deletions[0]: whether a given reaction's deletion comes back optimal is the
+    # solver's answer, and it differs between environments. A deletion that was already
+    # infeasible would make the change below a no-op, and the test would then assert that
+    # two identical reports are not reproducible.
+    deletion = next(
+        d
+        for d in report2.reaction_deletions.deletions
+        if d.status == StatusCode.OPTIMAL
+    )
+    deletion.status = StatusCode.INFEASIBLE
+    deletion.value = None
     assert outcome(report2) == FrogComparison.NOT_REPRODUCIBLE
 
 
