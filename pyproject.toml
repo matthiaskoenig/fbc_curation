@@ -52,6 +52,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "fbc_curation[highs]",
     "bump-my-version>=1.2.3",
 	"ruff>=0.13.1",
 	"pre-commit>=4.3.0",
