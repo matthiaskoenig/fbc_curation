@@ -27,6 +27,9 @@ FROG can be run three ways, and the
 - **[Python](https://runfrog.de/docs/python/)** - programmatically,
   with `run_frog`.
 
+The `fbc-core` implementation alone can also be run from
+[Rust](https://runfrog.de/docs/rust/) and from [JavaScript](https://runfrog.de/docs/javascript/).
+
 Two implementations produce the reports:
 [`cobrapy`](https://github.com/opencobra/cobrapy), constraint-based reconstruction and analysis
 in Python, and [`fbc-core`](https://github.com/matthiaskoenig/fbc-core), a Rust engine for the
