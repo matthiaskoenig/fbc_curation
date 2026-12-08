@@ -15,6 +15,8 @@ export type Tab = {
   pending?: string;
   /** What a drawn `fraction` column measures against, normally the objective's optimum. */
   reference?: number;
+  /** What this table is called when it is downloaded. */
+  filename?: string;
 };
 
 const props = defineProps<{ tabs: T[] }>();
@@ -66,6 +68,7 @@ watch(
           :rows="tab.rows"
           :columns="tab.columns"
           :reference="tab.reference"
+          :filename="tab.filename"
         />
         <p v-else class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
           {{ tab.pending ?? "Not computed yet." }}

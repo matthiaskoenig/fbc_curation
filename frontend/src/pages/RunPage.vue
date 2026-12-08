@@ -6,6 +6,7 @@ import { useRouter } from "vue-router";
 import RunProgress from "../components/RunProgress.vue";
 import TableTabs, { type Tab } from "../components/TableTabs.vue";
 import { tabsFor } from "./tabs";
+import { ARCHIVE_ISSUE_URL } from "../build";
 import { useRunStore } from "../stores/run";
 
 const router = useRouter();
@@ -36,7 +37,9 @@ const optimum = computed<number | undefined>(() => {
 });
 
 /** A tab per task of the run, built where it can be tested on its own. */
-const tabs = computed<Tab[]>(() => tabsFor(run.tables, run.results, optimum.value));
+const tabs = computed<Tab[]>(() =>
+  tabsFor(run.tables, run.results, optimum.value, source.value?.filename),
+);
 
 function again(): void {
   if (source.value !== null) {
@@ -57,6 +60,22 @@ function again(): void {
     <RunProgress class="mt-8" />
 
     <TableTabs v-if="state === 'done'" class="mt-10" :tabs="tabs" />
+
+    <!-- The tables are what this page has: it can hand them over as they came from the
+         engine. A FROG archive is the format's files, its metadata and a manifest, and
+         that is assembled once, in the engine, rather than a second time here. -->
+    <p
+      v-if="state === 'done'"
+      data-archive
+      class="mt-6 max-w-prose text-xs text-slate-500 dark:text-slate-400"
+    >
+      Each table saves as TSV from its own tab, exactly as the engine returned it. A whole FROG
+      report as an OMEX archive is not offered yet: the archive is being built in
+      <a :href="ARCHIVE_ISSUE_URL" class="text-frog-700 hover:underline dark:text-frog-300"
+        >fbc-core</a
+      >, so that Rust, Python and this page all write the same one. Until then the
+      <code class="font-mono">runfrog</code> command line tool writes it.
+    </p>
 
     <div v-if="state === 'failed' || state === 'cancelled'" class="mt-6 flex gap-3">
       <button

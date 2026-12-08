@@ -32,5 +32,18 @@ export const APP_COMMIT: string = __APP_COMMIT__;
 /** The repository page for a commit. */
 export const COMMIT_URL = (commit: string): string => `${REPOSITORY_URL}/commit/${commit}`;
 
+/** The engine the page computes with, and where its open work is tracked. */
+export const ENGINE_URL = "https://github.com/matthiaskoenig/fbc-core";
+
+/**
+ * The issue a downloadable FROG archive waits on.
+ *
+ * A FROG archive is more than the four tables: it carries the report's metadata, the
+ * format's own column names, and a COMBINE manifest around them. Writing a second,
+ * divergent copy of that in a page is exactly what the design rules out, so it is built
+ * once in the engine that produced the numbers and used from Rust, Python and here.
+ */
+export const ARCHIVE_ISSUE_URL = `${ENGINE_URL}/issues/9`;
+
 /** The repository page for a release tag. */
 export const RELEASE_URL = (version: string): string => `${REPOSITORY_URL}/releases/tag/${version}`;

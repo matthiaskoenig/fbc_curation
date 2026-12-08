@@ -1,5 +1,6 @@
 import type { Tab } from "../components/TableTabs.vue";
 import { COLUMNS, type Row, type TableName } from "../engine/engine";
+import { tableFilename } from "../model/tsv";
 import type { TableProgress } from "../stores/run";
 
 /** What each table is called on the page. The keys are the module's, these are the reader's. */
@@ -25,6 +26,7 @@ export function tabsFor(
   tables: Record<string, TableProgress>,
   results: Map<string, Row[]>,
   optimum: number | undefined,
+  model = "model.xml",
 ): Tab[] {
   return Object.entries(tables).map(([id, progress]) => ({
     key: id,
@@ -32,6 +34,7 @@ export function tabsFor(
     rows: results.get(id) ?? null,
     columns: COLUMNS[progress.table],
     reference: AGAINST_OPTIMUM.includes(progress.table) ? optimum : undefined,
+    filename: tableFilename(model, progress.table, progress.mode),
     pending:
       progress.state === "running" ? "Computing this table." : "Waiting for the tables before it.",
   }));

@@ -51,6 +51,12 @@ describe("tabsFor", () => {
     expect(tabs.find((tab) => tab.key === "fva")?.reference).toBeUndefined();
   });
 
+  it("names the file each table would be downloaded as", () => {
+    const tabs = tabsFor(progress("both"), new Map(), undefined, "e_coli_core.xml");
+    expect(tabs.find((tab) => tab.key === "fva")?.filename).toBe("e_coli_core_fva.tsv");
+    expect(tabs.find((tab) => tab.key === "fva:exact")?.filename).toBe("e_coli_core_fva_exact.tsv");
+  });
+
   it("says whether a table without rows yet is running or still waiting", () => {
     const tables = progress("float");
     tables["fva"]!.state = "running";
