@@ -78,6 +78,22 @@ Every column sorts, and the filter box narrows the rows by any text in them. Num
 shown to six significant digits; the exact value the engine returned is in the cell's
 tooltip.
 
+## Taking the results away
+
+Each table saves as a TSV file from its own tab, with the engine's own column names and
+the values at full precision - the whole table, not the rows the filter happens to leave.
+
+A whole FROG report as an OMEX archive is not offered in the page yet. A FROG report is
+more than the four tables: it carries the report's metadata, the format's own column names
+and a COMBINE manifest around them, and that is being built once in
+[fbc-core](https://github.com/matthiaskoenig/fbc-core/issues/9) so that Rust, Python and
+the browser all write the same archive rather than three that drift apart. Until then,
+`runfrog` writes it:
+
+```bash
+runfrog -i e_coli_core.xml -o e_coli_core_FROG.omex
+```
+
 ## Both themes
 
 The page follows the system theme and can be set to either, with the control in the header.
