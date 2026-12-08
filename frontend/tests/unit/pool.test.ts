@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { planFor } from "../../src/engine/plan";
-import { CancelledError, type PoolEvent, createPool } from "../../src/engine/pool";
+import {
+  CancelledError,
+  type PoolEvent,
+  createPool,
+  effectiveWorkers,
+} from "../../src/engine/pool";
 
 type Request = { id: string; table: string; modelText: string };
 
@@ -161,6 +166,30 @@ describe("createPool", () => {
     const error = await pool.run("<sbml/>", planFor(), () => {}).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toMatch(/worker/i);
+  });
+
+  it("terminates the workers it made when a later spawn fails", async () => {
+    const made: StubWorker[] = [];
+    const spawn = vi.fn(() => {
+      if (made.length === 2) {
+        throw new Error("the browser refused another worker");
+      }
+      const worker = new StubWorker(() => {});
+      made.push(worker);
+      return worker as unknown as Worker;
+    });
+    const pool = createPool({ workers: 4, spawn });
+    await expect(pool.run("<sbml/>", planFor(), () => {})).rejects.toThrow(/worker/i);
+    expect(made).toHaveLength(2);
+    for (const worker of made) {
+      expect(worker.terminated).toBe(1);
+    }
+  });
+
+  it("says how many workers a run will use", () => {
+    expect(effectiveWorkers(8, 4)).toBe(4);
+    expect(effectiveWorkers(2, 4)).toBe(2);
+    expect(effectiveWorkers(0, 4)).toBe(1);
   });
 
   it("terminates every worker on cancel", async () => {

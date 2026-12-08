@@ -43,7 +43,11 @@ const bodyRows = (page: ReturnType<typeof show>) => page.findAll("tbody tr:not([
 /** Pretends the visitor scrolled to this offset. */
 async function scrollTo(page: ReturnType<typeof show>, top: number) {
   const viewport = page.get("[data-viewport]").element as HTMLElement;
-  Object.defineProperty(viewport, "scrollTop", { value: top, configurable: true });
+  Object.defineProperty(viewport, "scrollTop", {
+    value: top,
+    configurable: true,
+    writable: true,
+  });
   await page.get("[data-viewport]").trigger("scroll");
 }
 
@@ -119,6 +123,34 @@ describe("DataTable", () => {
     expect(lastReaction()).toContain("a");
     await page.get('[data-sort="value"]').trigger("click");
     expect(lastReaction()).toContain("a");
+  });
+
+  it("returns to the top of the list when the sort changes", async () => {
+    const page = show(many(20000));
+    await scrollTo(page, 10000 * ROW_HEIGHT);
+    expect(page.text()).not.toContain("R_00000");
+
+    await page.get('[data-sort="reaction"]').trigger("click");
+
+    // Both the component's idea of where it is and the element's own scroll position have
+    // to go back, or the visitor is left looking at the spacer below the rows.
+    const viewport = page.get("[data-viewport]").element as HTMLElement;
+    expect(viewport.scrollTop).toBe(0);
+    expect(page.text()).toContain("R_00000");
+  });
+
+  it("returns to the top of the list when the filter changes", async () => {
+    const page = show(many(20000));
+    await scrollTo(page, 10000 * ROW_HEIGHT);
+    await page.get("[data-filter]").setValue("R_00007");
+    const viewport = page.get("[data-viewport]").element as HTMLElement;
+    expect(viewport.scrollTop).toBe(0);
+    expect(bodyRows(page)).toHaveLength(1);
+  });
+
+  it("says one row rather than 1 rows", () => {
+    const page = show([{ reaction: "a", status: "optimal", value: 1 }]);
+    expect(page.get("[data-count]").text()).toBe("1 row");
   });
 
   it("renders a null cell as empty", () => {

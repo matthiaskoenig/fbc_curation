@@ -9,9 +9,26 @@ import tseslint from "typescript-eslint";
 // knowledge, or a second module instance, somewhere the design forbids. The rule is here
 // before there is anything to restrict so that it cannot be added as an afterthought.
 const ENGINE_ONLY = {
-  files: ["src/**/*.{ts,vue}"],
+  // Every extension Vite would bundle, not only the two the page happens to use today.
+  files: ["src/**/*.{ts,tsx,mts,cts,js,mjs,cjs,vue}"],
   ignores: ["src/engine/engine.ts"],
   rules: {
+    // A static import is not the only way in. `import()` and `require()` reach the module
+    // just as well, and no-restricted-imports does not see either of them.
+    "no-restricted-syntax": [
+      "error",
+      {
+        selector: "ImportExpression > Literal[value=/^(fbc-core|pymetadata-core)($|\\/)/]",
+        message:
+          "Only src/engine/engine.ts may call the wasm module. Use the engine facade instead.",
+      },
+      {
+        selector:
+          "CallExpression[callee.name='require'] > Literal[value=/^(fbc-core|pymetadata-core)($|\\/)/]",
+        message:
+          "Only src/engine/engine.ts may call the wasm module. Use the engine facade instead.",
+      },
+    ],
     "no-restricted-imports": [
       "error",
       {

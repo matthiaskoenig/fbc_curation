@@ -3,11 +3,9 @@ import { storeToRefs } from "pinia";
 
 import type { TableName } from "../engine/engine";
 import { useRunStore } from "../stores/run";
-import { useSettingsStore } from "../stores/settings";
 
 const run = useRunStore();
-const settings = useSettingsStore();
-const { state, tables, reason, elapsedSeconds } = storeToRefs(run);
+const { state, tables, reason, elapsedSeconds, workersChosen, workersUsed } = storeToRefs(run);
 
 /** What each table is called on the page. The keys are the module's, these are the reader's. */
 const LABELS: Record<TableName, string> = {
@@ -81,7 +79,8 @@ function duration(seconds: number): string {
 
       <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
         <p class="text-xs text-slate-500 dark:text-slate-400">
-          {{ settings.workers }} worker{{ settings.workers === 1 ? "" : "s" }}
+          {{ workersUsed }} worker{{ workersUsed === 1 ? "" : "s"
+          }}<template v-if="workersUsed < workersChosen">, one per table</template>
           <template v-if="state === 'running' || state === 'done'">
             &middot; {{ duration(elapsedSeconds) }}
           </template>

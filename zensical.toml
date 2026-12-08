@@ -1,6 +1,8 @@
 [project]
 site_name = "fbc_curation"
-site_url = "https://runfrog.de/docs/"
+# the documentation is published under /docs/ of whatever host serves the site; this
+# becomes https://runfrog.de/docs/ on the day the domain is pointed at Pages
+site_url = "https://matthiaskoenig.github.io/fbc_curation/docs/"
 site_description = "FROG analysis of constraint based models: reproducible curation reports for SBML fbc models."
 site_author = "Matthias König"
 

@@ -17,10 +17,10 @@ async function put(path: string, body: string): Promise<void> {
   await writeFile(path, body);
 }
 
-async function exists(path: string): Promise<boolean> {
+/** The file's contents, or false when it is not there. */
+async function exists(path: string): Promise<string | false> {
   try {
-    await readFile(path);
-    return true;
+    return await readFile(path, "utf8");
   } catch {
     return false;
   }
@@ -55,18 +55,18 @@ describe("assemble", () => {
 
   it("keeps nested assets of both", async () => {
     await assemble({ app, docs, out });
-    expect(await exists(join(out, "assets", "app.js"))).toBe(true);
-    expect(await exists(join(out, "docs", "css", "x.css"))).toBe(true);
+    expect(await exists(join(out, "assets", "app.js"))).not.toBe(false);
+    expect(await exists(join(out, "docs", "css", "x.css"))).not.toBe(false);
   });
 
   it("copies the wasm module", async () => {
     await assemble({ app, docs, out });
-    expect(await exists(join(out, "assets", "fbc_core.wasm"))).toBe(true);
+    expect(await exists(join(out, "assets", "fbc_core.wasm"))).not.toBe(false);
   });
 
   it("writes .nojekyll", async () => {
     await assemble({ app, docs, out });
-    expect(await exists(join(out, ".nojekyll"))).toBe(true);
+    expect(await exists(join(out, ".nojekyll"))).not.toBe(false);
   });
 
   it("writes no CNAME when no domain is given", async () => {
@@ -83,6 +83,25 @@ describe("assemble", () => {
     await put(join(app, "docs", "x.html"), "collision\n");
     await expect(assemble({ app, docs, out })).rejects.toThrow(/docs\/x\.html/);
     expect(await exists(join(out, "index.html"))).toBe(false);
+  });
+
+  it("refuses a missing documentation directory without destroying the old output", async () => {
+    await put(join(out, "index.html"), "the previous deploy");
+    await expect(assemble({ app, docs: join(root, "nowhere"), out })).rejects.toThrow(/nowhere/);
+    // The check has to happen before anything is removed, or a failed documentation build
+    // leaves a published directory holding the application and no documentation at all.
+    expect(await exists(join(out, "index.html"))).toBe("the previous deploy");
+  });
+
+  it("refuses a missing application directory the same way", async () => {
+    await put(join(out, "index.html"), "the previous deploy");
+    await expect(assemble({ app: join(root, "nowhere"), docs, out })).rejects.toThrow(/nowhere/);
+    expect(await exists(join(out, "index.html"))).toBe("the previous deploy");
+  });
+
+  it("refuses an application directory with no index.html", async () => {
+    await rm(join(app, "index.html"));
+    await expect(assemble({ app, docs, out })).rejects.toThrow(/index\.html/);
   });
 
   it("empties a stale output directory first", async () => {

@@ -35,6 +35,17 @@ export type Pool = {
  *
  * `spawn` is injected so the pool can be tested without a `Worker` or the module.
  */
+/**
+ * How many workers a run will really use.
+ *
+ * More workers than tasks would leave some with nothing to do, so the request is clamped.
+ * Exported because the page shows the number, and a page that showed the number asked for
+ * rather than the number used would be inventing it.
+ */
+export function effectiveWorkers(requested: number, tasks: number): number {
+  return Math.max(1, Math.min(requested, tasks));
+}
+
 export function createPool({ workers, spawn }: { workers: number; spawn: () => Worker }): Pool {
   let cancelled = false;
   let live: Worker[] = [];
@@ -62,7 +73,7 @@ export function createPool({ workers, spawn }: { workers: number; spawn: () => W
 
       const results = new Map<string, Row[]>();
       const queue = [...tasks];
-      const count = Math.max(1, Math.min(workers, tasks.length));
+      const count = effectiveWorkers(workers, tasks.length);
 
       return new Promise<Map<string, Row[]>>((resolve, reject) => {
         let settled = false;
@@ -119,21 +130,38 @@ export function createPool({ workers, spawn }: { workers: number; spawn: () => W
           worker.postMessage(request);
         }
 
-        for (let index = 0; index < count; index += 1) {
-          const worker = spawn();
-          live.push(worker);
-          // A worker that dies takes the run with it. There is nothing to retry onto: the
-          // usual reason is that the model did not fit in the worker's memory, and a second
-          // worker would meet the same model.
-          worker.onerror = (event: unknown) => {
-            const detail =
-              typeof event === "object" && event !== null && "message" in event
-                ? String((event as { message: unknown }).message)
-                : "no reason given";
-            onEvent({ kind: "failed", task: "worker", reason: detail });
-            finish(() => reject(new Error(`A worker stopped before it answered: ${detail}.`)));
-          };
-          give(worker);
+        // A spawn that throws part way through must not leave the workers already made
+        // running with nothing able to stop them: a browser refusing a worker is a real
+        // possibility, and those workers would otherwise burn cores until the tab closed.
+        try {
+          spawnAll();
+        } catch (error) {
+          finish(() =>
+            reject(
+              new Error(
+                `A worker could not be started: ${error instanceof Error ? error.message : String(error)}.`,
+              ),
+            ),
+          );
+        }
+
+        function spawnAll(): void {
+          for (let index = 0; index < count; index += 1) {
+            const worker = spawn();
+            live.push(worker);
+            // A worker that dies takes the run with it. There is nothing to retry onto: the
+            // usual reason is that the model did not fit in the worker's memory, and a
+            // second worker would meet the same model.
+            worker.onerror = (event: unknown) => {
+              const detail =
+                typeof event === "object" && event !== null && "message" in event
+                  ? String((event as { message: unknown }).message)
+                  : "no reason given";
+              onEvent({ kind: "failed", task: "worker", reason: detail });
+              finish(() => reject(new Error(`A worker stopped before it answered: ${detail}.`)));
+            };
+            give(worker);
+          }
         }
       });
     },

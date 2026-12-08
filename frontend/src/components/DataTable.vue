@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 import type { Cell, Row } from "../engine/engine";
 import type { Column } from "../types/table";
@@ -18,6 +18,9 @@ const props = withDefaults(
 
 /** Rendered above and below the visible slice, so a fast scroll does not show a gap. */
 const OVERSCAN = 6;
+
+/** The scrolling element, so a new ordering can put the visitor back at the top of it. */
+const viewport = ref<HTMLElement | null>(null);
 
 const filter = ref("");
 const sortKey = ref<string | null>(null);
@@ -83,6 +86,21 @@ const below = computed(() =>
   Math.max(0, (sorted.value.length - first.value - visible.value.length) * props.rowHeight),
 );
 
+/**
+ * Puts the visitor back at the first row.
+ *
+ * Resetting only this component's idea of where it is would leave the element itself where
+ * it was: the spacer above collapses, the one below grows by the same amount, the content
+ * height does not change, so the browser has no reason to move it. The visitor is then
+ * looking at the spacer, and the table appears empty until they scroll by hand.
+ */
+function toTop(): void {
+  scrollTop.value = 0;
+  if (viewport.value !== null) {
+    viewport.value.scrollTop = 0;
+  }
+}
+
 function sortBy(key: string): void {
   if (sortKey.value === key) {
     descending.value = !descending.value;
@@ -90,8 +108,10 @@ function sortBy(key: string): void {
     sortKey.value = key;
     descending.value = false;
   }
-  scrollTop.value = 0;
+  toTop();
 }
+
+watch(filter, toTop);
 
 function onScroll(event: Event): void {
   scrollTop.value = (event.target as HTMLElement).scrollTop;
@@ -99,7 +119,7 @@ function onScroll(event: Event): void {
 
 const count = computed(() =>
   filtered.value.length === props.rows.length
-    ? `${props.rows.length} rows`
+    ? `${props.rows.length} row${props.rows.length === 1 ? "" : "s"}`
     : `${filtered.value.length} of ${props.rows.length}`,
 );
 </script>
@@ -123,18 +143,20 @@ const count = computed(() =>
     </div>
 
     <div
+      ref="viewport"
       data-viewport
       class="overflow-auto rounded-md border border-slate-200 dark:border-slate-800"
       :style="{ maxHeight: `${viewportHeight}px` }"
       @scroll="onScroll"
     >
-      <table class="w-full border-collapse text-sm">
+      <table class="w-full table-fixed border-collapse text-sm">
         <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900">
           <tr>
             <th
               v-for="column in columns"
               :key="column.key"
               scope="col"
+              :style="{ width: `${100 / columns.length}%` }"
               class="border-b border-slate-200 p-0 dark:border-slate-800"
               :class="column.numeric ? 'text-right' : 'text-left'"
             >

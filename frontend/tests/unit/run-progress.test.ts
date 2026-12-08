@@ -63,6 +63,29 @@ describe("RunProgress", () => {
     expect(page.text()).toMatch(/12/);
   });
 
+  it("shows the number of workers the run used, not the number chosen", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.workersChosen = 8;
+      store.workersUsed = 4;
+    });
+    expect(page.text()).toContain("4 workers");
+    expect(page.text()).not.toContain("8 workers");
+    // And it says why the choice did not take effect.
+    expect(page.text()).toMatch(/one per table/i);
+    expect(page.text()).not.toMatch(/ ,/);
+  });
+
+  it("says nothing extra when every chosen worker was used", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.workersChosen = 3;
+      store.workersUsed = 3;
+    });
+    expect(page.text()).toContain("3 workers");
+    expect(page.text()).not.toMatch(/one per table/i);
+  });
+
   it("offers cancel only while running", () => {
     const running = show((store) => {
       store.state = "running";

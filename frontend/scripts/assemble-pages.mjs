@@ -4,7 +4,7 @@
 //
 //   node scripts/assemble-pages.mjs --app frontend/dist --docs site --out pages [--domain runfrog.de]
 
-import { cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -16,6 +16,19 @@ async function filesUnder(directory) {
     .map((entry) => relative(directory, join(entry.parentPath, entry.name)));
 }
 
+/** Fails with the path in the message when a directory is not there to be copied. */
+async function requireDirectory(path, what) {
+  let found;
+  try {
+    found = await stat(path);
+  } catch {
+    throw new Error(`the ${what} directory ${path} does not exist: nothing was assembled`);
+  }
+  if (!found.isDirectory()) {
+    throw new Error(`the ${what} path ${path} is not a directory: nothing was assembled`);
+  }
+}
+
 /**
  * Builds the published directory.
  *
@@ -25,6 +38,17 @@ async function filesUnder(directory) {
  * @param {{app: string, docs: string, out: string, domain?: string}} where
  */
 export async function assemble({ app, docs, out, domain }) {
+  // Everything that can refuse has to refuse before the output is removed. A documentation
+  // build that failed earlier would otherwise leave a published directory holding the
+  // application and no documentation, which looks like a successful deploy.
+  await requireDirectory(app, "application");
+  await requireDirectory(docs, "documentation");
+  try {
+    await access(join(app, "index.html"));
+  } catch {
+    throw new Error(`${join(app, "index.html")} is missing: the application was not built`);
+  }
+
   const colliding = (await filesUnder(app)).filter(
     (path) => path === "docs" || path.startsWith(`docs${sep}`),
   );

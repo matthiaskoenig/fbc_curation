@@ -37,7 +37,7 @@ function requireXml(text: string, what: string): void {
   if (!head.startsWith("<")) {
     const sample = head.slice(0, 40).replace(/\s+/gu, " ").trim();
     throw new SourceError(
-      `${what} does not look like XML. It begins with ${JSON.stringify(sample)}.`,
+      `What ${what} gave does not look like XML. It begins with ${JSON.stringify(sample)}.`,
     );
   }
   if (/^<(!doctype\s+html|html[\s>])/iu.test(head)) {
@@ -94,9 +94,14 @@ export async function loadFromUrl(url: string): Promise<ModelSource> {
   try {
     response = await fetch(parsed, { redirect: "follow" });
   } catch (cause) {
+    // A browser reports a refused cross-origin read, a host that does not exist and an
+    // offline browser with the same opaque TypeError. Naming only the first sends people to
+    // check a server setting when the real problem is a typo or no network at all.
     throw new SourceError(
-      `${parsed.host} did not allow this page to read that file. A host has to permit reads ` +
-        "from another site for a browser to fetch across origins. Download the file and drop it here instead.",
+      `The page could not read ${parsed.host}. Either that host does not exist or cannot be ` +
+        "reached, or it does not allow another site to read its files, which a host has to " +
+        "permit for a browser to fetch across origins. Check the link, then download the " +
+        "file and drop it here instead.",
       { cause },
     );
   }

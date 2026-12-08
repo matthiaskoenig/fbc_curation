@@ -7,6 +7,7 @@ import type { Row } from "../../src/engine/engine";
 import type { RunTask } from "../../src/engine/plan";
 import type { ModelSource } from "../../src/model/source";
 import { useRunStore } from "../../src/stores/run";
+import { useSettingsStore } from "../../src/stores/settings";
 
 const SOURCE: ModelSource = { text: "<sbml/>", filename: "m.xml", origin: "upload" };
 
@@ -149,6 +150,95 @@ describe("the run", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(store.elapsedSeconds).toBe(stopped);
     vi.useRealTimers();
+  });
+
+  it("stops the old run when a new one starts", async () => {
+    const first = stubPool();
+    const store = useRunStore();
+    store.poolFactory = first.createPool;
+    const abandoned = store.start(SOURCE);
+    await tick();
+
+    const second = stubPool();
+    store.poolFactory = second.createPool;
+    void store.start({ ...SOURCE, filename: "other.xml" });
+    await tick();
+    await abandoned;
+
+    // The run the visitor walked away from must not still be burning workers.
+    expect(first.cancel).toHaveBeenCalledTimes(1);
+    expect(store.source?.filename).toBe("other.xml");
+    expect(store.state).toBe("running");
+  });
+
+  it("ignores an abandoned run that answers after a new one has started", async () => {
+    const first = stubPool();
+    const store = useRunStore();
+    store.poolFactory = first.createPool;
+    const abandoned = store.start(SOURCE);
+    await tick();
+
+    const second = stubPool();
+    store.poolFactory = second.createPool;
+    void store.start({ ...SOURCE, filename: "other.xml" });
+    await tick();
+
+    // The abandoned pool answers late, with its own model's numbers.
+    first.started("geneDeletion");
+    first.finished("geneDeletion", 904, 39.5);
+    first.resolve(new Map([["geneDeletion", rows(904)]]));
+    await abandoned;
+    await tick();
+
+    expect(store.state).toBe("running");
+    expect(store.results.size).toBe(0);
+    expect(store.tables.geneDeletion.rows).toBe(0);
+    expect(store.source?.filename).toBe("other.xml");
+  });
+
+  it("stops the clock of a new run only when that run ends", async () => {
+    vi.useFakeTimers();
+    const first = stubPool();
+    const store = useRunStore();
+    store.poolFactory = first.createPool;
+    const abandoned = store.start(SOURCE);
+    await vi.advanceTimersByTimeAsync(0);
+
+    const second = stubPool();
+    store.poolFactory = second.createPool;
+    void store.start({ ...SOURCE, filename: "other.xml" });
+    await vi.advanceTimersByTimeAsync(0);
+
+    first.resolve(new Map());
+    await abandoned;
+    await vi.advanceTimersByTimeAsync(2000);
+    // The abandoned run's finally must not have killed the live run's clock.
+    expect(store.elapsedSeconds).toBeGreaterThanOrEqual(1.5);
+    vi.useRealTimers();
+  });
+
+  it("stops the run when it is reset", async () => {
+    const pool = stubPool();
+    const store = useRunStore();
+    store.poolFactory = pool.createPool;
+    const running = store.start(SOURCE);
+    await tick();
+    store.reset();
+    await running;
+    expect(pool.cancel).toHaveBeenCalledTimes(1);
+    expect(store.state).toBe("idle");
+  });
+
+  it("reports how many workers the run actually used", async () => {
+    const pool = stubPool();
+    const store = useRunStore();
+    store.poolFactory = pool.createPool;
+    useSettingsStore().workers = 8;
+    void store.start(SOURCE);
+    await tick();
+    // Four tables, so a fifth worker would have nothing to do.
+    expect(store.workersUsed).toBe(4);
+    expect(store.workersChosen).toBe(8);
   });
 
   it("can be reset and run again", async () => {

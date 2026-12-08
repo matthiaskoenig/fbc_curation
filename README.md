@@ -12,8 +12,7 @@ The project `fbc_curation` implements the FROG analysis for reproducibility of c
 
 - programmatically in Python
 - using the `runfrog` command line tool available in this package
-- via the website <https://runfrog.de>
-- via the REST API <https://runfrog.de/docs>
+- in a browser, with no installation and nothing leaving the machine, at the website <https://runfrog.de>
 
 The FROG analysis creates standardized reference files for a given constraint-based computational model.
 The FROG files can be used in the model curation process for validating model behavior,
@@ -26,9 +25,8 @@ e.g., when submitting the model to [BioModels](https://www.ebi.ac.uk/biomodels/c
 
 For more information see the following resources:
 
-- **Documentation**: https://matthiaskoenig.github.io/fbc_curation/
-- **Website**: https://runfrog.de
-- **REST API**: https://runfrog.de/docs
+- **Website**: https://matthiaskoenig.github.io/fbc_curation/
+- **Documentation**: https://matthiaskoenig.github.io/fbc_curation/docs/
 - **FROG format**: [FROG version 1](https://fbc-curation.readthedocs.io/en/latest/reference_files.html)
 - **FROG JSON schema**: [`frog-schema-version-1.json`](https://raw.githubusercontent.com/matthiaskoenig/fbc_curation/develop/src/fbc_curation/resources/schema/frog-schema-version-1.json)
 - **Code**: https://github.com/matthiaskoenig/fbc_curation
@@ -99,10 +97,6 @@ Options:
 ### Website
 
 FROG can be easily executed via the website https://runfrog.de.
-
-### REST API
-
-FROG can be executed via the REST API https://runfrog.de/docs.
 
 ### Python
 

@@ -39,6 +39,26 @@ describe("loadFromUrl", () => {
     expect((error as SourceError).message).not.toMatch(/^Failed to fetch$/);
   });
 
+  it("does not blame a host for a failure that may be the link itself", async () => {
+    refuses();
+    const error = await loadFromUrl("https://no-such-host.invalid/m.xml").catch((e: unknown) => e);
+    const message = (error as SourceError).message;
+    // A browser gives the same TypeError for a refused read, a host that does not exist and
+    // a browser that is offline. Saying only the first sends people to check the wrong thing.
+    expect(message).toMatch(/no-such-host\.invalid/);
+    expect(message).toMatch(/exist|reach|offline/i);
+    expect(message).toMatch(/allow|permit/i);
+  });
+
+  it("names what arrived rather than the host when a body is not xml", async () => {
+    answers("not xml at all");
+    const error = await loadFromUrl("https://example.org/m.xml").catch((e: unknown) => e);
+    const message = (error as SourceError).message;
+    expect(message).not.toMatch(/^example\.org does not look like XML/);
+    expect(message).toMatch(/example\.org/);
+    expect(message).toMatch(/not xml at all/);
+  });
+
   it("refuses a 404", async () => {
     answers("not here", { status: 404, statusText: "Not Found" });
     await expect(loadFromUrl("https://example.org/m.xml")).rejects.toThrow(/404/);
