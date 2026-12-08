@@ -18,3 +18,18 @@ html {
 html.dark {
   color-scheme: dark;
 }
+
+/* A table being computed moves without claiming a position: the engine reports nothing
+   between starting a table and finishing it, so the mark travels rather than fills. */
+@keyframes working {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@utility animate-working {
+  animation: working 1.1s ease-in-out infinite;
+}

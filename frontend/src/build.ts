@@ -45,5 +45,15 @@ export const ENGINE_URL = "https://github.com/matthiaskoenig/fbc-core";
  */
 export const ARCHIVE_ISSUE_URL = `${ENGINE_URL}/issues/9`;
 
+/**
+ * The issue the authoritative report comparison waits on.
+ *
+ * The page compares two tables it computed itself, at the tolerances the FROG
+ * specification names. A verdict over whole reports - every table, the metadata, the
+ * severities, what the outcome is called - is the format's, and is built once in the
+ * engine rather than a second time here.
+ */
+export const COMPARISON_ISSUE_URL = `${ENGINE_URL}/issues/6`;
+
 /** The repository page for a release tag. */
 export const RELEASE_URL = (version: string): string => `${REPOSITORY_URL}/releases/tag/${version}`;

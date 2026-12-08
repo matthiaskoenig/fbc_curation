@@ -179,3 +179,69 @@ describe("a run in both arithmetics", () => {
     expect(page.get('[data-table="fva"]').text()).not.toContain("exact");
   });
 });
+
+describe("the progress of a run", () => {
+  it("counts the tables that have finished out of the tables planned", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.tables["objective"]!.state = "done";
+      store.tables["fva"]!.state = "running";
+    });
+    const bar = page.get("[data-progress]");
+    expect(bar.attributes("aria-valuenow")).toBe("1");
+    expect(bar.attributes("aria-valuemax")).toBe("4");
+    expect(page.get("[data-progress-fill]").attributes("style")).toContain("width: 25%");
+  });
+
+  it("counts both arithmetics when both were asked for", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.tables = Object.fromEntries(
+        planFor("both").map((task) => [
+          task.id,
+          { table: task.table, mode: task.mode, state: "waiting" as const, rows: 0, seconds: 0 },
+        ]),
+      );
+      store.tables["objective"]!.state = "done";
+      store.tables["objective:exact"]!.state = "done";
+    });
+    expect(page.get("[data-progress]").attributes("aria-valuemax")).toBe("8");
+    expect(page.get("[data-progress-fill]").attributes("style")).toContain("width: 25%");
+  });
+
+  it("says in words how far along it is", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.tables["objective"]!.state = "done";
+    });
+    expect(page.get("[data-progress]").text()).toContain("1 of 4 tables");
+  });
+
+  it("is full when the run is done", () => {
+    const page = show((store) => {
+      store.state = "done";
+      for (const table of Object.values(store.tables)) {
+        table.state = "done";
+      }
+    });
+    expect(page.get("[data-progress-fill]").attributes("style")).toContain("width: 100%");
+  });
+
+  it("shows no bar before a run has started", () => {
+    const page = show((store) => {
+      store.state = "idle";
+    });
+    expect(page.find("[data-progress]").exists()).toBe(false);
+  });
+
+  it("marks a table being computed as running without claiming how far it is", () => {
+    // The module answers a table whole: it reports no progress inside one, so a bar that
+    // filled while a table ran would be a number the page made up.
+    const page = show((store) => {
+      store.state = "running";
+      store.tables["fva"]!.state = "running";
+    });
+    expect(page.find('[data-table="fva"] [data-working]').exists()).toBe(true);
+    expect(page.find('[data-table="objective"] [data-working]').exists()).toBe(false);
+  });
+});

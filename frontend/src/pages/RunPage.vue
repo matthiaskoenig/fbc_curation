@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import RunProgress from "../components/RunProgress.vue";
+import ArithmeticPick from "../components/ArithmeticPick.vue";
+import ComparisonView from "../components/ComparisonView.vue";
 import TableTabs, { type Tab } from "../components/TableTabs.vue";
-import { tabsFor } from "./tabs";
+import { arithmeticsIn, comparisonFor, tabsFor } from "./tabs";
 import { ARCHIVE_ISSUE_URL } from "../build";
+import type { Arithmetic } from "../engine/engine";
 import { useRunStore } from "../stores/run";
 
 const router = useRouter();
@@ -36,10 +39,59 @@ const optimum = computed<number | undefined>(() => {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 });
 
-/** A tab per task of the run, built where it can be tested on its own. */
-const tabs = computed<Tab[]>(() =>
-  tabsFor(run.tables, run.results, optimum.value, source.value?.filename),
+/** The arithmetics this run produced, which is what there is to choose between. */
+const arithmetics = computed(() => arithmeticsIn(run.tables));
+
+/**
+ * Which arithmetic the tables show.
+ *
+ * Floating point unless the run did not produce it, so the first thing a reader sees is
+ * the ordinary answer, with the other one a click away rather than a second set of tabs.
+ */
+const picked = ref<Arithmetic>("float");
+watch(
+  arithmetics,
+  (available) => {
+    if (!available.includes(picked.value)) {
+      picked.value = available[0] ?? "float";
+    }
+  },
+  { immediate: true },
 );
+
+/** The two arithmetics held against each other, or null when only one ran. */
+const comparison = computed(() => comparisonFor(run.tables, run.results));
+
+/** Which tab is open, so the arithmetic choice can be hidden where it has no meaning. */
+const openTab = ref("");
+
+/**
+ * One tab per table, plus the comparison when there is something to compare.
+ *
+ * One tab per table and not one per task: the same four questions answered twice are two
+ * answers to one question, not eight questions.
+ */
+const tabs = computed<Tab[]>(() => {
+  const tables = tabsFor(
+    run.tables,
+    run.results,
+    picked.value,
+    optimum.value,
+    source.value?.filename,
+  );
+  return comparison.value === null
+    ? tables
+    : [
+        ...tables,
+        {
+          key: "comparison",
+          label: "Comparison",
+          rows: null,
+          columns: [],
+          custom: true,
+        },
+      ];
+});
 
 function again(): void {
   if (source.value !== null) {
@@ -59,7 +111,19 @@ function again(): void {
 
     <RunProgress class="mt-8" />
 
-    <TableTabs v-if="state === 'done'" class="mt-10" :tabs="tabs" />
+    <TableTabs v-if="state === 'done'" v-model:active="openTab" class="mt-10" :tabs="tabs">
+      <template #toolbar>
+        <!-- Which arithmetic the tables show. Not on the comparison tab, which shows both. -->
+        <ArithmeticPick
+          v-if="arithmetics.length > 1 && openTab !== 'comparison'"
+          v-model="picked"
+          :choices="arithmetics"
+        />
+      </template>
+      <template #panel>
+        <ComparisonView v-if="comparison !== null" class="pt-6" :comparison="comparison" />
+      </template>
+    </TableTabs>
 
     <!-- The tables are what this page has: it can hand them over as they came from the
          engine. A FROG archive is the format's files, its metadata and a manifest, and

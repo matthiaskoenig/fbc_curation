@@ -18,6 +18,18 @@ const LABELS: Record<TableName, string> = {
 };
 
 /**
+ * How far along the run is: tables finished, out of tables planned.
+ *
+ * This is the only progress there is to report. The module answers a table whole and says
+ * nothing while it works, so a bar that crept along inside a table would be a number the
+ * page invented. Finer progress needs the reaction and gene lists, so a table can be split
+ * across workers and each piece reported - fbc-core issue 7.
+ */
+const done = computed(() => rows.value.filter((row) => row.state === "done").length);
+const planned = computed(() => rows.value.length);
+const percent = computed(() => (planned.value === 0 ? 0 : (done.value / planned.value) * 100));
+
+/**
  * One row per task, in the order the plan put them.
  *
  * A run in both arithmetics has two of each table, so the rows come from the store's task
@@ -58,6 +70,28 @@ function duration(seconds: number): string {
     </p>
 
     <template v-else>
+      <div
+        v-if="state !== 'idle'"
+        data-progress
+        role="progressbar"
+        :aria-valuenow="done"
+        aria-valuemin="0"
+        :aria-valuemax="planned"
+        :aria-label="`${done} of ${planned} tables computed`"
+        class="mb-5"
+      >
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div
+            data-progress-fill
+            class="h-full rounded-full bg-frog-600 transition-[width] duration-300 ease-out"
+            :style="{ width: `${percent}%` }"
+          />
+        </div>
+        <p class="mt-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+          {{ done }} of {{ planned }} tables
+        </p>
+      </div>
+
       <ul class="divide-y divide-slate-200 dark:divide-slate-800">
         <li
           v-for="row in rows"
@@ -86,6 +120,16 @@ function duration(seconds: number): string {
               />
             </span>
             <span class="text-slate-800 dark:text-slate-200">{{ LABELS[row.table] }}</span>
+            <!-- A table being computed says so by moving, not by a percentage: the module
+                 reports nothing between starting a table and finishing it. -->
+            <span
+              v-if="row.state === 'running'"
+              data-working
+              aria-hidden="true"
+              class="mt-2 block h-1 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+            >
+              <span class="block h-full w-1/3 animate-working rounded-full bg-frog-500" />
+            </span>
             <!-- Floating point is the ordinary case and goes unlabelled; exact arithmetic
                  is the choice worth naming on the row it applies to. -->
             <span

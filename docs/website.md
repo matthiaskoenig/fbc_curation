@@ -49,9 +49,16 @@ in the [overview](README.md#command-line-tool).
 
 ## The tables
 
-Each table reports as it finishes, with a check and its row count:
+A bar across the top says how far along the run is, and each table reports as it finishes,
+with a check and its row count:
 
 ![The four tables, finished](images/screenshots/website-steps.png)
+
+The bar counts tables, not rows: four of them for one arithmetic, eight for both. That is
+the only progress there is to report, because the engine answers a table whole and says
+nothing while it works - a bar that crept along inside a table would be a number the page
+made up. A table being computed shows a moving mark instead, which says that it is working
+without claiming how far it has got.
 
 The run can be cancelled while it is going; nothing partial is kept.
 
@@ -80,6 +87,40 @@ Each deleted reaction or gene is drawn against the objective's optimum, in three
 Every column sorts, and the filter box narrows the rows by any text in them. Numbers are
 shown to six significant digits; the exact value the engine returned is in the cell's
 tooltip.
+
+### Choosing the arithmetic
+
+A run in both arithmetics answers the same four questions twice. It does not get eight
+tabs: there are four, one per table, and which arithmetic they show is chosen beside them.
+
+![The arithmetic beside the tables](images/screenshots/website-arithmetic.png)
+
+The choice follows through everything the tab does, including the name of the file it
+saves - `e_coli_core_fva.tsv` for optimization, `e_coli_core_fva_exact.tsv` for exact.
+
+### Comparison
+
+A run in both arithmetics gets one more tab, which holds the two against each other:
+
+![The two arithmetics compared](images/screenshots/website-comparison.png)
+
+Two values are the same answer when they are within `1e-6` absolute plus `1e-4` relative of
+each other, which is what the FROG specification says under "Treating numeric values" and
+what `fbc_curation.compare` applies to two reports. A status is compared exactly: no
+tolerance forgives an answer that changed from optimal to infeasible. A value one side has
+and the other does not is a difference, not agreement - the two solvers disagreed about
+whether there is an answer at all.
+
+Where the two differ, the tab names the row, the column, both values, and how far apart
+they are, absolutely and relatively, so a difference can be judged rather than just
+counted. A difference found in one table is reported while the others are still being
+computed.
+
+This compares two tables the page computed itself. Comparing whole FROG reports - every
+table, the metadata, the severities, and what the outcome is called - is the format's job
+and is being built once in
+[fbc-core](https://github.com/matthiaskoenig/fbc-core/issues/6), rather than a second time
+here. For a comparison against a cobrapy report, use `runfrog`.
 
 ## Taking the results away
 

@@ -54,14 +54,28 @@ for (const [tab, name] of [
   ["Flux variability", "website-fva"],
   ["Reaction deletion", "website-reaction-deletion"],
 ]) {
-  await page
-    .getByRole("tab", { name })
-    .click()
-    .catch(() => {});
   await page.getByRole("tab", { name: tab }).click();
   await page.waitForTimeout(300);
   await shot(name);
 }
+
+// A run in both arithmetics: one tab per table with the arithmetic beside them, and the
+// comparison that holds the two against each other.
+await page.goto(SITE, { waitUntil: "networkidle" });
+await page.click('[data-example="e_coli_core"]');
+await page.click('[data-arithmetic="both"]');
+await page.click("[data-compute]");
+await page.waitForFunction(
+  () => document.querySelectorAll('[data-state="done"]').length === 8,
+  null,
+  { timeout: 300_000 },
+);
+await page.getByRole("tab", { name: "Flux variability" }).click();
+await page.waitForTimeout(300);
+await shot("website-arithmetic", "[data-tabs]");
+await page.getByRole("tab", { name: "Comparison" }).click();
+await page.waitForTimeout(300);
+await shot("website-comparison", "[data-tabs]");
 
 // Dark, so the documentation shows that the page has both.
 await page.click('[data-theme="dark"]');
