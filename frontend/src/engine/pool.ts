@@ -1,4 +1,4 @@
-import type { ModelShape, Row } from "./engine";
+import type { ArchiveContents, ArchiveToWrite, ModelShape, Row } from "./engine";
 import type { RunTask } from "./plan";
 import type { FromWorker, ToWorker } from "./worker";
 
@@ -212,24 +212,24 @@ export function spawnWorker(): Worker {
 }
 
 /**
- * What the model holds, from a worker of its own.
+ * One question for one worker, which is torn down as soon as it answers.
  *
- * This is what a run asks before it plans: the rows each table will have, so the work can be
- * split across workers and the page can say how far along it is and how much longer it has.
- * It costs one read of the document and no linear programme.
+ * The pool's workers do not exist at the moments these are asked: how many there are
+ * depends on the plan, which depends on the description, and an archive is read before
+ * there is a run at all. Each of these costs one instantiation of the module, which is why
+ * they are not on the main thread either - the thread that draws the page should not be
+ * holding megabytes of WebAssembly.
  *
- * A worker of its own, torn down straight away, because the pool's workers do not exist yet
- * at this point - how many there are depends on how many pieces the plan has, which depends
- * on this answer.
- *
- * @param modelText the SBML document
+ * @param message what to ask
+ * @param answerOf the part of the answer this question wants
  * @param spawn how to make the worker; the page leaves it alone and a test supplies its own
  */
-export function describeModel(
-  modelText: string,
-  spawn: () => Worker = spawnWorker,
-): Promise<ModelShape> {
-  return new Promise<ModelShape>((resolve, reject) => {
+function askOnce<T>(
+  message: ToWorker,
+  answerOf: (answer: FromWorker) => T | undefined,
+  spawn: () => Worker,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
     let worker: Worker;
     try {
       worker = spawn();
@@ -251,8 +251,11 @@ export function describeModel(
       const answer = event.data;
       if ("error" in answer) {
         done(() => reject(new Error(answer.error)));
-      } else if ("shape" in answer) {
-        done(() => resolve(answer.shape));
+        return;
+      }
+      const wanted = answerOf(answer);
+      if (wanted !== undefined) {
+        done(() => resolve(wanted));
       }
     };
     worker.onerror = (event: unknown) => {
@@ -263,7 +266,59 @@ export function describeModel(
       done(() => reject(new Error(`A worker stopped before it answered: ${detail}.`)));
     };
 
-    const request: ToWorker = { kind: "describe", id: "describe", modelText };
-    worker.postMessage(request);
+    worker.postMessage(message);
   });
+}
+
+/**
+ * What the model holds.
+ *
+ * This is what a run asks before it plans: the rows each table will have, so the work can be
+ * split across workers and the page can say how far along it is and how much longer it has.
+ * It costs one read of the document and no linear programme.
+ */
+export function describeModel(
+  modelText: string,
+  spawn: () => Worker = spawnWorker,
+): Promise<ModelShape> {
+  return askOnce(
+    { kind: "describe", id: "describe", modelText },
+    (answer) => ("shape" in answer ? answer.shape : undefined),
+    spawn,
+  );
+}
+
+/**
+ * A FROG report, or several, written into a COMBINE archive.
+ *
+ * Every decision about the archive is the engine's: where each file goes, what declares it,
+ * which entry is the master, and the model's own name and digests. The page hands over rows
+ * and gets bytes.
+ */
+export function writeArchive(
+  spec: ArchiveToWrite,
+  spawn: () => Worker = spawnWorker,
+): Promise<Uint8Array> {
+  return askOnce(
+    { kind: "writeArchive", id: "writeArchive", spec },
+    (answer) => ("archive" in answer ? answer.archive : undefined),
+    spawn,
+  );
+}
+
+/**
+ * The model a COMBINE archive is about, and every FROG report in it.
+ *
+ * Reports are found by the manifest's format URIs, which is how the FROG specification says
+ * one is found. The page never matches a filename or reads a manifest.
+ */
+export function readArchive(
+  bytes: Uint8Array,
+  spawn: () => Worker = spawnWorker,
+): Promise<ArchiveContents> {
+  return askOnce(
+    { kind: "readArchive", id: "readArchive", bytes },
+    (answer) => ("contents" in answer ? answer.contents : undefined),
+    spawn,
+  );
 }

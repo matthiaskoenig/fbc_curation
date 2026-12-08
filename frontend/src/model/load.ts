@@ -1,5 +1,16 @@
 import index from "../../public/examples/index.json";
-import { type FoundReport, modelIn, readFrogReports } from "./omex";
+import type { ArchiveContents } from "../engine/engine";
+
+/**
+ * How an archive is read. The engine's reader, except in a test.
+ *
+ * Injected rather than imported outright because reading one means instantiating the
+ * module in a worker, which a unit test has neither of; what is worth testing here is what
+ * the page does with the answer and with a refusal, not the engine's reading of a zip.
+ */
+export type ArchiveReader = (bytes: Uint8Array) => Promise<ArchiveContents>;
+import { readArchive } from "../engine/pool";
+import { reportsIn } from "./archive";
 import { type ModelSource, type Origin, SourceError } from "./source";
 
 /** One of the models that ship with the page. `bytes` is the size of the file on disk. */
@@ -106,7 +117,7 @@ export async function loadFromUrl(url: string): Promise<ModelSource> {
   // An archive at the end of a link is opened like one that was dropped on the page: the
   // model comes out of it, and so do the reports it carries.
   if (hasSuffix(filename, ARCHIVE_SUFFIXES)) {
-    return openArchive(new Uint8Array(await response.arrayBuffer()), filename, "url");
+    return await openArchive(new Uint8Array(await response.arrayBuffer()), filename, "url");
   }
   return sourceOf(await response.text(), filename, "url", `${parsed.host}`);
 }
@@ -118,9 +129,12 @@ export async function loadFromUrl(url: string): Promise<ModelSource> {
  * any FROG reports it already carries, because someone who brings an archive with a report
  * in it is usually asking whether this engine gets the same answers.
  */
-export async function loadFromFile(file: File): Promise<ModelSource> {
+export async function loadFromFile(
+  file: File,
+  read: ArchiveReader = readArchive,
+): Promise<ModelSource> {
   if (hasSuffix(file.name, ARCHIVE_SUFFIXES)) {
-    return openArchive(new Uint8Array(await file.arrayBuffer()), file.name);
+    return await openArchive(new Uint8Array(await file.arrayBuffer()), file.name, "upload", read);
   }
   if (!hasSuffix(file.name, MODEL_SUFFIXES)) {
     throw new SourceError(
@@ -131,23 +145,32 @@ export async function loadFromFile(file: File): Promise<ModelSource> {
   return sourceOf(await file.text(), file.name, "upload", file.name);
 }
 
-/** The model inside an archive, with whatever FROG reports sit beside it. */
-function openArchive(bytes: Uint8Array, name: string, origin: Origin = "upload"): ModelSource {
-  let model: { filename: string; text: string } | null;
-  let reports: FoundReport[];
+/**
+ * The model inside an archive, with whatever FROG reports sit beside it.
+ *
+ * The engine reads it, in a worker: which entry is the model and which files are a report
+ * are decided by the manifest's format URIs, and that is the engine's reading of the
+ * format rather than the page's guess at it.
+ */
+async function openArchive(
+  bytes: Uint8Array,
+  name: string,
+  origin: Origin = "upload",
+  read: ArchiveReader = readArchive,
+): Promise<ModelSource> {
+  let contents: ArchiveContents;
   try {
-    model = modelIn(bytes);
-    reports = readFrogReports(bytes);
+    contents = await read(bytes);
   } catch (error) {
-    throw new SourceError(`${name} could not be read as a COMBINE archive.`, { cause: error });
+    // The engine refuses an archive with no model in words of its own, which say more than
+    // anything the page could add; anything else is a file that is not an archive.
+    const said = error instanceof Error ? error.message : String(error);
+    throw new SourceError(`${name} could not be read as a COMBINE archive: ${said}`, {
+      cause: error,
+    });
   }
-  if (model === null) {
-    throw new SourceError(
-      `${name} carries no SBML model that its manifest declares. A COMBINE archive names ` +
-        `its model in manifest.xml, and the page reads the one it names.`,
-    );
-  }
-  const source = sourceOf(model.text, model.filename, origin, name);
+  const reports = reportsIn(contents);
+  const source = sourceOf(contents.model, contents.filename, origin, name);
   return { ...source, reports };
 }
 

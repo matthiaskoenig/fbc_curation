@@ -1,7 +1,7 @@
 import type { Tab } from "../components/TableTabs.vue";
 import { COLUMNS, type Arithmetic, type Row, type TableName } from "../engine/engine";
 import { type Comparison, compareTables } from "../model/compare";
-import type { FoundReport } from "../model/omex";
+import type { FoundReport } from "../model/archive";
 import { tableFilename } from "../model/tsv";
 import type { TableProgress } from "../stores/run";
 
