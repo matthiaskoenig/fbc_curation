@@ -6,7 +6,7 @@ site_url = "https://matthiaskoenig.github.io/fbc_curation/docs/"
 site_description = "FROG analysis of constraint based models: reproducible curation reports for SBML fbc models."
 site_author = "Matthias König"
 
-copyright = "Copyright &copy; 2026 Matthias König"
+copyright = "Copyright &copy; 2020-2026 Matthias König"
 
 repo_url = "https://github.com/matthiaskoenig/fbc_curation"
 repo_name = "matthiaskoenig/fbc_curation"
