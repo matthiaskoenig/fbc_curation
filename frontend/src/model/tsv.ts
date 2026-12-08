@@ -35,10 +35,18 @@ function field(value: Cell | undefined): string {
   return text;
 }
 
+/** A model filename with its extension off, and anything a file system dislikes replaced. */
+const stem = (model: string): string =>
+  model.replace(/\.[^.]*$/u, "").replace(/[^A-Za-z0-9_-]+/gu, "_");
+
 /** What the downloaded file is called: the model, the table, and the arithmetic if exact. */
 export function tableFilename(model: string, table: TableName, mode: Arithmetic): string {
-  const stem = model.replace(/\.[^.]*$/u, "").replace(/[^A-Za-z0-9_-]+/gu, "_");
-  return `${stem}_${table}${mode === "exact" ? "_exact" : ""}.tsv`;
+  return `${stem(model)}_${table}${mode === "exact" ? "_exact" : ""}.tsv`;
+}
+
+/** What the whole report is called when it is saved as an archive. */
+export function archiveFilename(model: string): string {
+  return `${stem(model)}_FROG.omex`;
 }
 
 /**
@@ -48,7 +56,18 @@ export function tableFilename(model: string, table: TableName, mode: Arithmetic)
  * rather than held for every table of every run whether anyone saves it or not.
  */
 export function save(filename: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/tab-separated-values" }));
+  saveBlob(filename, new Blob([text], { type: "text/tab-separated-values" }));
+}
+
+/** Hands a file of bytes to the browser to save, by the same route as text. */
+export function saveBytes(filename: string, bytes: Uint8Array, type: string): void {
+  // A fresh buffer, so the blob is built from a plain ArrayBuffer whatever the caller's
+  // view was backed by.
+  saveBlob(filename, new Blob([new Uint8Array(bytes).buffer], { type }));
+}
+
+function saveBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;

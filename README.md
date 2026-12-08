@@ -44,7 +44,28 @@ If you use `fbc_curation` or `runfrog` please cite us via
 
 ## Installation
 
-`fbc_curation` is available from [PyPI](https://pypi.python.org/pypi/fbc-curation) and can be installed via:
+`fbc_curation` is available from [PyPI](https://pypi.python.org/pypi/fbc-curation).
+
+With [uv](https://docs.astral.sh/uv/), which needs no virtual environment of your own and
+fetches a matching Python if you have none:
+
+```bash
+uv tool install fbc-curation
+```
+
+That puts `runfrog` on your path. To run it once without installing anything:
+
+```bash
+uvx --from fbc-curation runfrog -i e_coli_core.xml -o e_coli_core_FROG.omex
+```
+
+If you do not have uv yet:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+With pip, into an environment of your own:
 
 ```bash
 pip install fbc-curation
@@ -54,6 +75,12 @@ pip install fbc-curation
 
 The reports are created with the LP solver which is configured in cobrapy, by
 default GLPK. The solver is reported in `metadata.json`. To use HiGHS install
+
+```bash
+uv tool install "fbc-curation[highs]"
+```
+
+or, with pip:
 
 ```bash
 pip install fbc-curation[highs]

@@ -29,6 +29,9 @@ export const APP_VERSION: string = __APP_VERSION__;
  */
 export const APP_COMMIT: string = __APP_COMMIT__;
 
+/** The engine version this build bundles, which is what a report it writes was computed by. */
+export const ENGINE_VERSION: string = __ENGINE_VERSION__;
+
 /** The repository page for a commit. */
 export const COMMIT_URL = (commit: string): string => `${REPOSITORY_URL}/commit/${commit}`;
 
@@ -44,6 +47,16 @@ export const ENGINE_URL = "https://github.com/matthiaskoenig/fbc-core";
  * once in the engine that produced the numbers and used from Rust, Python and here.
  */
 export const ARCHIVE_ISSUE_URL = `${ENGINE_URL}/issues/9`;
+
+/**
+ * The issue the authoritative report comparison waits on.
+ *
+ * The page compares two tables it computed itself, at the tolerances the FROG
+ * specification names. A verdict over whole reports - every table, the metadata, the
+ * severities, what the outcome is called - is the format's, and is built once in the
+ * engine rather than a second time here.
+ */
+export const COMPARISON_ISSUE_URL = `${ENGINE_URL}/issues/6`;
 
 /** The repository page for a release tag. */
 export const RELEASE_URL = (version: string): string => `${REPOSITORY_URL}/releases/tag/${version}`;
