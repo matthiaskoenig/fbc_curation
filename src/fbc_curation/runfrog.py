@@ -1,4 +1,5 @@
 """Command line tool `runfrog` for creating FROG reports."""
+
 import logging
 from pathlib import Path
 

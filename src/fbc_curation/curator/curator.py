@@ -7,7 +7,7 @@ import platform
 from collections import defaultdict, namedtuple
 from datetime import date
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import cobra
 import libsbml
@@ -68,8 +68,12 @@ class Curator:
         ]
         return "\n".join(lines)
 
-    def read_model(self) -> None:
-        """Read the model."""
+    def read_model(self) -> Any:
+        """Read the model, in whatever form this curator's engine takes.
+
+        cobrapy is handed a `cobra.Model`; fbc-core is handed the SBML document as text and
+        reads it itself. What comes back is therefore the engine's business, not this class's.
+        """
         raise NotImplementedError
 
     def set_objective(self, model: cobra.Model) -> None:
@@ -204,7 +208,7 @@ class Curator:
 
     @staticmethod
     def _knockout_reactions_for_genes(
-        model_path: Path, genes: Optional[List[str]] = None
+        model_path: Path, genes: Optional[List[cobra.core.Gene]] = None
     ) -> Dict[str, List[str]]:
         """Calculate mapping of genes to affected reactions.
 

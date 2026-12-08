@@ -1,6 +1,7 @@
 """Testing result."""
+
 from pathlib import Path
-from typing import Dict
+from typing import Any, Dict, List, Sequence
 
 import libsbml
 import pandas as pd
@@ -8,8 +9,8 @@ import pytest
 
 from fbc_curation import EXAMPLE_DIR
 from fbc_curation.compare import FrogComparison
-from fbc_curation.curator.cameo_curator import CuratorCameo
 from fbc_curation.curator.cobrapy_curator import Creator, CuratorCobrapy
+from fbc_curation.curator.fbc_core_curator import CuratorFbcCore
 from fbc_curation.frog import CuratorConstants, FrogReport
 
 
@@ -59,7 +60,7 @@ def test_fva_df() -> None:
     assert "optimal" in status_codes
 
 
-@pytest.mark.parametrize("curator_class", [CuratorCobrapy, CuratorCameo])
+@pytest.mark.parametrize("curator_class", [CuratorCobrapy, CuratorFbcCore])
 def test_fva_reference_flux(curator_class: type) -> None:
     """Check that the FVA reference flux is the flux of the reaction."""
     fva_curator = curator_class(
@@ -71,10 +72,8 @@ def test_fva_reference_flux(curator_class: type) -> None:
     assert ((df.flux >= df.minimum - 1e-6) & (df.flux <= df.maximum + 1e-6)).all()
 
 
-@pytest.mark.parametrize("curator_class", [CuratorCobrapy, CuratorCameo])
-def test_infeasible_objective(
-    curator_class: type, ecoli_infeasible_path: Path
-) -> None:
+@pytest.mark.parametrize("curator_class", [CuratorCobrapy, CuratorFbcCore])
+def test_infeasible_objective(curator_class: type, ecoli_infeasible_path: Path) -> None:
     """Check infeasible objective is reported without FVA entries."""
     infeasible_report: FrogReport = curator_class(
         model_path=ecoli_infeasible_path, frog_id=frog_id, curators=curators
@@ -85,7 +84,7 @@ def test_infeasible_objective(
     assert infeasible_report.fva.fva == []
 
 
-@pytest.mark.parametrize("curator_class", [CuratorCobrapy, CuratorCameo])
+@pytest.mark.parametrize("curator_class", [CuratorCobrapy, CuratorFbcCore])
 def test_multiple_objectives(
     curator_class: type, ecoli_multiobjective_path: Path
 ) -> None:
@@ -95,11 +94,12 @@ def test_multiple_objectives(
     ).run()
     values = {o.objective: o.value for o in multi_report.objectives.objectives}
     assert values == pytest.approx({"obj": 0.8739215, "obj_acetate": 20.0})
-    for table in [
+    tables: List[Sequence[Any]] = [
         multi_report.fva.fva,
         multi_report.reaction_deletions.deletions,
         multi_report.gene_deletions.deletions,
-    ]:
+    ]
+    for table in tables:
         assert {row.objective for row in table} == {"obj", "obj_acetate"}
 
 
@@ -169,28 +169,13 @@ def test_report_write_read_json_equal(tmp_path: Path) -> None:
     assert FrogComparison.compare_reports({"report": report, "report2": report2})
 
 
-def test_cameo_fva_failed_subproblems(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Check that failed cameo FVA subproblems are reported as missing."""
-    from fbc_curation.cameo.flux_analysis import analysis
-
-    # no solver status is optimal, i.e., all FVA subproblems fail
-    monkeypatch.setattr(analysis, "OPTIMAL", "no_status")
-    cameo_curator = CuratorCameo(
-        model_path=model_path, frog_id=frog_id, curators=curators
-    )
-    df = cameo_curator.fva().to_df()
-    assert df.minimum.isna().all()
-    assert df.maximum.isna().all()
-    assert (df.status == "infeasible").all()
-
-
 def test_cobrapy_fva_failed_subproblem(monkeypatch: pytest.MonkeyPatch) -> None:
     """Check that a failing cobrapy FVA is solved subproblem by subproblem."""
     from cobra.exceptions import OptimizationError
 
     from fbc_curation.curator import cobrapy_curator
 
-    def fva_failing(*args, **kwargs):  # type: ignore
+    def fva_failing(*args, **kwargs):  # type: ignore[no-untyped-def]
         raise OptimizationError("Solver status is 'undefined'.")
 
     df_reference = curator.fva().to_df()

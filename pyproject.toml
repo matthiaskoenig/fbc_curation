@@ -43,6 +43,7 @@ dependencies = [
 	"pandas>=2.3.2",
     "rich>=14.1.0",
     "pydantic>=2.11.9",
+    "fbc_core>=0.1.1",
     "orjson>=3.11.3",
 	"cobra>=0.32.1",
     "optlang",
@@ -55,15 +56,14 @@ dev = [
 	"ruff>=0.13.1",
 	"pre-commit>=4.3.0",
 	"mypy>=1.18.2",
+    "ty>=1.3.0",
     "tox>=4.30.2",
-    "pytest>=8.4.2",
+    "pytest>=9.2.0",
     "pytest-cov>=7.0.0",
 ]
 docs = [
-    "mkdocs",
-    "mkdocstrings-python",
-    "mkdocs-material",
-    "mkdocs-jupyter",
+    "zensical>=0.1.5",
+    "mkdocstrings-python>=2.0.11",
 ]
 # HiGHS as LP solver; optlang exposes HiGHS through its `hybrid` interface,
 # which requires scipy and osqp in addition to highspy
@@ -91,3 +91,15 @@ path = "./src/fbc_curation/__init__.py"
 
 [tool.hatch.metadata]
 allow-direct-references = true
+
+[tool.ty.rules]
+# Every finding of this rule in this project, at the time of writing, was a third-party
+# annotation being narrower than the library it describes, and none was a defect of ours.
+# cobrapy types single_gene_deletion and its siblings as taking list[Gene | str], which
+# DictList[Gene] cannot satisfy because list is invariant in its element type, and pandas' own
+# stubs reject DataFrame(columns=[...]) with no data and DataFrame(x) where x is typed Any -
+# both of which pandas documents. It is a warning rather than an error for that reason, so it
+# stays visible without failing a build. Inline suppressions were tried first and are the wrong
+# tool: which line reports depends on the pandas version an environment resolves, so a comment
+# that is needed in one environment is an unused-directive warning in the next.
+invalid-argument-type = "warn"

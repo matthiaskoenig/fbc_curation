@@ -35,8 +35,15 @@ class BaseModel(PydanticBaseModel):
     )
 
     @model_validator(mode="before")
-    def change_nan_to_none(cls, values: dict[str, Any]) -> dict[str, Any]:
-        """Replace NaN with None for all fields."""
+    def change_nan_to_none(cls, values: Any) -> Any:
+        """Replace NaN with None for all fields.
+
+        A validator which runs `mode="before"` is handed whatever arrived, which is not always
+        a mapping: a field whose value is a plain string reaches this with that string, and
+        anything but a mapping has no fields to replace.
+        """
+        if not isinstance(values, dict):
+            return values
         for field, value in values.items():
             if isinstance(value, float) and np.isnan(value):
                 values[field] = None
