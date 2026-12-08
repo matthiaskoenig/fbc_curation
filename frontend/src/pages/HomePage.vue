@@ -3,12 +3,15 @@ import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import DropZone from "../components/DropZone.vue";
+import WorkerCount from "../components/WorkerCount.vue";
 import ExampleList from "../components/ExampleList.vue";
 import UrlField from "../components/UrlField.vue";
 import { loadExample, loadFromFile, loadFromUrl } from "../model/load";
 import { type ModelSource, SourceError, entryFromQuery } from "../model/source";
+import { useRunStore } from "../stores/run";
 
 const router = useRouter();
+const run = useRunStore();
 
 const source = ref<ModelSource | null>(null);
 const reason = ref<string | null>(null);
@@ -39,6 +42,16 @@ onMounted(() => {
     void open(() => loadExample(entry.id));
   }
 });
+
+/** Hands the model to the run, which the run page starts when it opens. */
+function compute(): void {
+  if (source.value === null) {
+    return;
+  }
+  run.reset();
+  run.source = source.value;
+  void router.push({ name: "run" });
+}
 
 const kilobytes = (text: string) => `${Math.round(new Blob([text]).size / 1024)} kB`;
 </script>
@@ -94,13 +107,16 @@ const kilobytes = (text: string) => `${Math.round(new Blob([text]).size / 1024)}
           &middot; {{ kilobytes(source.text) }} &middot; {{ source.origin }}
         </span>
       </p>
-      <button
-        type="button"
-        class="rounded-md bg-frog-600 px-4 py-2 text-sm font-medium text-white hover:bg-frog-700 focus:outline-2 focus:outline-offset-2 focus:outline-frog-500"
-        @click="router.push({ name: 'run' })"
-      >
-        Compute the FROG tables
-      </button>
+      <div class="flex items-center gap-4">
+        <WorkerCount />
+        <button
+          type="button"
+          class="rounded-md bg-frog-600 px-4 py-2 text-sm font-medium text-white hover:bg-frog-700 focus:outline-2 focus:outline-offset-2 focus:outline-frog-500"
+          @click="compute()"
+        >
+          Compute the FROG tables
+        </button>
+      </div>
     </div>
   </section>
 </template>

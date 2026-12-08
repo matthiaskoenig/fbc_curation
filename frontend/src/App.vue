@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from "vue-router";
+
+import ThemeToggle from "./components/ThemeToggle.vue";
 </script>
 
 <template>
@@ -14,9 +16,10 @@ import { RouterLink, RouterView } from "vue-router";
         >
           FROG
         </RouterLink>
-        <p class="text-sm text-slate-500 dark:text-slate-400">
+        <p class="flex-1 text-sm text-slate-500 dark:text-slate-400">
           reproducible curation, computed in your browser
         </p>
+        <ThemeToggle />
       </div>
     </header>
 

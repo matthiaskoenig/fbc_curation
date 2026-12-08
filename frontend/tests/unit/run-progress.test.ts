@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import { mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import RunProgress from "../../src/components/RunProgress.vue";
+import { useRunStore } from "../../src/stores/run";
+
+beforeEach(() => {
+  localStorage.clear();
+  setActivePinia(createPinia());
+});
+
+/** Mounts the component over a store put into the state the test is about. */
+function show(arrange: (store: ReturnType<typeof useRunStore>) => void) {
+  const store = useRunStore();
+  arrange(store);
+  return mount(RunProgress);
+}
+
+describe("RunProgress", () => {
+  it("shows one line per table", () => {
+    const page = show(() => {});
+    const lines = page.findAll("[data-table]");
+    expect(lines).toHaveLength(4);
+    expect(page.text()).toContain("objective");
+    expect(page.text()).toContain("flux variability");
+    expect(page.text()).toContain("reaction deletion");
+    expect(page.text()).toContain("gene deletion");
+  });
+
+  it("shows no percentage for a table that has not started", () => {
+    const page = show((store) => {
+      store.state = "running";
+    });
+    const waiting = page.get('[data-table="fva"]');
+    expect(waiting.text()).not.toContain("%");
+    expect(waiting.find("progress").exists()).toBe(false);
+  });
+
+  it("shows the row count of a finished table", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.tables.fva = { state: "done", rows: 95, seconds: 2.5 };
+    });
+    expect(page.get('[data-table="fva"]').text()).toContain("95");
+  });
+
+  it("says one row rather than 1 rows", () => {
+    const page = show((store) => {
+      store.state = "done";
+      store.tables.objective = { state: "done", rows: 1, seconds: 0.2 };
+    });
+    expect(page.get('[data-table="objective"]').text()).toContain("1 row ");
+    expect(page.get('[data-table="objective"]').text()).not.toContain("1 rows");
+  });
+
+  it("shows the elapsed time while running", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.elapsedSeconds = 12;
+    });
+    expect(page.text()).toMatch(/12/);
+  });
+
+  it("offers cancel only while running", () => {
+    const running = show((store) => {
+      store.state = "running";
+    });
+    expect(running.find("[data-cancel]").exists()).toBe(true);
+
+    const done = show((store) => {
+      store.state = "done";
+    });
+    expect(done.find("[data-cancel]").exists()).toBe(false);
+  });
+
+  it("shows the reason when the run fails", () => {
+    const page = show((store) => {
+      store.state = "failed";
+      store.reason = "the model carries no fbc package";
+    });
+    expect(page.text()).toContain("the model carries no fbc package");
+    expect(page.findAll("[data-table]")).toHaveLength(0);
+  });
+});
