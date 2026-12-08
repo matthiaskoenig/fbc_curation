@@ -12,6 +12,15 @@ import type { Column } from "../types/table";
 /** The four tables a FROG run produces. */
 export type TableName = "objective" | "fva" | "reactionDeletion" | "geneDeletion";
 
+/**
+ * How the module does its arithmetic.
+ *
+ * `float` is floating point, which is what a FROG report is normally produced in and what
+ * every other implementation uses. `exact` is rational arithmetic: the same answers without
+ * rounding, and far slower, which is worth it when a value sits on a tolerance.
+ */
+export type Arithmetic = "float" | "exact";
+
 /** What a cell can hold. `null` is a value the module had none of, never a zero. */
 export type Cell = string | number | null;
 
@@ -20,7 +29,7 @@ export type Row = Record<string, Cell>;
 
 /** A model analysed one whole table at a time. */
 export type Engine = {
-  run(table: TableName, modelText: string): Promise<Row[]>;
+  run(table: TableName, modelText: string, mode?: Arithmetic): Promise<Row[]>;
 };
 
 /** Anything the module refused, carrying the module's own words for why. */
@@ -53,16 +62,41 @@ export const COLUMNS: Record<TableName, Column[]> = {
     { key: "status", label: "status", numeric: false },
     { key: "minimum", label: "minimum", numeric: true },
     { key: "maximum", label: "maximum", numeric: true },
+    // Drawn on one scale for the whole table: a range drawn to its own width says nothing
+    // about how it compares with the row above it, which is what this table is read for.
+    {
+      key: "minimum",
+      id: "range",
+      to: "maximum",
+      label: "range (log scale)",
+      numeric: true,
+      render: "range",
+    },
   ],
   reactionDeletion: [
     { key: "id", label: "reaction", numeric: false },
     { key: "status", label: "status", numeric: false },
     { key: "value", label: "value", numeric: true },
+    // Against the objective's optimum, so a lethal deletion is visible at a glance.
+    {
+      key: "value",
+      id: "relative",
+      label: "relative to optimum",
+      numeric: true,
+      render: "fraction",
+    },
   ],
   geneDeletion: [
     { key: "id", label: "gene", numeric: false },
     { key: "status", label: "status", numeric: false },
     { key: "value", label: "value", numeric: true },
+    {
+      key: "value",
+      id: "relative",
+      label: "relative to optimum",
+      numeric: true,
+      render: "fraction",
+    },
   ],
 };
 
@@ -71,11 +105,15 @@ export const COLUMNS: Record<TableName, Column[]> = {
  * a parsed model handle the module does not offer yet (fbc-core#7). */
 type Algorithms = Awaited<ReturnType<typeof load>>;
 
-const CALLS: Record<TableName, (algorithms: Algorithms, modelText: string) => Promise<unknown>> = {
-  objective: (algorithms, modelText) => algorithms.fba(modelText),
-  fva: (algorithms, modelText) => algorithms.fva(modelText),
-  reactionDeletion: (algorithms, modelText) => algorithms.reactionDeletion(modelText),
-  geneDeletion: (algorithms, modelText) => algorithms.geneDeletion(modelText),
+const CALLS: Record<
+  TableName,
+  (algorithms: Algorithms, modelText: string, mode: Arithmetic) => Promise<unknown>
+> = {
+  objective: (algorithms, modelText, mode) => algorithms.fba(modelText, { mode }),
+  fva: (algorithms, modelText, mode) => algorithms.fva(modelText, { mode }),
+  reactionDeletion: (algorithms, modelText, mode) =>
+    algorithms.reactionDeletion(modelText, { mode }),
+  geneDeletion: (algorithms, modelText, mode) => algorithms.geneDeletion(modelText, { mode }),
 };
 
 /** Where the module is served from in a build. Exported so a worker need not know. */
@@ -99,9 +137,9 @@ export async function createEngine(
   }
 
   return {
-    async run(table, modelText) {
+    async run(table, modelText, mode = "float") {
       try {
-        return (await CALLS[table](algorithms, modelText)) as Row[];
+        return (await CALLS[table](algorithms, modelText, mode)) as Row[];
       } catch (cause) {
         throw new EngineError(reasonOf(cause), { cause });
       }

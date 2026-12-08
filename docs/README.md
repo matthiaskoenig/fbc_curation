@@ -96,7 +96,8 @@ Options:
 
 ### Website
 
-FROG can be easily executed via the website https://runfrog.de.
+FROG runs in the browser at <https://runfrog.de>, with nothing to install and nothing
+leaving the machine. See [the website](website.md) for what it offers.
 
 ### Python
 

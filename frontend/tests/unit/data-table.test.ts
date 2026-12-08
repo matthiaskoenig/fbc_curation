@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import DataTable from "../../src/components/DataTable.vue";
 import type { Row } from "../../src/engine/engine";
@@ -183,5 +183,46 @@ describe("DataTable", () => {
     await page.get("[data-filter]").setValue("no such reaction");
     expect(bodyRows(page)).toHaveLength(0);
     expect(page.text()).toMatch(/0 of 100/);
+  });
+});
+
+describe("downloading a table", () => {
+  it("offers a download when it was given a name to save under", () => {
+    const page = mount(DataTable, {
+      props: { rows: many(5), columns: COLUMNS, filename: "e_coli_core_fva.tsv" },
+      attachTo: document.body,
+    });
+    expect(page.get("[data-download]").attributes("data-download")).toBe("e_coli_core_fva.tsv");
+  });
+
+  it("offers none when there is no name, rather than one that saves as untitled", () => {
+    const page = mount(DataTable, {
+      props: { rows: many(5), columns: COLUMNS },
+      attachTo: document.body,
+    });
+    expect(page.find("[data-download]").exists()).toBe(false);
+  });
+
+  it("saves every row, not the ones the filter happens to show", async () => {
+    // What a person saves is the table the engine produced; the filter is a way of
+    // looking at it, not a way of cutting it down.
+    const saved: string[] = [];
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      void (blob as Blob).text().then((text) => saved.push(text));
+      return "blob:stub";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+
+    const page = mount(DataTable, {
+      props: { rows: many(5), columns: COLUMNS, filename: "t.tsv" },
+      attachTo: document.body,
+    });
+    await page.get("[data-filter]").setValue("R_00001");
+    expect(page.get("[data-count]").text()).toBe("1 of 5");
+
+    await page.get("[data-download]").trigger("click");
+    await Promise.resolve();
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(saved[0]!.trim().split("\n")).toHaveLength(6);
   });
 });

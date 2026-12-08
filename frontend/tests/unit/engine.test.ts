@@ -100,3 +100,19 @@ describe("the engine", () => {
     expect(COLUMNS.objective.map((column) => column.key)).not.toContain("fluxes");
   });
 });
+
+describe("the drawn columns", () => {
+  it("says in the flux variability header that its scale is not linear", () => {
+    // A bar a reader takes for linear would have them reading ratios off a log scale.
+    const range = COLUMNS.fva.find((column) => column.render === "range");
+    expect(range?.label).toMatch(/log/iu);
+  });
+
+  it("draws a deletion against the optimum rather than against its own column alone", () => {
+    for (const table of ["reactionDeletion", "geneDeletion"] as const) {
+      const drawn = COLUMNS[table].find((column) => column.render === "fraction");
+      expect(drawn?.key).toBe("value");
+      expect(drawn?.label).toMatch(/optimum/iu);
+    }
+  });
+});

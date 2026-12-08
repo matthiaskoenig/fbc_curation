@@ -81,3 +81,28 @@ test("the content security policy raises no violation", async ({ page }) => {
   expect(violations).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("a finished table saves as TSV", async ({ page }) => {
+  await page.goto("/?example=e_coli_core");
+  await page.getByRole("button", { name: "Compute the FROG tables" }).click();
+  await expect(page.getByRole("tab", { name: "Flux variability" })).toBeVisible({
+    timeout: 120_000,
+  });
+  await page.getByRole("tab", { name: "Flux variability" }).click();
+
+  const download = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("[data-download]").click(),
+  ]).then(([event]) => event);
+
+  expect(download.suggestedFilename()).toBe("e_coli_core_fva.tsv");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) {
+    chunks.push(Buffer.from(chunk));
+  }
+  const text = Buffer.concat(chunks).toString("utf8");
+  // The header the engine's own column names make, and every row of the table.
+  expect(text.split("\n")[0]).toBe("reaction\tflux\tstatus\tminimum\tmaximum");
+  expect(text.trim().split("\n")).toHaveLength(96);
+});

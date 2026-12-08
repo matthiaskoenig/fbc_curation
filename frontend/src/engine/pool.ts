@@ -126,7 +126,12 @@ export function createPool({ workers, spawn }: { workers: number; spawn: () => W
             give(worker);
           };
 
-          const request: ToWorker = { id: task.id, table: task.table, modelText };
+          const request: ToWorker = {
+            id: task.id,
+            table: task.table,
+            modelText,
+            mode: task.mode,
+          };
           worker.postMessage(request);
         }
 

@@ -5,7 +5,8 @@ import { useRouter } from "vue-router";
 
 import RunProgress from "../components/RunProgress.vue";
 import TableTabs, { type Tab } from "../components/TableTabs.vue";
-import { COLUMNS, type TableName } from "../engine/engine";
+import { tabsFor } from "./tabs";
+import { ARCHIVE_ISSUE_URL } from "../build";
 import { useRunStore } from "../stores/run";
 
 const router = useRouter();
@@ -24,25 +25,20 @@ onMounted(() => {
   }
 });
 
-const LABELS: Record<TableName, string> = {
-  objective: "Objective",
-  fva: "Flux variability",
-  reactionDeletion: "Reaction deletion",
-  geneDeletion: "Gene deletion",
-};
+/**
+ * The objective's optimum, which the deletion tables are drawn against.
+ *
+ * It comes from the objective table the same run produced, so the drawing compares a model
+ * with itself rather than with a number from anywhere else.
+ */
+const optimum = computed<number | undefined>(() => {
+  const value = run.results.get("objective")?.[0]?.value;
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+});
 
-/** A tab per table, each holding its rows once its task has finished. */
+/** A tab per task of the run, built where it can be tested on its own. */
 const tabs = computed<Tab[]>(() =>
-  (Object.keys(LABELS) as TableName[]).map((table) => ({
-    key: table,
-    label: LABELS[table],
-    rows: run.results.get(table) ?? null,
-    columns: COLUMNS[table],
-    pending:
-      run.tables[table].state === "running"
-        ? "Computing this table."
-        : "Waiting for the tables before it.",
-  })),
+  tabsFor(run.tables, run.results, optimum.value, source.value?.filename),
 );
 
 function again(): void {
@@ -64,6 +60,22 @@ function again(): void {
     <RunProgress class="mt-8" />
 
     <TableTabs v-if="state === 'done'" class="mt-10" :tabs="tabs" />
+
+    <!-- The tables are what this page has: it can hand them over as they came from the
+         engine. A FROG archive is the format's files, its metadata and a manifest, and
+         that is assembled once, in the engine, rather than a second time here. -->
+    <p
+      v-if="state === 'done'"
+      data-archive
+      class="mt-6 max-w-prose text-xs text-slate-500 dark:text-slate-400"
+    >
+      Each table saves as TSV from its own tab, exactly as the engine returned it. A whole FROG
+      report as an OMEX archive is not offered yet: the archive is being built in
+      <a :href="ARCHIVE_ISSUE_URL" class="text-frog-700 hover:underline dark:text-frog-300"
+        >fbc-core</a
+      >, so that Rust, Python and this page all write the same one. Until then the
+      <code class="font-mono">runfrog</code> command line tool writes it.
+    </p>
 
     <div v-if="state === 'failed' || state === 'cancelled'" class="mt-6 flex gap-3">
       <button

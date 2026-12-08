@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
+import ArithmeticChoice from "../components/ArithmeticChoice.vue";
 import DropZone from "../components/DropZone.vue";
 import WorkerCount from "../components/WorkerCount.vue";
 import ExampleList from "../components/ExampleList.vue";
@@ -9,6 +10,7 @@ import UrlField from "../components/UrlField.vue";
 import { loadExample, loadFromFile, loadFromUrl } from "../model/load";
 import { type ModelSource, SourceError, entryFromQuery } from "../model/source";
 import { useRunStore } from "../stores/run";
+import { DOCS_URL } from "../build";
 
 const router = useRouter();
 const run = useRunStore();
@@ -65,58 +67,120 @@ const kilobytes = (text: string) => `${Math.round(new Blob([text]).size / 1024)}
       Open an SBML model with the fbc package and this page computes its four FROG tables: the
       objective value, flux variability, and single reaction and gene deletions. The whole analysis
       runs here, in your browser.
+      <a :href="DOCS_URL" data-docs class="text-frog-700 hover:underline dark:text-frog-300"
+        >What a FROG report is, and how to read it.</a
+      >
     </p>
 
-    <div class="mt-10 space-y-10">
-      <DropZone @file="(file) => open(() => loadFromFile(file))" />
-
-      <div class="grid gap-10 sm:grid-cols-2">
-        <div>
-          <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">From a link</h2>
-          <p class="mt-1 mb-3 text-xs text-slate-500 dark:text-slate-400">
-            The host has to permit reads from another site, which not every one does.
-          </p>
-          <UrlField :busy="busy" @submit="(url) => open(() => loadFromUrl(url))" />
-        </div>
-
-        <div>
-          <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Or an example</h2>
-          <p class="mt-1 mb-3 text-xs text-slate-500 dark:text-slate-400">
-            These ship with the page, so they open without a network request.
-          </p>
-          <ExampleList @choose="(id) => open(() => loadExample(id))" />
-        </div>
-      </div>
-    </div>
-
-    <p
-      v-if="reason !== null"
-      role="alert"
-      class="mt-8 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
-    >
-      {{ reason }}
-    </p>
-
-    <div
-      v-if="source !== null"
-      class="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-900"
-    >
-      <p class="text-sm text-slate-700 dark:text-slate-200">
-        <span class="font-medium">{{ source.filename }}</span>
-        <span class="text-slate-500 dark:text-slate-400">
-          &middot; {{ kilobytes(source.text) }} &middot; {{ source.origin }}
-        </span>
-      </p>
-      <div class="flex items-center gap-4">
-        <WorkerCount />
-        <button
-          type="button"
-          class="rounded-md bg-frog-600 px-4 py-2 text-sm font-medium text-white hover:bg-frog-700 focus:outline-2 focus:outline-offset-2 focus:outline-frog-500"
-          @click="compute()"
+    <!-- Step 1 -->
+    <section data-step="model" class="mt-12">
+      <h2
+        class="flex items-baseline gap-2.5 text-lg font-semibold text-slate-900 dark:text-slate-100"
+      >
+        <span
+          class="flex size-6 shrink-0 items-center justify-center rounded-full bg-frog-600 text-sm font-semibold text-white"
+          >1</span
         >
-          Compute the FROG tables
-        </button>
+        Provide a model
+      </h2>
+
+      <div class="mt-5 space-y-8 border-l border-slate-200 pl-8 dark:border-slate-800">
+        <DropZone @file="(file) => open(() => loadFromFile(file))" />
+
+        <div class="grid gap-8 sm:grid-cols-2">
+          <div>
+            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">From a link</h3>
+            <p class="mt-1 mb-3 text-xs text-slate-500 dark:text-slate-400">
+              The host has to permit reads from another site, which not every one does.
+            </p>
+            <UrlField :busy="busy" @submit="(url) => open(() => loadFromUrl(url))" />
+          </div>
+
+          <div>
+            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Or an example</h3>
+            <p class="mt-1 mb-3 text-xs text-slate-500 dark:text-slate-400">
+              These ship with the page, so they open without a network request.
+            </p>
+            <ExampleList @choose="(id) => open(() => loadExample(id))" />
+          </div>
+        </div>
+
+        <p
+          v-if="reason !== null"
+          role="alert"
+          class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          {{ reason }}
+        </p>
+
+        <p
+          v-if="source !== null"
+          data-opened
+          class="rounded-md border border-frog-200 bg-frog-50 px-4 py-3 text-sm text-slate-700 dark:border-frog-800 dark:bg-frog-950/30 dark:text-slate-200"
+        >
+          <span class="font-medium">{{ source.filename }}</span>
+          <span class="text-slate-500 dark:text-slate-400">
+            &middot; {{ kilobytes(source.text) }} &middot; {{ source.origin }}
+          </span>
+        </p>
       </div>
-    </div>
+    </section>
+
+    <!-- Step 2 -->
+    <section data-step="run" class="mt-12">
+      <h2
+        class="flex items-baseline gap-2.5 text-lg font-semibold text-slate-900 dark:text-slate-100"
+      >
+        <span
+          class="flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+          :class="
+            source === null
+              ? 'bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+              : 'bg-frog-600 text-white'
+          "
+          >2</span
+        >
+        Run the analysis
+      </h2>
+
+      <div
+        class="mt-5 border-l border-slate-200 pl-8 dark:border-slate-800"
+        :class="source === null ? 'opacity-60' : ''"
+      >
+        <div class="grid items-start gap-8 sm:grid-cols-2">
+          <ArithmeticChoice />
+          <WorkerCount />
+        </div>
+
+        <div class="mt-8 flex flex-wrap items-center gap-4">
+          <button
+            data-compute
+            type="button"
+            :disabled="source === null"
+            class="rounded-md bg-frog-600 px-4 py-2 text-sm font-medium text-white hover:bg-frog-700 focus:outline-2 focus:outline-offset-2 focus:outline-frog-500 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
+            @click="compute()"
+          >
+            Compute the FROG tables
+          </button>
+          <p v-if="source === null" class="text-sm text-slate-500 dark:text-slate-400">
+            Open a model first.
+          </p>
+        </div>
+
+        <!-- A cobrapy report cannot be produced in a page: cobrapy is Python, and this page
+             has no Python in it. Saying where it can be produced is more use than silence. -->
+        <p
+          data-cobrapy
+          class="mt-8 max-w-prose rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+        >
+          This page runs the fbc-core engine. A cobrapy report, and a comparison of the two, is
+          produced from the command line with <code class="font-mono">runfrog</code>; the
+          <a :href="DOCS_URL" class="text-frog-700 hover:underline dark:text-frog-300"
+            >documentation</a
+          >
+          shows how to install it and what the options are.
+        </p>
+      </div>
+    </section>
   </section>
 </template>

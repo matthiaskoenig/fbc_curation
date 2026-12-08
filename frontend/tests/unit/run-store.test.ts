@@ -66,6 +66,7 @@ describe("the run", () => {
       "waiting",
       "waiting",
     ]);
+    expect(Object.keys(store.tables)).toHaveLength(4);
   });
 
   it("is running once start is called", async () => {
@@ -85,9 +86,9 @@ describe("the run", () => {
     void store.start(SOURCE);
     await tick();
     pool.started("fva");
-    expect(store.tables.fva.state).toBe("running");
+    expect(store.tables["fva"]!.state).toBe("running");
     pool.finished("fva", 95, 2.5);
-    expect(store.tables.fva).toEqual({ state: "done", rows: 95, seconds: 2.5 });
+    expect(store.tables["fva"]).toMatchObject({ state: "done", rows: 95, seconds: 2.5 });
   });
 
   it("is done when all four tables are done", async () => {
@@ -116,7 +117,7 @@ describe("the run", () => {
     await running;
     expect(store.state).toBe("failed");
     expect(store.reason).toBe("the model carries no fbc package");
-    expect(store.tables.objective).toEqual({ state: "done", rows: 1, seconds: 0.2 });
+    expect(store.tables["objective"]).toMatchObject({ state: "done", rows: 1, seconds: 0.2 });
   });
 
   it("is cancelled after cancel, and holds no results", async () => {
@@ -192,7 +193,7 @@ describe("the run", () => {
 
     expect(store.state).toBe("running");
     expect(store.results.size).toBe(0);
-    expect(store.tables.geneDeletion.rows).toBe(0);
+    expect(store.tables["geneDeletion"]!.rows).toBe(0);
     expect(store.source?.filename).toBe("other.xml");
   });
 
@@ -241,6 +242,38 @@ describe("the run", () => {
     expect(store.workersChosen).toBe(8);
   });
 
+  it("tracks each table of each arithmetic separately when both are asked for", async () => {
+    const pool = stubPool();
+    const store = useRunStore();
+    store.poolFactory = pool.createPool;
+    useSettingsStore().arithmetic = "both";
+    void store.start(SOURCE);
+    await tick();
+
+    expect(Object.keys(store.tables)).toHaveLength(8);
+    pool.started("fva");
+    pool.finished("fva", 95, 1);
+    pool.started("fva:exact");
+    expect(store.tables["fva"]!.state).toBe("done");
+    expect(store.tables["fva:exact"]!.state).toBe("running");
+    expect(store.tables["fva:exact"]!.mode).toBe("exact");
+    expect(store.tables["fva:exact"]!.table).toBe("fva");
+  });
+
+  it("tracks four tables when one arithmetic is asked for", async () => {
+    const pool = stubPool();
+    const store = useRunStore();
+    store.poolFactory = pool.createPool;
+    void store.start(SOURCE);
+    await tick();
+    expect(Object.keys(store.tables)).toEqual([
+      "objective",
+      "fva",
+      "reactionDeletion",
+      "geneDeletion",
+    ]);
+  });
+
   it("can be reset and run again", async () => {
     const pool = stubPool();
     const store = useRunStore();
@@ -255,7 +288,7 @@ describe("the run", () => {
     expect(store.state).toBe("idle");
     expect(store.results.size).toBe(0);
     expect(store.source).toBeNull();
-    expect(store.tables.fva.state).toBe("waiting");
+    expect(store.tables["fva"]!.state).toBe("waiting");
 
     const again = stubPool();
     store.poolFactory = again.createPool;
