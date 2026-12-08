@@ -149,16 +149,3 @@ export function createPool({ workers, spawn }: { workers: number; spawn: () => W
 export function spawnWorker(): Worker {
   return new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 }
-
-/**
- * How many workers to run by default.
- *
- * `hardwareConcurrency` counts logical cores. Leaving one for the page itself keeps the
- * progress display responsive while the run is going, and the plan has four tasks in this
- * milestone, so more than four would idle.
- */
-export function defaultWorkers(tasks: number): number {
-  const cores = navigator.hardwareConcurrency;
-  const usable = typeof cores === "number" && cores > 1 ? cores - 1 : 1;
-  return Math.max(1, Math.min(usable, tasks));
-}
