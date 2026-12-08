@@ -7,6 +7,8 @@
 
 import {
   type Arithmetic,
+  type ArchiveContents,
+  type ArchiveToWrite,
   type Engine,
   type ModelShape,
   type TableName,
@@ -33,26 +35,46 @@ export type RunMessage = {
  */
 export type DescribeMessage = { kind: "describe"; id: string; modelText: string };
 
-export type ToWorker = RunMessage | DescribeMessage;
+/** Build a COMBINE archive. Here for the same reason: the module is megabytes. */
+export type WriteArchiveMessage = { kind: "writeArchive"; id: string; spec: ArchiveToWrite };
+
+/** Read a COMBINE archive: the model it is about and every FROG report in it. */
+export type ReadArchiveMessage = { kind: "readArchive"; id: string; bytes: Uint8Array };
+
+export type ToWorker = RunMessage | DescribeMessage | WriteArchiveMessage | ReadArchiveMessage;
 export type FromWorker =
   | { id: string; rows: unknown[] }
   | { id: string; shape: ModelShape }
+  | { id: string; archive: Uint8Array }
+  | { id: string; contents: ArchiveContents }
   | { id: string; error: string };
 
 let engine: Promise<Engine> | undefined;
 
 self.onmessage = async (event: MessageEvent<ToWorker>) => {
   const message = event.data;
-  const { id, modelText } = message;
+  const { id } = message;
   try {
     engine ??= createEngine();
     if (message.kind === "describe") {
-      const shape = await (await engine).describe(modelText);
+      const shape = await (await engine).describe(message.modelText);
       const answer: FromWorker = { id, shape };
       self.postMessage(answer);
       return;
     }
-    const { table, mode, subset } = message;
+    if (message.kind === "writeArchive") {
+      const archive = await (await engine).writeArchive(message.spec);
+      const answer: FromWorker = { id, archive };
+      self.postMessage(answer);
+      return;
+    }
+    if (message.kind === "readArchive") {
+      const contents = await (await engine).readArchive(message.bytes);
+      const answer: FromWorker = { id, contents };
+      self.postMessage(answer);
+      return;
+    }
+    const { table, modelText, mode, subset } = message;
     const rows = await (await engine).run(table, modelText, mode, subset);
     const answer: FromWorker = { id, rows };
     self.postMessage(answer);

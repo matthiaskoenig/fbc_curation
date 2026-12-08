@@ -47,10 +47,66 @@ export type ModelShape = {
   species: number;
 };
 
+/** One FROG report to put in an archive: where it goes, what made it, and its four tables. */
+export type ReportToWrite = {
+  /** The directory it goes in, under `./FROG`. The curator's name. */
+  key: string;
+  /** What produced it. The engine fills in the model's name and digests itself. */
+  metadata: Record<string, unknown>;
+  objective: Row[];
+  fva: Row[];
+  reaction_deletion: Row[];
+  gene_deletion: Row[];
+};
+
+/** What to build an archive from. */
+export type ArchiveToWrite = {
+  /** The name the model gets inside the archive. */
+  filename: string;
+  model: string;
+  reports: ReportToWrite[];
+  /** Archive bytes to add the reports to, rather than starting a new archive. */
+  into?: Uint8Array | null;
+};
+
+/** A FROG report an archive held, as the engine reports it. */
+export type ReportInArchive = {
+  key: string;
+  location: string;
+  report: {
+    metadata: Record<string, unknown> & { frog_id?: string; model_filename?: string };
+    objective: Row[];
+    fva: Row[];
+    reaction_deletion: Row[];
+    gene_deletion: Row[];
+  };
+};
+
+/** What an archive holds. */
+export type ArchiveContents = {
+  filename: string;
+  model: string;
+  reports: ReportInArchive[];
+};
+
 /** A model analysed a table, or a piece of a table, at a time. */
 export type Engine = {
   /** What the model holds. One read of the document and no linear programme. */
   describe(modelText: string): Promise<ModelShape>;
+  /**
+   * Writes a FROG report, or several, into a COMBINE archive.
+   *
+   * Where each file goes, what declares it, which entry is the master, and the model's own
+   * name and digests are the engine's decisions. The page hands over rows and gets bytes.
+   */
+  writeArchive(spec: ArchiveToWrite): Promise<Uint8Array>;
+  /**
+   * Reads a COMBINE archive: the model it is about, and every FROG report in it.
+   *
+   * What counts as a report is read from the manifest's format URIs, which is how the FROG
+   * specification says one is found. The page never matches a filename.
+   */
+  readArchive(bytes: Uint8Array): Promise<ArchiveContents>;
   /**
    * One table, or the rows of it named by `subset`.
    *
@@ -198,6 +254,27 @@ export async function createEngine(
           activeObjective: described.active_objective,
           species: described.species,
         };
+      } catch (cause) {
+        throw new EngineError(reasonOf(cause), { cause });
+      }
+    },
+
+    async writeArchive(spec) {
+      try {
+        return await algorithms.writeArchive({
+          filename: spec.filename,
+          model: spec.model,
+          reports: spec.reports as never,
+          into: spec.into ?? null,
+        });
+      } catch (cause) {
+        throw new EngineError(reasonOf(cause), { cause });
+      }
+    },
+
+    async readArchive(bytes) {
+      try {
+        return (await algorithms.readArchive(bytes)) as ArchiveContents;
       } catch (cause) {
         throw new EngineError(reasonOf(cause), { cause });
       }

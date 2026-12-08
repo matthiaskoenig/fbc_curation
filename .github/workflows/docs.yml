@@ -52,7 +52,14 @@ jobs:
 
       # One directory holds both: the application at the root, the documentation under docs/.
       # The script refuses rather than letting one hide a file of the other.
-      - run: node frontend/scripts/assemble-pages.mjs --app frontend/dist --docs site --out pages
+      #
+      # The domain writes a CNAME file beside them. Pages takes the custom domain from the
+      # repository setting when a workflow publishes, so this does not set it; it keeps the
+      # tree self-describing, and it is what the setting has to agree with. The apex and www
+      # both resolve to Pages, and the certificate is Pages' own.
+      - run: >
+          node frontend/scripts/assemble-pages.mjs
+          --app frontend/dist --docs site --out pages --domain runfrog.de
 
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -12,7 +12,8 @@ import { DownloadIcon } from "@lucide/vue";
 
 import { ARCHIVE_ISSUE_URL } from "../build";
 import { archiveFilename, saveBytes } from "../model/tsv";
-import { writeArchive } from "../model/omex";
+import { archiveToWrite } from "../model/archive";
+import { writeArchive } from "../engine/pool";
 import type { Arithmetic } from "../engine/engine";
 import { useRunStore } from "../stores/run";
 
@@ -84,17 +85,19 @@ async function saveArchive(): Promise<void> {
   }
   saving.value = true;
   try {
-    const bytes = await writeArchive({
-      model: model.text,
-      filename: model.filename,
-      results: run.results,
-      reports: arithmetics.value.map((mode) => ({
-        curator: mode === "float" ? "fbc-core" : "fbc-core-exact",
-        arithmetic: mode,
-        suffix: mode === "float" ? "" : `:${mode}`,
-      })),
-      fractionOfOptimum: 1,
-    });
+    const bytes = await writeArchive(
+      archiveToWrite({
+        model: model.text,
+        filename: model.filename,
+        results: run.results,
+        reports: arithmetics.value.map((mode) => ({
+          curator: mode === "float" ? "fbc-core" : "fbc-core-exact",
+          arithmetic: mode,
+          suffix: mode === "float" ? "" : `:${mode}`,
+        })),
+        fractionOfOptimum: 1,
+      }),
+    );
     saveBytes(archiveName.value, bytes, "application/zip");
   } finally {
     saving.value = false;

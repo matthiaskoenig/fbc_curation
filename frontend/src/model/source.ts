@@ -1,4 +1,4 @@
-import type { FoundReport } from "./omex";
+import type { FoundReport } from "./archive";
 
 /** Where a model came from, which the page shows so a visitor can tell one run from another. */
 export type Origin = "upload" | "url" | "example";
