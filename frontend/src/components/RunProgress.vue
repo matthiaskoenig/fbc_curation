@@ -5,10 +5,20 @@ import { storeToRefs } from "pinia";
 import { computed } from "vue";
 
 import type { TableName } from "../engine/engine";
-import { useRunStore } from "../stores/run";
+import { remainingSeconds, useRunStore } from "../stores/run";
 
 const run = useRunStore();
-const { state, tables, reason, elapsedSeconds, workersChosen, workersUsed } = storeToRefs(run);
+const {
+  state,
+  tables,
+  reason,
+  elapsedSeconds,
+  secondsRemaining,
+  rowsDone,
+  rowsPlanned,
+  workersChosen,
+  workersUsed,
+} = storeToRefs(run);
 
 /** What each table is called on the page. The keys are the module's, these are the reader's. */
 const LABELS: Record<TableName, string> = {
@@ -19,44 +29,73 @@ const LABELS: Record<TableName, string> = {
 };
 
 /**
- * How far along the run is: tables finished, out of tables planned.
+ * One row per table, in the order the plan put them.
  *
- * This is the only progress there is to report. The module answers a table whole and says
- * nothing while it works, so a bar that crept along inside a table would be a number the
- * page invented. Finer progress needs the reaction and gene lists, so a table can be split
- * across workers and each piece reported - fbc-core issue 7.
- */
-const done = computed(() => rows.value.filter((row) => row.state === "done").length);
-const planned = computed(() => rows.value.length);
-const percent = computed(() => (planned.value === 0 ? 0 : (done.value / planned.value) * 100));
-
-/**
- * One row per task, in the order the plan put them.
- *
- * A run in both arithmetics has two of each table, so the rows come from the store's task
+ * A run in both arithmetics has two of each table, so the rows come from the store's table
  * list rather than from the four table names.
  */
 const rows = computed(() =>
-  Object.entries(tables.value).map(([id, progress]) => ({ id, ...progress })),
+  Object.entries(tables.value).map(([id, progress]) => ({
+    id,
+    ...progress,
+    percent: fraction(progress.rows, progress.planned),
+    left: remainingSeconds(progress),
+  })),
 );
 
 /**
- * Seconds, to one decimal under a minute and as minutes above it.
+ * How far along the run is: rows answered, out of rows the model has.
  *
- * There is no percentage anywhere. The module reports a table as finished or not, with
- * nothing in between, so a bar would be an invention and a visitor would read it as fact.
+ * Rows rather than tables, because the engine is asked for each table in pieces and answers
+ * a piece at a time. The denominator is not a guess: the engine lists the reactions and the
+ * gene products before the run starts, so the page knows how many rows there will be before
+ * it has any of them.
  */
+const percent = computed(() => fraction(rowsDone.value, rowsPlanned.value));
+
+function fraction(done: number, planned: number): number {
+  return planned === 0 ? 0 : Math.min(100, (done / planned) * 100);
+}
+
 /** "1 row", "95 rows". A count the page gets wrong reads as a count it did not check. */
 function rowCount(rows: number): string {
   return `${rows} row${rows === 1 ? "" : "s"}`;
 }
 
+/** Seconds, to one decimal under a minute and as minutes above it. */
 function duration(seconds: number): string {
   if (seconds < 60) {
     return `${seconds.toFixed(1)} s`;
   }
   const minutes = Math.floor(seconds / 60);
   return `${minutes} min ${Math.round(seconds - minutes * 60)} s`;
+}
+
+/**
+ * How much longer, in words, rounded to what the number is actually worth.
+ *
+ * A measured rate over a few dozen rows does not justify a tenth of a second, and a reader
+ * who is told "about 2 min" and waits 1 min 50 has been told the truth. Under five seconds
+ * it says so without a number at all: by the time it were read it would be over.
+ */
+function remaining(seconds: number): string {
+  if (seconds < 5) {
+    return "a moment";
+  }
+  if (seconds < 20) {
+    return `about ${Math.round(seconds)} s`;
+  }
+  if (seconds < 60) {
+    // Past twenty seconds the single second is below what a measured rate is worth, and a
+    // round number reads as the estimate it is rather than as a countdown.
+    return `about ${Math.round(seconds / 5) * 5} s`;
+  }
+  const minutes = seconds / 60;
+  if (minutes < 10) {
+    const half = Math.round(minutes * 2) / 2;
+    return `about ${half} min`;
+  }
+  return `about ${Math.round(minutes)} min`;
 }
 </script>
 
@@ -75,10 +114,10 @@ function duration(seconds: number): string {
         v-if="state === 'running' || state === 'done'"
         data-progress
         role="progressbar"
-        :aria-valuenow="done"
+        :aria-valuenow="rowsDone"
         aria-valuemin="0"
-        :aria-valuemax="planned"
-        :aria-label="`${done} of ${planned} tables computed`"
+        :aria-valuemax="rowsPlanned"
+        :aria-label="`${rowsDone} of ${rowsPlanned} rows computed`"
         class="mb-7"
       >
         <div class="relative">
@@ -101,8 +140,19 @@ function duration(seconds: number): string {
             <FrogIcon class="size-5" />
           </span>
         </div>
-        <p class="mt-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-          {{ done }} of {{ planned }} tables
+        <p
+          class="mt-1.5 flex flex-wrap justify-between gap-x-4 text-xs text-slate-500 tabular-nums dark:text-slate-400"
+        >
+          <span>{{ rowsDone }} of {{ rowsPlanned }} rows</span>
+          <!-- The estimate appears once there is something to base it on, and not before:
+               a number offered before the first piece landed would be a guess wearing the
+               clothes of a measurement. -->
+          <span v-if="state === 'running'" data-remaining>
+            <template v-if="secondsRemaining !== null">
+              {{ remaining(secondsRemaining) }} left
+            </template>
+            <template v-else>estimating how long this will take</template>
+          </span>
         </p>
       </div>
 
@@ -139,15 +189,20 @@ function duration(seconds: number): string {
               />
             </span>
             <span class="text-slate-800 dark:text-slate-200">{{ LABELS[row.table] }}</span>
-            <!-- A table being computed says so by moving, not by a percentage: the module
-                 reports nothing between starting a table and finishing it. -->
+            <!-- A table being computed shows how far along it is. Its rows are asked for in
+                 pieces, so this is rows answered over rows the table has, not an animation
+                 standing in for a number the page does not have. -->
             <span
               v-if="row.state === 'running'"
               data-working
               aria-hidden="true"
               class="mt-2 block h-1 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
             >
-              <span class="block h-full w-1/3 animate-working rounded-full bg-frog-500" />
+              <span
+                class="block h-full rounded-full bg-frog-500 transition-[width] duration-300 ease-out"
+                :class="row.rows === 0 ? 'w-1/3 animate-working' : ''"
+                :style="row.rows === 0 ? undefined : { width: `${row.percent}%` }"
+              />
             </span>
             <!-- Floating point is the ordinary case and goes unlabelled; exact arithmetic
                  is the choice worth naming on the row it applies to. -->
@@ -162,9 +217,14 @@ function duration(seconds: number): string {
             <template v-if="row.state === 'done'">
               {{ rowCount(row.rows) }} &middot; {{ duration(row.seconds) }}
             </template>
-            <template v-else-if="row.state === 'running'">running</template>
+            <template v-else-if="row.state === 'running'">
+              {{ row.rows }} of {{ row.planned
+              }}<template v-if="row.left !== null">
+                &middot; {{ remaining(row.left / Math.max(1, workersUsed)) }}
+              </template>
+            </template>
             <template v-else-if="row.state === 'stopped'">stopped</template>
-            <template v-else>waiting</template>
+            <template v-else>{{ rowCount(row.planned) }} to do</template>
           </span>
         </li>
       </ul>
