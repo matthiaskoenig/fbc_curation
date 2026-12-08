@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 
 import RunProgress from "../components/RunProgress.vue";
+import TableTabs, { type Tab } from "../components/TableTabs.vue";
+import { COLUMNS, type TableName } from "../engine/engine";
 import { useRunStore } from "../stores/run";
 
 const router = useRouter();
@@ -22,6 +24,27 @@ onMounted(() => {
   }
 });
 
+const LABELS: Record<TableName, string> = {
+  objective: "Objective",
+  fva: "Flux variability",
+  reactionDeletion: "Reaction deletion",
+  geneDeletion: "Gene deletion",
+};
+
+/** A tab per table, each holding its rows once its task has finished. */
+const tabs = computed<Tab[]>(() =>
+  (Object.keys(LABELS) as TableName[]).map((table) => ({
+    key: table,
+    label: LABELS[table],
+    rows: run.results.get(table) ?? null,
+    columns: COLUMNS[table],
+    pending:
+      run.tables[table].state === "running"
+        ? "Computing this table."
+        : "Waiting for the tables before it.",
+  })),
+);
+
 function again(): void {
   if (source.value !== null) {
     void run.start(source.value);
@@ -39,6 +62,8 @@ function again(): void {
     </div>
 
     <RunProgress class="mt-8" />
+
+    <TableTabs v-if="state === 'done'" class="mt-10" :tabs="tabs" />
 
     <div v-if="state === 'failed' || state === 'cancelled'" class="mt-6 flex gap-3">
       <button
