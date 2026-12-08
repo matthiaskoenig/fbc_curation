@@ -25,6 +25,9 @@ FROG can be run three ways:
   them. Start here to install.
 - **[Python](python.md)** - programmatically, with `run_frog`.
 
+The `fbc-core` implementation alone can also be run from [Rust](rust.md) and from
+[JavaScript](javascript.md).
+
 Two implementations produce the reports:
 [`cobrapy`](https://github.com/opencobra/cobrapy), constraint-based reconstruction and analysis
 in Python, and [`fbc-core`](https://github.com/matthiaskoenig/fbc-core), a Rust engine for the
