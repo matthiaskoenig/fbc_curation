@@ -50,7 +50,7 @@ does the solving.
 
 A cobrapy report cannot be produced in a browser, because cobrapy is Python. To get one,
 and a comparison of cobrapy against fbc-core, use the `runfrog` command line tool described
-in the [overview](README.md#command-line-tool).
+in [the command line tool](cli.md).
 
 ## The tables
 

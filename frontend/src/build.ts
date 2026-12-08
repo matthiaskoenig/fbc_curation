@@ -17,6 +17,14 @@ export const DOI_URL = "https://doi.org/10.5281/zenodo.3708271";
 export const DOCS_URL = "./docs/";
 
 /**
+ * The command line tool's page, which is where installation lives.
+ *
+ * A cobrapy report cannot be produced in a page, so the page points at the one place it can
+ * be: naming the section rather than the documentation's front door saves a visitor a hunt.
+ */
+export const CLI_DOCS_URL = "./docs/cli/";
+
+/**
  * The version of the package the page ships with, read from `src/fbc_curation/__init__.py`
  * by the `define` of `vite.config.ts`. One number, moved by bump-my-version.
  */

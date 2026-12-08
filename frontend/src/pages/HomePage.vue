@@ -10,7 +10,7 @@ import UrlField from "../components/UrlField.vue";
 import { loadExample, loadFromFile, loadFromUrl } from "../model/load";
 import { type ModelSource, SourceError, entryFromQuery } from "../model/source";
 import { useRunStore } from "../stores/run";
-import { DOCS_URL } from "../build";
+import { CLI_DOCS_URL, DOCS_URL } from "../build";
 
 const router = useRouter();
 const run = useRunStore();
@@ -175,7 +175,7 @@ const kilobytes = (text: string) => `${Math.round(new Blob([text]).size / 1024)}
         >
           This page runs the fbc-core engine. A cobrapy report, and a comparison of the two, is
           produced from the command line with <code class="font-mono">runfrog</code>; the
-          <a :href="DOCS_URL" class="text-frog-700 hover:underline dark:text-frog-300"
+          <a :href="CLI_DOCS_URL" class="text-frog-700 hover:underline dark:text-frog-300"
             >documentation</a
           >
           shows how to install it and what the options are.

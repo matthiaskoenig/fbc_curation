@@ -42,157 +42,17 @@ If you use `fbc_curation` or `runfrog` please cite us via
 [![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.3708271.svg)](https://doi.org/10.5281/zenodo.3597770)
 
 
-## Installation
+## Where to start
 
-`fbc_curation` is available from [PyPI](https://pypi.python.org/pypi/fbc-curation).
+- **[Website](website.md)** - run FROG in a browser, with nothing to install and nothing
+  leaving your machine.
+- **[Command line tool](cli.md)** - `runfrog`, which runs both implementations and compares
+  them. Start here to install.
+- **[Python](python.md)** - run FROG programmatically.
+- **[LP solvers](solvers.md)** - which solver produced a report, and how to change it.
 
-With [uv](https://docs.astral.sh/uv/), which needs no virtual environment of your own and
-fetches a matching Python if you have none:
-
-```bash
-uv tool install fbc-curation
-```
-
-That puts `runfrog` on your path. To run it once without installing anything:
-
-```bash
-uvx --from fbc-curation runfrog -i e_coli_core.xml -o e_coli_core_FROG.omex
-```
-
-If you do not have uv yet:
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-With pip, into an environment of your own:
-
-```bash
-pip install fbc-curation
-```
-
-### LP solver
-
-The reports are created with the LP solver which is configured in cobrapy, by
-default GLPK. The solver is reported in `metadata.json`. To use HiGHS install
-
-```bash
-uv tool install "fbc-curation[highs]"
-```
-
-or, with pip:
-
-```bash
-pip install fbc-curation[highs]
-```
-
-and configure it before the FROG analysis:
-
-```python
-import cobra
-
-cobra.Configuration().solver = "hybrid"
-```
-
-## Run FROG
-
-### Command line tool
-
-After installation, FROG analysis can be performed using the `runfrog` command line tool:
-
-```bash
-$ runfrog
-
-──────────────────────────────────────────────────────────────────────────────────
-🐸 FBC CURATION FROG ANALYSIS 🐸
-Version 0.3.1 (https://github.com/matthiaskoenig/fbc_curation)
-Citation https://doi.org/10.5281/zenodo.3708271
-──────────────────────────────────────────────────────────────────────────────────
-Required argument '--input' missing
-Usage: runfrog [options]
-
-Options:
-  -h, --help            show this help message and exit
-  -i INPUT_PATH, --input=INPUT_PATH
-                        (required) path to COMBINE archive (OMEX) with SBML
-                        model or an SBML model
-  -o OUTPUT_PATH, --output=OUTPUT_PATH
-                        (required) omex output path to write FROG
-──────────────────────────────────────────────────────────────────────────────────
-```
-
-### Website
-
-FROG runs in the browser at <https://runfrog.de>, with nothing to install and nothing
-leaving the machine. See [the website](website.md) for what it offers.
-
-### Python
-
-To run FROG programmatically via Python use the `run_frog` function:
-
-```python
-from fbc_curation.worker import run_frog
-
-run_frog(model_path, omex_path)
-```
-
-Here is a complete example with comparison of the FROG results:
-
-```python
-"""FROG example using `fbc_curation`."""
-from pathlib import Path
-
-from fbc_curation.compare import FrogComparison
-from fbc_curation.worker import run_frog
-
-
-def create_frog(model_path: Path, omex_path: Path) -> None:
-    """Create FROG report and write OMEX for given model."""
-
-    # create FROG and write to COMBINE archive
-    run_frog(
-        source_path=model_path,
-        omex_path=omex_path,
-    )
-
-    # compare FROG results in created COMBINE archive
-    model_reports = FrogComparison.read_reports_from_omex(omex_path=omex_path)
-    for _, reports in model_reports.items():
-        FrogComparison.compare_reports(reports=reports)
-
-
-if __name__ == "__main__":
-    base_path = Path(".")
-    create_frog(
-        model_path=base_path / "e_coli_core.xml",
-        omex_path=base_path / "e_coli_core_FROG.omex",
-    )
-```
-
-Typical output of a FROG analysis is shown below:
-
-```bash
-runfrog -i e_coli_core.xml -o e_coli_core.omex
-
-──────────────────────────────────────────────────────────────────────────────────────────
-🐸 FBC CURATION FROG ANALYSIS 🐸
-Version 0.3.2 (https://github.com/matthiaskoenig/fbc_curation)
-Citation https://doi.org/10.5281/zenodo.3708271
-──────────────────────────────────────────────────────────────────────────────────────────
-────────────────────────────────── FROG CuratorCobrapy ───────────────────────────────────
-────────────────────────────────── FROG CuratorFbcCore ───────────────────────────────────
-─────────────────────────────────────── Write OMEX ───────────────────────────────────────
-─────────────────────────────── Comparison of FROGReports ────────────────────────────────
-'cobrapy' vs 'cobrapy_tsv': FROG reproducible
-'cobrapy' vs 'fbc-core': FROG reproducible
-'cobrapy' vs 'fbc-core_tsv': FROG reproducible
-'cobrapy_tsv' vs 'fbc-core': FROG reproducible
-'cobrapy_tsv' vs 'fbc-core_tsv': FROG reproducible
-'fbc-core' vs 'fbc-core_tsv': FROG reproducible
-──────────────────────────────────────────────────────────────────────────────────────────
-Reproducible: True
-──────────────────────────────────────────────────────────────────────────────────────────
-```
+The format itself is described in [FROG files](reference_files.md) and pinned by the
+[schema](schema.md).
 
 ## License
 - Source Code: [MIT](https://opensource.org/license/MIT)
