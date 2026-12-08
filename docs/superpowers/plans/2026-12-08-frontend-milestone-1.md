@@ -28,6 +28,14 @@ format would drift from Python's. **That work needs scheduling in the `fbc-core`
 repository before this feature can exist.** The same blocker holds the comparison
 and the archive download.
 
+That work is scheduled: `matthiaskoenig/fbc-core` issues
+[#5](https://github.com/matthiaskoenig/fbc-core/issues/5) the report, its metadata
+and the files it consists of, [#6](https://github.com/matthiaskoenig/fbc-core/issues/6)
+the comparison, [#7](https://github.com/matthiaskoenig/fbc-core/issues/7) the parsed
+model handle and `describe`, and [#8](https://github.com/matthiaskoenig/fbc-core/issues/8)
+the core count flag. Each line in the deferred list below names the issue it waits
+on.
+
 The spec's second milestone gets its own plan once those contract items land.
 Writing TDD steps against signatures nobody has agreed to would be fiction. What it
 covers is listed at the end of this document with each line's blocker.
@@ -891,17 +899,16 @@ git commit -m "feat: publish the site at runfrog.de"
 
 ## Deferred to milestone 2
 
-Each line names what blocks it. These become a plan of their own once the `fbc-core`
-backend branch has shipped the contract items the spec lists. **None of that work
-has started: `fbc-core` has no branch for it, so it needs scheduling in that
-repository before any line below can be built.**
+Each line names the `matthiaskoenig/fbc-core` issue it waits on. These become a plan
+of their own once those ship. None of the work had started when this plan was
+written, which is why it is filed rather than assumed.
 
-- **Adding a computed report to an archive, and the download.** Blocked on report assembly from fragments, and on a report coming out of `fbc-core` as located, formatted bytes. The container half is already in place from Task 4.
+- **Adding a computed report to an archive, and the download.** Waits on fbc-core#5, for report assembly from fragments and for the report coming out as located, formatted bytes. The container half is already in place from Task 4.
 - **The one line that a cobrapy report strengthens it.** Ships with the download.
-- **Comparing two reports.** Blocked on comparison of two reports with no model. Both reports are already readable from Task 9, so this is the comparison call and its view.
-- **Sharded runs and fine grained progress.** Blocked on the parsed model handle and on `describe`, which supplies the reaction and gene identifiers to shard over.
-- **The pre-run model summary**, with the counts and whether the document carries fbc at all. Blocked on `describe`.
-- **The report view for a run's own output**, with its metadata tab. Blocked on report assembly; until then a run shows tables rather than a report.
-- **`findReports` by format rather than by filename.** Blocked on `fbc-core` reading a report from located bytes, after which the module decides what is a report.
-- **The local Python handoff panel.** Blocked on the core count flag on the native command line, and on the final spelling of `runfrog`.
-- **The parity test** against the example archives, in the scope the spec fixes. Blocked on the report coming out as located, formatted bytes.
+- **Comparing two reports.** Waits on fbc-core#6. Both reports are already readable from Task 9, so this is the comparison call and its view.
+- **Sharded runs and fine grained progress.** Waits on fbc-core#7, for the parsed model handle and for the identifiers to shard over.
+- **The pre-run model summary**, with the counts and whether the document carries fbc at all. Waits on fbc-core#7.
+- **The report view for a run's own output**, with its metadata tab. Waits on fbc-core#5; until then a run shows tables rather than a report.
+- **`findReports` by format rather than by filename.** Waits on fbc-core#5, after which the module decides what is a report.
+- **The local Python handoff panel.** Waits on fbc-core#8, and on the final spelling of `runfrog`.
+- **The parity test** against the example archives, in the scope the spec fixes. Waits on fbc-core#5.

@@ -610,6 +610,15 @@ that the page is usable afterwards.
 These are requirements on the companion design's work, discovered by designing the
 page against it. Four are additions to what that document already plans.
 
+All four are filed in `matthiaskoenig/fbc-core`, which is where the work happens:
+[#5](https://github.com/matthiaskoenig/fbc-core/issues/5) the report, its metadata
+and the files it consists of; [#6](https://github.com/matthiaskoenig/fbc-core/issues/6)
+the comparison; [#7](https://github.com/matthiaskoenig/fbc-core/issues/7) the model
+handle and `describe`; [#8](https://github.com/matthiaskoenig/fbc-core/issues/8) the
+core count flag. Issue #5 also records that `fbc-core-omex` is superseded, so the
+companion design's paragraph about it needs updating on whichever branch owns that
+document.
+
 1. **A parsed model handle.** The ABI today is `run(modelText, request)` and
    parses the document on every call. Sharded work makes hundreds of calls against
    one model, so the parse would be paid hundreds of times. The page needs
@@ -704,7 +713,7 @@ sections above. Recorded here so the reasoning is not lost.
    available now rather than after unstarted Rust work. `fbc-core-omex` is no
    longer needed, which is a change the companion design has to absorb.
 
-5. **Adding a computed report to an archive stays blocked**, and is flagged rather
+5. **Adding a computed report to an archive stays blocked**, and is scheduled rather
    than worked around. It needs the report assembled and serialised, which is
-   `fbc-core` work with no branch yet. Opening archives and browsing the reports in
-   them is not blocked and moves into the first milestone.
+   `fbc-core` work; that is now filed there as issues #5 to #8. Opening archives and
+   browsing the reports in them is not blocked and moves into the first milestone.
