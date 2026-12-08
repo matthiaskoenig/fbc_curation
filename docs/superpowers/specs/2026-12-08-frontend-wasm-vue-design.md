@@ -208,11 +208,26 @@ Work is therefore in two milestones, and the second waits on `fbc-core`.
 
 The first milestone is buildable against `0.1.1` today: the shell, routing, the
 three doors a model comes in by, and a run at whole-table granularity. Four calls,
-one per table, with the subsets left absent so each covers everything. Progress is
-four steps rather than hundreds, there is no parallelism within a table, and the
-rows are rendered as tables. No report is assembled, nothing is serialised,
-nothing is compared and nothing is downloadable, so the page still learns no
-format. It is coarse and honest, and it is a working FROG page.
+one per table, with the subsets left absent so each covers everything. The four are
+independent, so they go to four workers and the progress has four real steps. No
+report is assembled, nothing is serialised, nothing is compared and nothing is
+downloadable, so the page still learns no format. It is coarse and honest, and it
+is a working FROG page.
+
+One detail of the current ABI shapes the first milestone. The `frog` request returns
+rows in the FROG format's own field names, but the four individual requests return
+reduced rows: `fva` omits `model`, `objective` and `fraction_optimum`, the deletion
+requests name their subject `id` rather than `reaction` or `gene` and omit `model`
+and `objective`, and `fba` returns `objective_id`, `status`, `value` and a
+positional `fluxes` array with no identifiers to label it by. The first milestone
+therefore displays what those requests return and calls them tables, which it is,
+rather than a FROG report, which it is not. It does not enrich the rows: filling in
+the missing columns would be the page learning the format.
+
+In the second milestone the fragments go straight back to the module to be
+assembled, and the page displays the assembled report. So the fragments' shape
+never has to concern the page, and the module is free to keep the reduced shapes
+it has.
 
 The second milestone is everything that needs the contract items: sharding and
 real parallelism, honest fine grained progress, the assembled report with its
