@@ -60,11 +60,10 @@ function environment(): string {
 /**
  * What a report records about what made it.
  *
- * The model's name and its digests are empty here and filled in by the archive, which takes
- * them from the document it is actually carrying: that is what stops a report describing a
- * different file than the one beside it. They are sent at all only because the engine's
- * metadata requires the fields to be present before it gets as far as replacing them
- * (fbc-core#11).
+ * The model's name and its digests are not here at all. The archive takes them from the
+ * document it is actually carrying, which is what stops a report describing a different file
+ * than the one beside it, and since fbc-core 0.1.5 it no longer asks a caller for the fields
+ * it goes on to replace.
  */
 function provenance(
   curator: string,
@@ -73,8 +72,6 @@ function provenance(
 ): Record<string, unknown> {
   return {
     frog_version: "0.0.2",
-    model_filename: "",
-    model_md5: "",
     frog_id: curator,
     frog_date: date,
     software: {
