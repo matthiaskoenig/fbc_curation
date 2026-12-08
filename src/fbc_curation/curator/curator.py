@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import cobra
 import libsbml
 from cobra.io import read_sbml_model
-from cobra.util.solver import interface_to_str
+from cobra.util.solver import interface_to_str, solvers
 from pymetadata.console import console
 
 from fbc_curation import __citation__, __software__, __version__
@@ -35,6 +35,18 @@ ObjectiveInformation = namedtuple(
 
 # objective direction and reaction coefficients: {objective_id: (direction, {rid: c})}
 FluxObjectives = Dict[str, Tuple[str, Dict[str, float]]]
+
+# the solver behind an optlang interface, and the Python package its version comes from,
+# where the two are not the same word
+SOLVER_PACKAGES: Dict[str, Tuple[str, str]] = {
+    "hybrid": ("highs", "highspy"),
+    "gurobi": ("gurobi", "gurobipy"),
+}
+
+# the solver names a caller may ask for, mapped to the optlang interface which provides them.
+# optlang calls its HiGHS interface `hybrid` because it crosses over to OSQP for quadratic
+# problems, and nothing FROG asks is quadratic, so `highs` is the honest name for it here.
+SOLVER_ALIASES: Dict[str, str] = {"highs": "hybrid"}
 
 logger = logging.getLogger(__name__)
 
@@ -91,13 +103,38 @@ class Curator:
         model.objective_direction = direction
 
     @staticmethod
+    def resolve_solver(solver: Optional[str]) -> str:
+        """Resolve a solver name to the optlang interface cobrapy knows it by.
+
+        `None` is the solver cobrapy is configured with, which is what every report was
+        produced over before a solver could be named. An unknown name is refused here,
+        where the curator is created, rather than at the first solve.
+        """
+        if solver is None:
+            # cobrapy ships no types, so the interface name needs one here
+            configured: str = interface_to_str(cobra.Configuration().solver)
+            return configured
+        interface = SOLVER_ALIASES.get(solver, solver)
+        if interface not in solvers:
+            available = ", ".join(sorted(set(solvers) | set(SOLVER_ALIASES)))
+            raise ValueError(
+                f"No solver '{solver}' in this environment, so a FROG report cannot be "
+                f"produced over it. Available: {available}."
+            )
+        return interface
+
+    @staticmethod
     def solver_tool() -> Tool:
-        """Describe the LP solver used by cobrapy (cobra.Configuration().solver).
+        """Describe the LP solver cobrapy is configured with."""
+        return Curator.solver_tool_for(interface_to_str(cobra.Configuration().solver))
+
+    @staticmethod
+    def solver_tool_for(interface: str) -> Tool:
+        """Describe the LP solver behind an optlang interface name.
 
         FROG spec "Metadata file": `software.solver` describes the solver which
         was used, not always GLPK.
         """
-        interface = interface_to_str(cobra.Configuration().solver)
         if interface.startswith("glpk"):
             from swiglpk import GLP_MAJOR_VERSION, GLP_MINOR_VERSION
 
@@ -106,11 +143,7 @@ class Curator:
                 version=f"{GLP_MAJOR_VERSION}.{GLP_MINOR_VERSION}",
                 url=None,
             )
-        # optlang interface: (solver name, Python package of the solver)
-        name, package = {
-            "hybrid": ("highs", "highspy"),
-            "gurobi": ("gurobi", "gurobipy"),
-        }.get(interface, (interface, interface))
+        name, package = SOLVER_PACKAGES.get(interface, (interface, interface))
         try:
             version: Optional[str] = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:

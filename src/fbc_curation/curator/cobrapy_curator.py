@@ -2,7 +2,7 @@
 
 import logging
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 import cobra
 import pandas as pd
@@ -41,15 +41,29 @@ logger = logging.getLogger(__name__)
 class CuratorCobrapy(Curator):
     """FBC curator based on cobrapy."""
 
-    def __init__(self, model_path: Path, frog_id: str, curators: List[Creator]):
-        """Create instance."""
+    def __init__(
+        self,
+        model_path: Path,
+        frog_id: str,
+        curators: List[Creator],
+        solver: Optional[str] = None,
+    ):
+        """Create instance.
+
+        `solver` names the LP solver, either by its own name (`highs`) or by the optlang
+        interface which provides it (`hybrid`); `None` is the solver cobrapy is configured
+        with. It is set on each model this curator reads, so naming one here reaches no
+        other cobrapy model in the process.
+        """
         Curator.__init__(
             self, model_path=model_path, frog_id=frog_id, curators=curators
         )
+        self.solver_interface: str = Curator.resolve_solver(solver)
 
     def read_model(self) -> Model:
-        """Read the model."""
+        """Read the model and solve it with this curator's solver."""
         model = read_sbml_model(str(self.model_path), f_replace={})
+        model.solver = self.solver_interface
         self.set_objective(model)
         return model
 
@@ -61,7 +75,7 @@ class CuratorCobrapy(Curator):
             version=cobra_version,
             url="https://github.com/opencobra/cobrapy",
         )
-        solver = self.solver_tool()
+        solver = self.solver_tool_for(self.solver_interface)
         md = super().metadata(solver=solver, software=software)
         return md
 
