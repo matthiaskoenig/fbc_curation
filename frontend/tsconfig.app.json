@@ -1,6 +1,6 @@
 {
   "extends": "./node_modules/@vue/tsconfig/tsconfig.dom.json",
-  "include": ["src/**/*.ts", "src/**/*.vue", "tests/unit/**/*.ts"],
+  "include": ["src/**/*.ts", "src/**/*.vue", "tests/unit/**/*.ts", "scripts/**/*.mjs"],
   "compilerOptions": {
     "noEmit": true,
     "composite": true,
@@ -9,6 +9,8 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
-    "noUnusedParameters": true
+    "noUnusedParameters": true,
+    "allowJs": true,
+    "checkJs": false
   }
 }

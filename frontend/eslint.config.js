@@ -1,4 +1,5 @@
 import js from "@eslint/js";
+import globals from "globals";
 import prettier from "eslint-config-prettier";
 import pluginVue from "eslint-plugin-vue";
 import tseslint from "typescript-eslint";
@@ -36,6 +37,17 @@ const ENGINE_ONLY = {
 export default tseslint.config(
   { ignores: ["dist/", "dist-e2e/", "public/examples/", "test-results/", "playwright-report/"] },
   js.configs.recommended,
+  // The build scripts run under bare node in CI, so they get node's globals rather than a
+  // browser's. Nothing in src/ does: a page that reaches for `process` is a bug.
+  {
+    files: ["scripts/**/*.mjs", "*.config.{ts,js}"],
+    languageOptions: { globals: globals.nodeBuiltin },
+  },
+  // The unit tests run under node too, and read fixtures from disk.
+  {
+    files: ["tests/unit/**/*.ts"],
+    languageOptions: { globals: globals.nodeBuiltin },
+  },
   tseslint.configs.recommended,
   pluginVue.configs["flat/recommended"],
   {

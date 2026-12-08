@@ -1,6 +1,6 @@
 [project]
 site_name = "fbc_curation"
-site_url = "https://matthiaskoenig.github.io/fbc_curation/"
+site_url = "https://runfrog.de/docs/"
 site_description = "FROG analysis of constraint based models: reproducible curation reports for SBML fbc models."
 site_author = "Matthias König"
 
