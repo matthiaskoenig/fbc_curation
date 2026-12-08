@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import RunProgress from "../../src/components/RunProgress.vue";
+import { planFor } from "../../src/engine/plan";
 import { useRunStore } from "../../src/stores/run";
 
 beforeEach(() => {
@@ -38,10 +39,57 @@ describe("RunProgress", () => {
     expect(waiting.find("progress").exists()).toBe(false);
   });
 
+  it("marks a finished table with a check", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.tables["fva"] = {
+        table: "fva",
+        mode: "float",
+        state: "done",
+        rows: 95,
+        seconds: 2.5,
+      };
+    });
+    expect(page.get('[data-table="fva"] [data-state="done"]').find("svg").exists()).toBe(true);
+    // A table that has not finished must not carry one: a check is a claim.
+    expect(page.find('[data-table="geneDeletion"] [data-state="done"]').exists()).toBe(false);
+  });
+
+  it("distinguishes waiting from running from done", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.tables["objective"] = {
+        table: "objective",
+        mode: "float",
+        state: "done",
+        rows: 1,
+        seconds: 0.2,
+      };
+      store.tables["fva"] = {
+        table: "fva",
+        mode: "float",
+        state: "running",
+        rows: 0,
+        seconds: 0,
+      };
+    });
+    expect(page.get('[data-table="objective"] [data-state]').attributes("data-state")).toBe("done");
+    expect(page.get('[data-table="fva"] [data-state]').attributes("data-state")).toBe("running");
+    expect(page.get('[data-table="geneDeletion"] [data-state]').attributes("data-state")).toBe(
+      "waiting",
+    );
+  });
+
   it("shows the row count of a finished table", () => {
     const page = show((store) => {
       store.state = "running";
-      store.tables.fva = { state: "done", rows: 95, seconds: 2.5 };
+      store.tables["fva"] = {
+        table: "fva",
+        mode: "float",
+        state: "done",
+        rows: 95,
+        seconds: 2.5,
+      };
     });
     expect(page.get('[data-table="fva"]').text()).toContain("95");
   });
@@ -49,7 +97,13 @@ describe("RunProgress", () => {
   it("says one row rather than 1 rows", () => {
     const page = show((store) => {
       store.state = "done";
-      store.tables.objective = { state: "done", rows: 1, seconds: 0.2 };
+      store.tables["objective"] = {
+        table: "objective",
+        mode: "float",
+        state: "done",
+        rows: 1,
+        seconds: 0.2,
+      };
     });
     expect(page.get('[data-table="objective"]').text()).toContain("1 row ");
     expect(page.get('[data-table="objective"]').text()).not.toContain("1 rows");
@@ -105,5 +159,23 @@ describe("RunProgress", () => {
     });
     expect(page.text()).toContain("the model carries no fbc package");
     expect(page.findAll("[data-table]")).toHaveLength(0);
+  });
+});
+
+describe("a run in both arithmetics", () => {
+  it("lists each table twice and says which arithmetic each row is", () => {
+    const page = show((store) => {
+      store.state = "running";
+      store.tables = Object.fromEntries(
+        planFor("both").map((task) => [
+          task.id,
+          { table: task.table, mode: task.mode, state: "waiting" as const, rows: 0, seconds: 0 },
+        ]),
+      );
+    });
+    expect(page.findAll("[data-table]")).toHaveLength(8);
+    expect(page.get('[data-table="fva:exact"]').text()).toContain("exact");
+    // The floating point rows are the ordinary case and are not labelled with it.
+    expect(page.get('[data-table="fva"]').text()).not.toContain("exact");
   });
 });

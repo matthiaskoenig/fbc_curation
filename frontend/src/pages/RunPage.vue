@@ -5,7 +5,7 @@ import { useRouter } from "vue-router";
 
 import RunProgress from "../components/RunProgress.vue";
 import TableTabs, { type Tab } from "../components/TableTabs.vue";
-import { COLUMNS, type TableName } from "../engine/engine";
+import { tabsFor } from "./tabs";
 import { useRunStore } from "../stores/run";
 
 const router = useRouter();
@@ -24,26 +24,19 @@ onMounted(() => {
   }
 });
 
-const LABELS: Record<TableName, string> = {
-  objective: "Objective",
-  fva: "Flux variability",
-  reactionDeletion: "Reaction deletion",
-  geneDeletion: "Gene deletion",
-};
+/**
+ * The objective's optimum, which the deletion tables are drawn against.
+ *
+ * It comes from the objective table the same run produced, so the drawing compares a model
+ * with itself rather than with a number from anywhere else.
+ */
+const optimum = computed<number | undefined>(() => {
+  const value = run.results.get("objective")?.[0]?.value;
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+});
 
-/** A tab per table, each holding its rows once its task has finished. */
-const tabs = computed<Tab[]>(() =>
-  (Object.keys(LABELS) as TableName[]).map((table) => ({
-    key: table,
-    label: LABELS[table],
-    rows: run.results.get(table) ?? null,
-    columns: COLUMNS[table],
-    pending:
-      run.tables[table].state === "running"
-        ? "Computing this table."
-        : "Waiting for the tables before it.",
-  })),
-);
+/** A tab per task of the run, built where it can be tested on its own. */
+const tabs = computed<Tab[]>(() => tabsFor(run.tables, run.results, optimum.value));
 
 function again(): void {
   if (source.value !== null) {

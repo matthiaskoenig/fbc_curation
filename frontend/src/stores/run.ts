@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import type { Row, TableName } from "../engine/engine";
+import type { Arithmetic, Row, TableName } from "../engine/engine";
 import {
   CancelledError,
   type Pool,
@@ -9,14 +9,16 @@ import {
   effectiveWorkers,
   spawnWorker,
 } from "../engine/pool";
-import { planFor } from "../engine/plan";
+import { type RunTask, planFor } from "../engine/plan";
 import type { ModelSource } from "../model/source";
 import { useSettingsStore } from "./settings";
 
 export type RunState = "idle" | "running" | "done" | "failed" | "cancelled";
 
-/** What one table is doing, and what it produced once it is finished. */
+/** What one task is doing, and what it produced once it is finished. */
 export type TableProgress = {
+  table: TableName;
+  mode: Arithmetic;
   state: "waiting" | "running" | "done";
   rows: number;
   seconds: number;
@@ -25,17 +27,24 @@ export type TableProgress = {
 /** How a pool is made. Held in the store so a test can supply one it drives by hand. */
 export type PoolFactory = (options: { workers: number; spawn: () => Worker }) => Pool;
 
-const waiting = (): Record<TableName, TableProgress> => ({
-  objective: { state: "waiting", rows: 0, seconds: 0 },
-  fva: { state: "waiting", rows: 0, seconds: 0 },
-  reactionDeletion: { state: "waiting", rows: 0, seconds: 0 },
-  geneDeletion: { state: "waiting", rows: 0, seconds: 0 },
-});
+/**
+ * One entry per task, keyed the way the pool keys its results.
+ *
+ * Keyed by task rather than by table because a run in both arithmetics has two of each
+ * table, and a display keyed by table would show one overwriting the other.
+ */
+const waiting = (plan: RunTask[]): Record<string, TableProgress> =>
+  Object.fromEntries(
+    plan.map((task) => [
+      task.id,
+      { table: task.table, mode: task.mode, state: "waiting" as const, rows: 0, seconds: 0 },
+    ]),
+  );
 
 export const useRunStore = defineStore("run", () => {
   const state = ref<RunState>("idle");
   const source = ref<ModelSource | null>(null);
-  const tables = ref(waiting());
+  const tables = ref(waiting(planFor("float")));
   const results = ref(new Map<string, Row[]>());
   const reason = ref<string | null>(null);
   const elapsedSeconds = ref(0);
@@ -56,6 +65,8 @@ export const useRunStore = defineStore("run", () => {
    * one model's numbers into another model's page, which a reader cannot detect.
    */
   let generation = 0;
+  /** What `reset()` empties the table list back to: the shape of the run just asked for. */
+  let lastChoice: "float" | "exact" | "both" = "float";
 
   function stopTicking(): void {
     if (ticking !== null) {
@@ -73,7 +84,7 @@ export const useRunStore = defineStore("run", () => {
     pool = null;
     state.value = "idle";
     source.value = null;
-    tables.value = waiting();
+    tables.value = waiting(planFor(lastChoice));
     results.value = new Map();
     reason.value = null;
     elapsedSeconds.value = 0;
@@ -83,6 +94,7 @@ export const useRunStore = defineStore("run", () => {
 
   async function start(modelSource: ModelSource): Promise<void> {
     reset();
+
     const mine = generation;
     source.value = modelSource;
     state.value = "running";
@@ -93,7 +105,9 @@ export const useRunStore = defineStore("run", () => {
     }, 100);
 
     const settings = useSettingsStore();
-    const plan = planFor();
+    lastChoice = settings.arithmetic;
+    const plan = planFor(settings.arithmetic);
+    tables.value = waiting(plan);
     workersChosen.value = settings.workers;
     workersUsed.value = effectiveWorkers(settings.workers, plan.length);
     const mine_ = poolFactory.value({ workers: settings.workers, spawn: spawnWorker });
@@ -101,14 +115,20 @@ export const useRunStore = defineStore("run", () => {
 
     try {
       const rows = await mine_.run(modelSource.text, plan, (event) => {
-        const table = event.task as TableName;
-        if (mine !== generation || !(table in tables.value)) {
+        // The pool keys its events by task id, which is what `tables` is keyed by, so a run
+        // in both arithmetics keeps its two copies of each table apart.
+        const entry = tables.value[event.task];
+        if (mine !== generation || entry === undefined) {
           return;
         }
         if (event.kind === "started") {
-          tables.value[table] = { state: "running", rows: 0, seconds: 0 };
+          entry.state = "running";
+          entry.rows = 0;
+          entry.seconds = 0;
         } else if (event.kind === "finished") {
-          tables.value[table] = { state: "done", rows: event.rows, seconds: event.seconds };
+          entry.state = "done";
+          entry.rows = event.rows;
+          entry.seconds = event.seconds;
         }
       });
       if (mine !== generation) {

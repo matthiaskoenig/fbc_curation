@@ -5,18 +5,23 @@
 // the module and its own copy of the model. The engine is made on the first message and kept,
 // because instantiating the module is the expensive part.
 
-import { type Engine, type TableName, createEngine } from "./engine";
+import { type Arithmetic, type Engine, type TableName, createEngine } from "./engine";
 
-export type ToWorker = { id: string; table: TableName; modelText: string };
+export type ToWorker = {
+  id: string;
+  table: TableName;
+  modelText: string;
+  mode: Arithmetic;
+};
 export type FromWorker = { id: string; rows: unknown[] } | { id: string; error: string };
 
 let engine: Promise<Engine> | undefined;
 
 self.onmessage = async (event: MessageEvent<ToWorker>) => {
-  const { id, table, modelText } = event.data;
+  const { id, table, modelText, mode } = event.data;
   try {
     engine ??= createEngine();
-    const rows = await (await engine).run(table, modelText);
+    const rows = await (await engine).run(table, modelText, mode);
     const answer: FromWorker = { id, rows };
     self.postMessage(answer);
   } catch (error) {

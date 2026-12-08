@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 
+import type { ArithmeticChoice } from "../engine/plan";
 import { type Theme, applyTheme } from "../theme";
 
 /** Where the settings live. One key, one object, so a change is one write. */
@@ -10,6 +11,7 @@ export const SETTINGS_KEY = "runfrog.settings";
 const MOST_WORKERS = 8;
 
 const THEMES: Theme[] = ["light", "dark", "system"];
+const ARITHMETICS: ArithmeticChoice[] = ["float", "exact", "both"];
 
 /**
  * How many workers to run unless the visitor says otherwise.
@@ -27,7 +29,7 @@ export function defaultWorkers(): number {
 }
 
 /** Whatever was stored, as far as it can be trusted. */
-function stored(): { workers?: unknown; theme?: unknown } {
+function stored(): { workers?: unknown; theme?: unknown; arithmetic?: unknown } {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw === null) {
@@ -55,14 +57,26 @@ export const useSettingsStore = defineStore("settings", () => {
     THEMES.includes(saved.theme as Theme) ? (saved.theme as Theme) : "system",
   );
 
+  // Floating point by default: it is what every other FROG implementation uses, so a report
+  // produced here is comparable with one produced anywhere else without further thought.
+  const arithmetic = ref<ArithmeticChoice>(
+    ARITHMETICS.includes(saved.arithmetic as ArithmeticChoice)
+      ? (saved.arithmetic as ArithmeticChoice)
+      : "float",
+  );
+
   watch(
-    [workers, theme],
-    ([nextWorkers, nextTheme]) => {
+    [workers, theme, arithmetic],
+    ([nextWorkers, nextTheme, nextArithmetic]) => {
       applyTheme(nextTheme);
       try {
         localStorage.setItem(
           SETTINGS_KEY,
-          JSON.stringify({ workers: nextWorkers, theme: nextTheme }),
+          JSON.stringify({
+            workers: nextWorkers,
+            theme: nextTheme,
+            arithmetic: nextArithmetic,
+          }),
         );
       } catch {
         // A browser with storage switched off still gets a working page, just a forgetful one.
@@ -71,5 +85,5 @@ export const useSettingsStore = defineStore("settings", () => {
     { immediate: true },
   );
 
-  return { workers, theme };
+  return { workers, theme, arithmetic };
 });

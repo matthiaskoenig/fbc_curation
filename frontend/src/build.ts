@@ -1,0 +1,36 @@
+/** Where the page and the package it ships with are developed. */
+export const REPOSITORY_URL = "https://github.com/matthiaskoenig/fbc_curation";
+
+/** The lab the work comes out of. */
+export const LAB_URL = "https://livermetabolism.com";
+
+/** The concept DOI, which always resolves to the newest release. */
+export const DOI_URL = "https://doi.org/10.5281/zenodo.3708271";
+
+/**
+ * The documentation, relative to wherever the page is served from.
+ *
+ * The application sits at the root of the published site and the documentation under
+ * `docs/` of the same site, so a relative link follows the site from `github.io` to
+ * `runfrog.de` without being changed.
+ */
+export const DOCS_URL = "./docs/";
+
+/**
+ * The version of the package the page ships with, read from `src/fbc_curation/__init__.py`
+ * by the `define` of `vite.config.ts`. One number, moved by bump-my-version.
+ */
+export const APP_VERSION: string = __APP_VERSION__;
+
+/**
+ * The commit the page was built from, injected by the `define` of `vite.config.ts` from
+ * `VITE_COMMIT` or from the head of the repository. Empty when the build knows neither,
+ * for example in a container holding the sources without the repository.
+ */
+export const APP_COMMIT: string = __APP_COMMIT__;
+
+/** The repository page for a commit. */
+export const COMMIT_URL = (commit: string): string => `${REPOSITORY_URL}/commit/${commit}`;
+
+/** The repository page for a release tag. */
+export const RELEASE_URL = (version: string): string => `${REPOSITORY_URL}/releases/tag/${version}`;

@@ -1,6 +1,6 @@
 {
   "name": "runfrog-frontend",
-  "version": "0.0.0",
+  "version": "",
   "private": true,
   "type": "module",
   "description": "FROG curation of SBML fbc models in the browser, with no backend",
@@ -24,6 +24,7 @@
     "prepare": "node scripts/copy-examples.mjs"
   },
   "dependencies": {
+    "@lucide/vue": "^1.89.0",
     "fbc-core": "^0.1.1",
     "pinia": "^4.1.0",
     "vue": "^3.5.44",

@@ -13,6 +13,8 @@ export type Tab = {
   columns: Column[];
   /** Shown in place of a table while there is none, such as "running" or "waiting". */
   pending?: string;
+  /** What a drawn `fraction` column measures against, normally the objective's optimum. */
+  reference?: number;
 };
 
 const props = defineProps<{ tabs: T[] }>();
@@ -58,7 +60,13 @@ watch(
 
     <div v-for="tab in tabs" :key="tab.key" role="tabpanel">
       <template v-if="active === tab.key">
-        <DataTable v-if="tab.rows !== null" class="pt-4" :rows="tab.rows" :columns="tab.columns" />
+        <DataTable
+          v-if="tab.rows !== null"
+          class="pt-4"
+          :rows="tab.rows"
+          :columns="tab.columns"
+          :reference="tab.reference"
+        />
         <p v-else class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
           {{ tab.pending ?? "Not computed yet." }}
         </p>
