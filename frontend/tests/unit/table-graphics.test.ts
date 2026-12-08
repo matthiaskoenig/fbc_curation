@@ -118,6 +118,34 @@ describe("a range column", () => {
     expect(small - zero).toBeGreaterThan(2);
   });
 
+  it("is not stretched by a residual the FROG format itself calls zero", () => {
+    // A tightened solver answers 0 as 1.3e-8. Taken as the smallest value in the table
+    // that drags the scale over thirteen decades and squeezes every real flux into a band
+    // at one end, so a value under the format's absolute tolerance does not set the floor.
+    const withResidual: Row[] = [
+      ...ROWS.slice(0, 3),
+      { reaction: "residual", status: "optimal", minimum: 0, maximum: 1.3e-8 },
+    ];
+    const clean = bars(show(ROWS, COLUMNS));
+    const noisy = bars(show(withResidual, COLUMNS));
+    expect(leftOf(noisy[1]!.attributes("style"))).toBeCloseTo(
+      leftOf(clean[1]!.attributes("style")),
+      1,
+    );
+  });
+
+  it("draws a residual at zero, because that is what it means", () => {
+    const withResidual: Row[] = [
+      ...ROWS.slice(0, 3),
+      { reaction: "residual", status: "optimal", minimum: 0, maximum: 1.3e-8 },
+    ];
+    const page = show(withResidual, COLUMNS);
+    const zero = Number(
+      /left:\s*([\d.]+)%/u.exec(page.get("[data-zero]").attributes("style") ?? "")?.[1],
+    );
+    expect(leftOf(bars(page)[3]!.attributes("style"))).toBeCloseTo(zero, 1);
+  });
+
   it("keeps the order of the values it draws", () => {
     const drawn = bars(show(ROWS, COLUMNS));
     expect(leftOf(drawn[1]!.attributes("style"))).toBeGreaterThan(

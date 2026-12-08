@@ -4,7 +4,8 @@ FROG runs in a browser at [runfrog.de](https://runfrog.de), with nothing to inst
 model is read, analysed and shown in the page: it is never uploaded, and the site has no
 server that could receive it. The engine is
 [`fbc-core`](https://github.com/matthiaskoenig/fbc-core), the same Rust implementation the
-Python package uses, compiled to WebAssembly.
+Python package uses, compiled to WebAssembly. A genome scale model is within reach of a
+browser: `iJR904`, with 1075 reactions, takes about 40 seconds on four workers.
 
 ![The website](images/screenshots/website-home.png)
 
@@ -62,7 +63,9 @@ Beside the numbers, each reaction's range is drawn on a scale shared by the whol
 two reactions can be compared by looking at them. The scale is a sign preserving logarithm,
 and the header says so: a flux table holds exchange bounds of a thousand beside ordinary
 fluxes of a hundredth, and drawn linearly the bounds would take the whole width and leave
-every other reaction on top of zero. The grey tick marks where zero falls.
+every other reaction on top of zero. The grey tick marks where zero falls, and a bound the
+solver answers as a residual of a few times `1e-9` is drawn on it: that is below the
+absolute tolerance the FROG specification compares reports at, so it is zero.
 
 ### Reaction and gene deletion
 

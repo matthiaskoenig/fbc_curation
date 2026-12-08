@@ -48,6 +48,17 @@ function saveTable(): void {
 /** What a column is keyed and sorted by when two of them read the same value. */
 const idOf = (column: Column): string => column.id ?? column.key;
 
+/**
+ * The magnitude below which a value is zero as far as a FROG report is concerned.
+ *
+ * It is the absolute tolerance the FROG specification compares two reports at, so two
+ * values that differ by less than this are the same answer. A solver that works to a tight
+ * tolerance answers zero as a residual of a few times 1e-9, and a scale that took such a
+ * residual for the smallest real value in the table would span thirteen decades and press
+ * every actual flux into a band at one end.
+ */
+const ZERO_BELOW = 1e-6;
+
 /** A finite number, or nothing. Strings from the module are read as numbers here. */
 function numberOf(value: Cell | undefined): number | null {
   if (value === null || value === undefined) {
@@ -198,7 +209,7 @@ const rangeScale = computed(() => {
         low = Math.min(low, value);
         high = Math.max(high, value);
         largest = Math.max(largest, Math.abs(value));
-        if (value !== 0) {
+        if (Math.abs(value) > ZERO_BELOW) {
           smallest = Math.min(smallest, Math.abs(value));
         }
       }
@@ -208,10 +219,12 @@ const rangeScale = computed(() => {
     return null;
   }
   // A table where every value is zero still needs a width to divide by. The floor sits a
-  // decade under the smallest flux the table holds, so that flux is drawn away from zero
-  // instead of on top of it.
+  // decade under the smallest flux the table holds that is not a residual, so that flux is
+  // drawn away from zero instead of on top of it. A table whose every value is a residual
+  // falls back to its own smallest, so it still has a scale.
   const top = largest === 0 ? 1 : largest;
-  const floor = Math.max(Number.isFinite(smallest) ? smallest / 10 : top / 10, top / 1e9);
+  const bottom = Number.isFinite(smallest) ? smallest : top;
+  const floor = Math.max(bottom / 10, top / 1e9);
   return { low, high, top, decades: Math.log10(top / floor), floor };
 });
 
