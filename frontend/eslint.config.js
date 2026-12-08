@@ -43,6 +43,12 @@ export default tseslint.config(
     files: ["scripts/**/*.mjs", "*.config.{ts,js}"],
     languageOptions: { globals: globals.nodeBuiltin },
   },
+  // The page runs in a browser: it gets File, Blob, DragEvent and window, and deliberately
+  // not node's globals, so a page reaching for `process` stays an error.
+  {
+    files: ["src/**/*.{ts,vue}"],
+    languageOptions: { globals: globals.browser },
+  },
   // The unit tests run under node too, and read fixtures from disk.
   {
     files: ["tests/unit/**/*.ts"],

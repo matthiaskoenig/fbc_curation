@@ -16,7 +16,12 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test:unit": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "examples": "node scripts/copy-examples.mjs",
+    "examples:check": "node scripts/copy-examples.mjs --check",
+    "predev": "npm run examples",
+    "prebuild": "npm run examples",
+    "prepare": "node scripts/copy-examples.mjs"
   },
   "dependencies": {
     "fbc-core": "^0.1.1",

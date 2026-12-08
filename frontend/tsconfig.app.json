@@ -1,19 +1,11 @@
 {
   "extends": "./node_modules/@vue/tsconfig/tsconfig.dom.json",
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.vue",
-    "tests/unit/**/*.ts",
-    "scripts/**/*.mjs"
-  ],
+  "include": ["src/**/*.ts", "src/**/*.vue", "tests/unit/**/*.ts", "scripts/**/*.mjs"],
   "compilerOptions": {
     "noEmit": true,
     "composite": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
-    "types": [
-      "vite/client",
-      "node"
-    ],
+    "types": ["vite/client", "node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,

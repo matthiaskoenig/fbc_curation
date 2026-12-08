@@ -22,10 +22,10 @@ import { RouterLink, RouterView } from "vue-router";
 
     <main class="flex-1"><RouterView /></main>
 
-    <footer
-      class="border-t border-slate-200 px-6 py-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400"
-    >
-      Nothing you open here leaves your browser.
+    <footer class="border-t border-slate-200 dark:border-slate-800">
+      <p class="mx-auto max-w-5xl px-6 py-4 text-xs text-slate-500 dark:text-slate-400">
+        Nothing you open here leaves your browser.
+      </p>
     </footer>
   </div>
 </template>
