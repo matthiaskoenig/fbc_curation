@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import tailwindcss from "@tailwindcss/vite";
+import { type About, load } from "fbc-core";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 
@@ -46,27 +47,28 @@ function commit(): string {
 }
 
 /**
- * The version of the engine this build bundles.
+ * What the engine this build bundles says it is: its version, and its solver's.
  *
- * Read from what is installed rather than from the range in package.json: a report names
- * the engine that computed it, and "^0.1.3" is not a version anything ran at.
+ * Asked of the installed module rather than read from the range in package.json: a report
+ * names the engine and the solver that computed it, and "^0.1.6" is not a version anything
+ * ran at. The solver is linked into the module, so the module is the one place to ask.
  */
-function engineVersion(): string {
-  const manifest = JSON.parse(
-    readFileSync(resolve(__dirname, "node_modules/fbc-core/package.json"), "utf8"),
-  ) as { version?: string };
-  if (manifest.version === undefined) {
-    throw new Error("fbc-core is installed without a version");
-  }
-  return manifest.version;
+async function engineAbout(): Promise<About> {
+  const engine = resolve(__dirname, "node_modules/fbc-core");
+  const core = await load(readFileSync(resolve(engine, "fbc_core.wasm")));
+  return core.about;
 }
+
+const about = await engineAbout();
 
 export default defineConfig({
   base: "./",
   define: {
     __APP_VERSION__: JSON.stringify(version()),
     __APP_COMMIT__: JSON.stringify(commit()),
-    __ENGINE_VERSION__: JSON.stringify(engineVersion()),
+    __ENGINE_VERSION__: JSON.stringify(about.version),
+    __ENGINE_SOLVER__: JSON.stringify(about.solver),
+    __ENGINE_SOLVER_VERSION__: JSON.stringify(about.solverVersion),
   },
   plugins: [vue(), tailwindcss()],
 });

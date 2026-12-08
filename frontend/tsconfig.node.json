@@ -11,6 +11,7 @@
     "types": ["node"],
     "strict": true,
     "allowJs": true,
-    "checkJs": false
+    "checkJs": false,
+    "maxNodeModuleJsDepth": 1
   }
 }
