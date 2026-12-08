@@ -34,6 +34,35 @@ function numberOf(value: Cell | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/**
+ * How many significant digits a value is shown at.
+ *
+ * A solver answers in full double precision, and 0.8739215069684306 in a column of ninety
+ * five such numbers is a wall rather than a figure. Six digits is past any tolerance a FROG
+ * comparison uses, and the exact value stays in the cell's title.
+ */
+const DIGITS = 6;
+
+/** The value as the reader sees it: short enough to scan, with nothing rounded away. */
+function shown(value: Cell | undefined): string {
+  const number = numberOf(value);
+  if (number === null) {
+    return value === null || value === undefined ? "" : String(value);
+  }
+  if (Number.isInteger(number) && Math.abs(number) < 1e15) {
+    return String(number);
+  }
+  // toPrecision keeps an exponent where one is needed, so a flux of 1e-9 stays a flux of
+  // 1e-9 rather than becoming 0.000000.
+  return String(Number(number.toPrecision(DIGITS)));
+}
+
+/** The exact value, for the cell's title, when the shown one is not the whole of it. */
+function exact(value: Cell | undefined): string | undefined {
+  const full = value === null || value === undefined ? "" : String(value);
+  return full !== "" && full !== shown(value) ? full : undefined;
+}
+
 /** Rendered above and below the visible slice, so a fast scroll does not show a gap. */
 const OVERSCAN = 6;
 
@@ -137,22 +166,53 @@ const rangeScale = computed(() => {
   }
   let low = Infinity;
   let high = -Infinity;
+  let largest = 0;
+  let smallest = Infinity;
   for (const row of props.rows) {
     for (const key of [column.key, column.to]) {
       const value = key === undefined ? null : numberOf(row[key]);
       if (value !== null) {
         low = Math.min(low, value);
         high = Math.max(high, value);
+        largest = Math.max(largest, Math.abs(value));
+        if (value !== 0) {
+          smallest = Math.min(smallest, Math.abs(value));
+        }
       }
     }
   }
   if (!Number.isFinite(low) || !Number.isFinite(high)) {
     return null;
   }
-  // A table where every row holds the same value still needs a width to draw into.
-  const span = high - low;
-  return { low, high, span: span === 0 ? 1 : span };
+  // A table where every value is zero still needs a width to divide by. The floor sits a
+  // decade under the smallest flux the table holds, so that flux is drawn away from zero
+  // instead of on top of it.
+  const top = largest === 0 ? 1 : largest;
+  const floor = Math.max(Number.isFinite(smallest) ? smallest / 10 : top / 10, top / 1e9);
+  return { low, high, top, decades: Math.log10(top / floor), floor };
 });
+
+/**
+ * A value on the scale, from -1 to 1, through a sign preserving logarithm.
+ *
+ * A flux table holds exchange bounds of a thousand beside ordinary fluxes of a hundredth.
+ * Drawn linearly the bounds take the whole width and every other reaction collapses onto
+ * zero, which is the one thing this column exists to prevent. The logarithm keeps the sign,
+ * sends zero to zero and the largest value in the table to one, and leaves the orders of
+ * magnitude between them legible. The header says the scale is logarithmic, because a
+ * reader who took it for linear would read ratios off it that are not there.
+ */
+function onScale(value: number): number {
+  const scale = rangeScale.value;
+  if (scale === null || value === 0) {
+    return 0;
+  }
+  if (scale.decades <= 0) {
+    return Math.sign(value);
+  }
+  const decades = Math.log10(Math.abs(value) / scale.floor) / scale.decades;
+  return Math.sign(value) * Math.min(1, Math.max(0, decades));
+}
 
 /** Where a value sits on the shared scale, as a percentage of its width. */
 function atPercent(value: number): number {
@@ -160,7 +220,11 @@ function atPercent(value: number): number {
   if (scale === null) {
     return 0;
   }
-  return ((value - scale.low) / scale.span) * 100;
+  // A table whose values have one sign only uses the whole width for that sign, rather
+  // than leaving half the track empty.
+  const from = scale.low < 0 ? -1 : 0;
+  const to = scale.high > 0 ? 1 : 0;
+  return to === from ? 0 : ((onScale(value) - from) / (to - from)) * 100;
 }
 
 /** The geometry of one range bar, or null when the solver gave no range to draw. */
@@ -217,7 +281,9 @@ function fractionOf(
     return null;
   }
   const share = value / reference;
-  const percent = Math.max(0, Math.min(1, share)) * 100;
+  // A lethal deletion still gets a stub: drawn as nothing it would read as a row the page
+  // had not finished, and the colour is what has to say the objective died.
+  const percent = Math.max(2, Math.min(1, Math.max(0, share)) * 100);
   const kind = share <= 1e-9 ? "lethal" : share >= 1 - 1e-9 ? "keeps" : "reduced";
   return { percent, kind };
 }
@@ -279,13 +345,19 @@ const count = computed(() =>
               scope="col"
               :style="{ width: `${100 / columns.length}%` }"
               class="border-b border-slate-200 p-0 dark:border-slate-800"
-              :class="column.numeric ? 'text-right' : 'text-left'"
+              :class="
+                column.numeric && (column.render ?? 'text') === 'text' ? 'text-right' : 'text-left'
+              "
             >
               <button
                 :data-sort="idOf(column)"
                 type="button"
                 class="w-full px-3 py-2 text-xs font-semibold text-slate-600 hover:text-frog-700 focus:outline-2 focus:-outline-offset-2 focus:outline-frog-500 dark:text-slate-300 dark:hover:text-frog-300"
-                :class="column.numeric ? 'text-right' : 'text-left'"
+                :class="
+                  column.numeric && (column.render ?? 'text') === 'text'
+                    ? 'text-right'
+                    : 'text-left'
+                "
                 @click="sortBy(column.key)"
               >
                 {{ column.label }}
@@ -347,7 +419,7 @@ const count = computed(() =>
                 <span
                   v-if="rangeOf(row, column) !== null"
                   data-bar-cell
-                  :title="`${text(row[column.key])} to ${text(column.to ? row[column.to] : null)}`"
+                  :title="`${shown(row[column.key])} to ${shown(column.to ? row[column.to] : null)}`"
                   class="relative block h-2 w-full rounded-sm bg-slate-100 dark:bg-slate-800"
                 >
                   <span
@@ -367,7 +439,11 @@ const count = computed(() =>
                 </span>
               </template>
 
-              <template v-else>{{ text(row[column.key]) }}</template>
+              <template v-else
+                ><span data-cell :title="exact(row[column.key])">{{
+                  shown(row[column.key])
+                }}</span></template
+              >
             </td>
           </tr>
 

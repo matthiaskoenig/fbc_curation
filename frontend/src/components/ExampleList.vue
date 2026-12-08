@@ -10,6 +10,7 @@ const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;
   <ul class="divide-y divide-slate-200 dark:divide-slate-800">
     <li v-for="example in EXAMPLES" :key="example.id">
       <button
+        :data-example="example.id"
         type="button"
         class="flex w-full items-baseline justify-between gap-4 py-2.5 text-left text-sm hover:text-frog-700 focus:outline-2 focus:outline-offset-2 focus:outline-frog-500 dark:hover:text-frog-300"
         @click="emit('choose', example.id)"

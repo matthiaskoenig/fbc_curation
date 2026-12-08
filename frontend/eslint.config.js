@@ -58,7 +58,9 @@ export default tseslint.config(
   // browser's. Nothing in src/ does: a page that reaches for `process` is a bug.
   {
     files: ["scripts/**/*.mjs", "*.config.{ts,js}"],
-    languageOptions: { globals: globals.nodeBuiltin },
+    // scripts/screenshots.mjs evaluates functions inside the page it drives, so the file
+    // holds browser globals as well as node's.
+    languageOptions: { globals: { ...globals.nodeBuiltin, ...globals.browser } },
   },
   // The page runs in a browser: it gets File, Blob, DragEvent and window, and deliberately
   // not node's globals, so a page reaching for `process` stays an error.

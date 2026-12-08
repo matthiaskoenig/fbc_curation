@@ -21,7 +21,8 @@
     "examples:check": "node scripts/copy-examples.mjs --check",
     "predev": "npm run examples",
     "prebuild": "npm run examples",
-    "prepare": "node scripts/copy-examples.mjs"
+    "prepare": "node scripts/copy-examples.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@lucide/vue": "^1.89.0",

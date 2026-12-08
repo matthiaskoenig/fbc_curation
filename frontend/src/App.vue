@@ -4,6 +4,7 @@ import { RouterLink, RouterView } from "vue-router";
 import { BookOpenIcon } from "@lucide/vue";
 
 import AppFooter from "./components/AppFooter.vue";
+import FrogIcon from "./components/FrogIcon.vue";
 import ThemeToggle from "./components/ThemeToggle.vue";
 import { DOCS_URL } from "./build";
 </script>
@@ -18,7 +19,7 @@ import { DOCS_URL } from "./build";
           :to="{ name: 'home' }"
           class="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-frog-700 focus:outline-2 focus:outline-offset-2 focus:outline-frog-500 dark:text-frog-300"
         >
-          <img src="/frog.svg" alt="" width="34" height="27" class="shrink-0" />
+          <FrogIcon class="h-7 w-auto shrink-0 text-slate-900 dark:text-slate-100" />
           FROG
         </RouterLink>
         <p class="flex-1 text-sm text-slate-500 dark:text-slate-400">

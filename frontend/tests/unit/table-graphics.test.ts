@@ -39,7 +39,8 @@ describe("a fraction column", () => {
     const bars = page.findAll("[data-bar]");
     expect(widthOf(bars[0]!.attributes("style"))).toBeCloseTo(100, 0);
     expect(widthOf(bars[1]!.attributes("style"))).toBeCloseTo(50, 0);
-    expect(widthOf(bars[2]!.attributes("style"))).toBeCloseTo(0, 0);
+    // The lethal row is a stub rather than a width of zero; its own test says why.
+    expect(widthOf(bars[2]!.attributes("style"))).toBeLessThan(3);
   });
 
   it("falls back to the largest value in the column when it is given no optimum", () => {
@@ -65,6 +66,13 @@ describe("a fraction column", () => {
     expect(page.findAll("[data-bar]")).toHaveLength(3);
   });
 
+  it("leaves a lethal deletion a visible stub, so its colour is what says so", () => {
+    // Nothing at all would read as a row the page had not drawn yet.
+    expect(
+      widthOf(show(ROWS, COLUMNS, 0.87).findAll("[data-bar]")[2]!.attributes("style")),
+    ).toBeGreaterThan(0);
+  });
+
   it("says what the bar means", () => {
     const page = show(ROWS, COLUMNS, 0.87);
     expect(page.findAll("[data-bar-cell]")[1]!.attributes("title")).toMatch(/50/);
@@ -78,22 +86,42 @@ describe("a range column", () => {
     { key: "maximum", label: "maximum", numeric: true },
     { key: "minimum", id: "range", label: "range", numeric: true, render: "range", to: "maximum" },
   ];
+  /** A flux table of the shape a real one has: exchange bounds beside ordinary fluxes. */
   const ROWS: Row[] = [
-    { reaction: "a", status: "optimal", minimum: -10, maximum: 10 },
-    { reaction: "b", status: "optimal", minimum: 0, maximum: 5 },
-    { reaction: "c", status: "infeasible", minimum: null, maximum: null },
+    { reaction: "exchange", status: "optimal", minimum: -1000, maximum: 1000 },
+    { reaction: "big", status: "optimal", minimum: 8, maximum: 10 },
+    { reaction: "small", status: "optimal", minimum: 0.08, maximum: 0.1 },
+    { reaction: "none", status: "infeasible", minimum: null, maximum: null },
   ];
+  const bars = (page: ReturnType<typeof show>) => page.findAll("[data-bar]");
+  const leftOf = (style: string | undefined) => Number(/left:\s*([\d.]+)%/u.exec(style ?? "")?.[1]);
 
   it("puts every range on one scale, so two reactions can be compared", () => {
-    const page = show(ROWS, COLUMNS);
-    const bars = page.findAll("[data-bar]");
-    // The scale spans -10 to 10: the first range fills it, the second is a quarter of it
-    // starting at the middle.
-    expect(widthOf(bars[0]!.attributes("style"))).toBeCloseTo(100, 0);
-    expect(widthOf(bars[1]!.attributes("style"))).toBeCloseTo(25, 0);
-    expect(Number(/left:\s*([\d.]+)%/u.exec(bars[1]!.attributes("style") ?? "")?.[1])).toBeCloseTo(
-      50,
-      0,
+    const drawn = bars(show(ROWS, COLUMNS));
+    // The widest range in the table fills the scale; nothing is drawn outside it.
+    expect(leftOf(drawn[0]!.attributes("style"))).toBeCloseTo(0, 0);
+    expect(
+      leftOf(drawn[0]!.attributes("style")) + widthOf(drawn[0]!.attributes("style")),
+    ).toBeCloseTo(100, 0);
+  });
+
+  it("keeps a reaction four orders of magnitude smaller visible and apart from zero", () => {
+    // This is what a linear scale cannot do: beside a bound of 1000, a flux of 0.1 is a
+    // tenth of a pixel, and every ordinary reaction in the table collapses onto zero.
+    const drawn = bars(show(ROWS, COLUMNS));
+    const zero = Number(
+      /left:\s*([\d.]+)%/u.exec(
+        show(ROWS, COLUMNS).get("[data-zero]").attributes("style") ?? "",
+      )?.[1],
+    );
+    const small = leftOf(drawn[2]!.attributes("style"));
+    expect(small - zero).toBeGreaterThan(2);
+  });
+
+  it("keeps the order of the values it draws", () => {
+    const drawn = bars(show(ROWS, COLUMNS));
+    expect(leftOf(drawn[1]!.attributes("style"))).toBeGreaterThan(
+      leftOf(drawn[2]!.attributes("style")),
     );
   });
 
@@ -103,10 +131,50 @@ describe("a range column", () => {
   });
 
   it("draws no range for a row the solver could not answer", () => {
-    expect(show(ROWS, COLUMNS).findAll("[data-bar]")).toHaveLength(2);
+    expect(bars(show(ROWS, COLUMNS))).toHaveLength(3);
   });
 
   it("shows where zero falls on the scale", () => {
     expect(show(ROWS, COLUMNS).find("[data-zero]").exists()).toBe(true);
+  });
+
+  it("puts the values the range was drawn from in the cell's title", () => {
+    const title = show(ROWS, COLUMNS).findAll("[data-bar-cell]")[1]!.attributes("title");
+    expect(title).toContain("8");
+    expect(title).toContain("10");
+  });
+});
+
+describe("a number in a cell", () => {
+  const COLUMNS: Column[] = [{ key: "value", label: "value", numeric: true }];
+
+  it("is shown at a precision a person can read", () => {
+    const page = show([{ id: "a", status: "optimal", value: 0.8739215069684306 }], COLUMNS);
+    expect(page.text()).toContain("0.873922");
+    expect(page.text()).not.toContain("0.8739215069684306");
+  });
+
+  it("keeps the exact value one hover away, so nothing the module returned is lost", () => {
+    const page = show([{ id: "a", status: "optimal", value: 0.8739215069684306 }], COLUMNS);
+    expect(page.get("[data-cell]").attributes("title")).toBe("0.8739215069684306");
+  });
+
+  it("leaves a round number round", () => {
+    const page = show([{ id: "a", status: "optimal", value: 0 }], COLUMNS);
+    expect(page.text()).toContain("0");
+    expect(page.text()).not.toContain("0.000000");
+  });
+
+  it("does not turn a very small flux into zero", () => {
+    const page = show([{ id: "a", status: "optimal", value: 1.25e-9 }], COLUMNS);
+    expect(page.text()).toContain("1.25e-9");
+  });
+
+  it("leaves text alone", () => {
+    const page = show(
+      [{ id: "a", status: "optimal", value: null }],
+      [{ key: "status", label: "status", numeric: false }],
+    );
+    expect(page.text()).toContain("optimal");
   });
 });

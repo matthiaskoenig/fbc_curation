@@ -64,7 +64,14 @@ export const COLUMNS: Record<TableName, Column[]> = {
     { key: "maximum", label: "maximum", numeric: true },
     // Drawn on one scale for the whole table: a range drawn to its own width says nothing
     // about how it compares with the row above it, which is what this table is read for.
-    { key: "minimum", id: "range", to: "maximum", label: "range", numeric: true, render: "range" },
+    {
+      key: "minimum",
+      id: "range",
+      to: "maximum",
+      label: "range (log scale)",
+      numeric: true,
+      render: "range",
+    },
   ],
   reactionDeletion: [
     { key: "id", label: "reaction", numeric: false },

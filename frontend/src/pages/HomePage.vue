@@ -147,7 +147,7 @@ const kilobytes = (text: string) => `${Math.round(new Blob([text]).size / 1024)}
         class="mt-5 border-l border-slate-200 pl-8 dark:border-slate-800"
         :class="source === null ? 'opacity-60' : ''"
       >
-        <div class="grid gap-8 sm:grid-cols-2">
+        <div class="grid items-start gap-8 sm:grid-cols-2">
           <ArithmeticChoice />
           <WorkerCount />
         </div>
