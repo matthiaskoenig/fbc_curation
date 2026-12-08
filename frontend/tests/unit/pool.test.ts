@@ -241,3 +241,93 @@ describe("createPool", () => {
     await expect(pool.run("<sbml/>", planFor(), () => {})).rejects.toThrow(CancelledError);
   });
 });
+
+describe("a table split across workers", () => {
+  /** A model of four reactions and two genes, described as the engine would describe it. */
+  const SHAPE = {
+    reactions: ["R0", "R1", "R2", "R3"],
+    genes: ["G0", "G1"],
+    objectives: ["obj"],
+    activeObjective: "obj",
+    species: 3,
+  };
+
+  /** A worker that answers a row per name it was asked for, named after that row. */
+  const answersItsSubset = (request: Request, worker: StubWorker): void => {
+    const subset = (request as Request & { subset?: string[] }).subset;
+    const rows = (subset ?? ["whole"]).map((name) => ({ id: name }));
+    worker.onmessage?.({ data: { id: request.id, rows } });
+  };
+
+  it("hands each worker the rows its piece covers", async () => {
+    const { spawn, made } = stubs(answersItsSubset);
+    const plan = [
+      {
+        id: "fva#0",
+        resultId: "fva",
+        table: "fva" as const,
+        mode: "float" as const,
+        shard: 0,
+        rows: 2,
+        subset: ["R0", "R1"],
+      },
+      {
+        id: "fva#1",
+        resultId: "fva",
+        table: "fva" as const,
+        mode: "float" as const,
+        shard: 1,
+        rows: 2,
+        subset: ["R2", "R3"],
+      },
+    ];
+    await createPool({ workers: 2, spawn }).run("<sbml/>", plan, () => {});
+
+    const asked = made.flatMap((worker) =>
+      worker.seen.map((request) => (request as Request & { subset?: string[] }).subset),
+    );
+    expect(asked).toEqual(
+      expect.arrayContaining([
+        ["R0", "R1"],
+        ["R2", "R3"],
+      ]),
+    );
+  });
+
+  it("rejoins the pieces of a table in document order, not in the order they finish", async () => {
+    // The point of the shard number. Two workers answering out of order would otherwise give
+    // a table whose rows are shuffled, which a reader cannot see is wrong.
+    const slowFirstPiece = (request: Request, worker: StubWorker): void => {
+      const subset = (request as Request & { subset?: string[] }).subset ?? [];
+      const rows = subset.map((name) => ({ id: name }));
+      const delay = request.id.endsWith("#0") ? 20 : 0;
+      setTimeout(() => worker.onmessage?.({ data: { id: request.id, rows } }), delay);
+    };
+    const { spawn } = stubs(slowFirstPiece);
+    const plan = planFor("float", SHAPE, 1).filter((task) => task.table === "fva");
+    // One piece per worker, two pieces, so the later one really does come back first.
+    const split = [
+      { ...plan[0]!, id: "fva#0", shard: 0, rows: 2, subset: ["R0", "R1"] },
+      { ...plan[0]!, id: "fva#1", shard: 1, rows: 2, subset: ["R2", "R3"] },
+    ];
+
+    const results = await createPool({ workers: 2, spawn }).run("<sbml/>", split, () => {});
+    expect(results.get("fva")).toEqual([{ id: "R0" }, { id: "R1" }, { id: "R2" }, { id: "R3" }]);
+  });
+
+  it("reports every piece as it lands, so progress can be counted in rows", async () => {
+    const { spawn } = stubs(answersItsSubset);
+    const plan = planFor("float", SHAPE, 1);
+    const finished: { task: string; rows: number }[] = [];
+    await createPool({ workers: 2, spawn }).run("<sbml/>", plan, (event: PoolEvent) => {
+      if (event.kind === "finished") {
+        finished.push({ task: event.task, rows: event.rows });
+      }
+    });
+    expect(finished).toHaveLength(plan.length);
+    expect(finished.reduce((sum, one) => sum + one.rows, 0)).toBe(
+      // Every row of every table: the objective answers whole, the rest by subset.
+      1 + SHAPE.reactions.length * 2 + SHAPE.genes.length,
+    );
+  });
+});

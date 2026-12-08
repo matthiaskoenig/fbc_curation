@@ -48,7 +48,9 @@ describe("the home page", () => {
     const note = page.get("[data-cobrapy]");
     expect(note.text()).toMatch(/cobrapy/u);
     expect(note.text()).toMatch(/command line|runfrog/u);
-    expect(note.get("a").attributes("href")).toBe("./docs/");
+    // The command line page, not the documentation's front door: this note exists to send
+    // someone to the one thing they cannot do here, so it lands them where installation is.
+    expect(note.get("a").attributes("href")).toBe("./docs/cli/");
   });
 
   it("says where to read about the analysis", () => {

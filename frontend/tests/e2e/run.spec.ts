@@ -118,16 +118,47 @@ test("a finished table saves as TSV", async ({ page }) => {
   expect(text.trim().split("\n")).toHaveLength(96);
 });
 
-test("a table being computed shows a mark that actually moves", async ({ page }) => {
-  // The stylesheet has to define the animation. A class name that compiles to nothing
-  // leaves a static grey stub that says a table is running and then never moves.
+test("the stylesheet defines the animation a table waiting on its first rows uses", async ({
+  page,
+}) => {
+  // A class name that compiles to nothing leaves a static grey stub that says a table is
+  // running and then never moves. The keyframes are asked for directly rather than caught
+  // on screen: a table only wears this animation until its first piece lands, which on a
+  // small model is too brief to observe, and a test that raced it would be flaky.
   await page.goto("/?example=e_coli_core");
+  const defined = await page.evaluate(() =>
+    [...document.styleSheets].some((sheet) => {
+      try {
+        return [...sheet.cssRules].some(
+          (rule) => rule instanceof CSSKeyframesRule && rule.name === "working",
+        );
+      } catch {
+        // A stylesheet from another origin cannot be read, and none of ours is.
+        return false;
+      }
+    }),
+  );
+  expect(defined).toBe(true);
+});
+
+test("a table being computed shows how far into that table the run is", async ({ page }) => {
+  // The engine is asked for each table in pieces, so the mark beside a running table is a
+  // real fraction of that table rather than an animation standing in for a number.
+  test.setTimeout(300000);
+  await page.goto("/?example=iJR904");
   await page.getByRole("button", { name: "Compute the FROG tables" }).click();
-  const mark = page.locator("[data-working] > span").first();
-  await expect(mark).toBeVisible();
+
+  const row = page.locator('[data-table="fva"]');
+  await expect(row).toContainText(/of 1075/, { timeout: 120000 });
   await expect
-    .poll(() => mark.evaluate((node) => getComputedStyle(node).animationName))
-    .toBe("working");
+    .poll(
+      async () => {
+        const text = (await row.textContent()) ?? "";
+        return Number(/(\d+) of 1075/u.exec(text)?.[1] ?? 0);
+      },
+      { timeout: 120000 },
+    )
+    .toBeGreaterThan(0);
 });
 
 test("a run in both arithmetics has one tab per table and a comparison", async ({ page }) => {
@@ -135,8 +166,9 @@ test("a run in both arithmetics has one tab per table and a comparison", async (
   await page.locator('[data-arithmetic="both"]').check();
   await page.getByRole("button", { name: "Compute the FROG tables" }).click();
 
-  // Both arithmetics: eight tasks, and the bar says so while they run.
-  await expect(page.locator("[data-progress]")).toHaveAttribute("aria-valuemax", "8");
+  // Both arithmetics: every row twice. e_coli_core has 1 objective, 95 reactions and 137
+  // gene products, so one arithmetic is 1 + 95 + 95 + 137 rows and both are twice that.
+  await expect(page.locator("[data-progress]")).toHaveAttribute("aria-valuemax", "656");
   await expect(page.locator("[data-tab]")).toHaveCount(5, { timeout: 180_000 });
 
   // Four tables and the comparison, never eight tabs.
@@ -226,3 +258,64 @@ test("an archive with a report in it is compared against the run", async ({ page
   await expect(page.locator("[data-pair] [data-pick]").first()).toContainText("Optimization vs");
   await expect(page.locator("[data-verdict]")).toContainText(/agree/i);
 });
+
+test("the progress bar counts real rows and the estimate holds up", async ({ page }) => {
+  // iJR904 in a browser is the case this exists for: a wait long enough that a visitor needs
+  // to be told how long. e_coli_core finishes before a bar could be read.
+  test.setTimeout(600000);
+  await page.goto("/?example=iJR904");
+  await page.getByRole("button", { name: "Compute the FROG tables" }).click();
+
+  const bar = page.locator("[data-progress]");
+  await expect(bar).toBeVisible({ timeout: 60000 });
+
+  // The denominator is the model's own size, known before any row exists: iJR904 has 1075
+  // reactions and 904 gene products, so the variability and reaction deletion tables have
+  // 1075 rows each, the gene deletion table 904, and the objective one.
+  await expect(bar).toHaveAttribute("aria-valuemax", "3055", { timeout: 60000 });
+
+  // The bar moves inside a table, which is what the engine's description bought: before it,
+  // the only progress there was to report was tables finished, out of four.
+  await expect
+    .poll(async () => Number(await bar.getAttribute("aria-valuenow")), { timeout: 120000 })
+    .toBeGreaterThan(0);
+
+  // An estimate appears, and it is a measurement rather than a placeholder.
+  const remaining = page.locator("[data-remaining]");
+  await expect(remaining).toContainText(/left/, { timeout: 180000 });
+  const said = await remaining.textContent();
+  const predicted = secondsIn(said ?? "");
+  expect(predicted, `could not read a time from ${said}`).toBeGreaterThan(0);
+
+  const at = Date.now();
+  await expect(page.getByRole("tab", { name: "Flux variability" })).toBeVisible({
+    timeout: 480000,
+  });
+  const actual = (Date.now() - at) / 1000;
+
+  // Within a factor of two, which is loose enough for a machine under load and tight enough
+  // to catch the bug this assertion was written for: an estimate summed over only the tables
+  // measured so far said "a moment" with fifteen seconds to go, three times out. Measured on
+  // this model it lands inside ten percent - 13 s against 12.0 s, 13 s against 13.1 s, 12 s
+  // against 12.1 s over three runs - so a factor of two means something has broken rather
+  // than that the machine was busy.
+  expect(actual).toBeGreaterThan(predicted / 2);
+  expect(actual).toBeLessThan(predicted * 2);
+
+  // Every row the model has was answered, and the bar says so.
+  await expect(bar).toHaveAttribute("aria-valuenow", "3055");
+});
+
+/** The seconds in "about 2.5 min left" or "about 40 s left". */
+function secondsIn(said: string): number {
+  const minutes = /([\d.]+)\s*min/u.exec(said);
+  if (minutes?.[1] !== undefined) {
+    return Number(minutes[1]) * 60;
+  }
+  const seconds = /([\d.]+)\s*s/u.exec(said);
+  if (seconds?.[1] !== undefined) {
+    return Number(seconds[1]);
+  }
+  // "a moment": under five seconds, which the page declines to put a number on.
+  return /a moment/u.test(said) ? 5 : 0;
+}

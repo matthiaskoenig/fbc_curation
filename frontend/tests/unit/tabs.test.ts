@@ -8,8 +8,17 @@ import { arithmeticsIn, comparisonFor, tabsFor } from "../../src/pages/tabs";
 const progress = (choice: "float" | "exact" | "both"): Record<string, TableProgress> =>
   Object.fromEntries(
     planFor(choice).map((task) => [
-      task.id,
-      { table: task.table, mode: task.mode, state: "waiting" as const, rows: 0, seconds: 0 },
+      task.resultId,
+      {
+        table: task.table,
+        mode: task.mode,
+        state: "waiting" as const,
+        rows: 0,
+        planned: 0,
+        seconds: 0,
+        piecesDone: 0,
+        pieces: 1,
+      },
     ]),
   );
 

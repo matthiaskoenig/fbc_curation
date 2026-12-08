@@ -27,9 +27,42 @@ export type Cell = string | number | null;
 /** One row, as the module serialised it. The page does not add to it or rename anything. */
 export type Row = Record<string, Cell>;
 
-/** A model analysed one whole table at a time. */
+/**
+ * What a model holds, as the engine reports it.
+ *
+ * The lists are in document order, which is the order the tables come back in, so a piece of
+ * a list is a piece of a table and the answers rejoin by position. Counting them is how the
+ * page knows the size of a run before running any of it.
+ */
+export type ModelShape = {
+  /** The rows of the variability and reaction deletion tables. */
+  reactions: string[];
+  /** The rows of the gene deletion table. */
+  genes: string[];
+  /** The rows of the objective table. */
+  objectives: string[];
+  /** The objective the model declares active. */
+  activeObjective: string;
+  /** How many species carry a steady-state row: the problem's own size. */
+  species: number;
+};
+
+/** A model analysed a table, or a piece of a table, at a time. */
 export type Engine = {
-  run(table: TableName, modelText: string, mode?: Arithmetic): Promise<Row[]>;
+  /** What the model holds. One read of the document and no linear programme. */
+  describe(modelText: string): Promise<ModelShape>;
+  /**
+   * One table, or the rows of it named by `subset`.
+   *
+   * A subset is how a table is split across workers. The objective table takes none: it has
+   * a row per objective, which is almost always one.
+   */
+  run(
+    table: TableName,
+    modelText: string,
+    mode?: Arithmetic,
+    subset?: readonly string[],
+  ): Promise<Row[]>;
 };
 
 /** Anything the module refused, carrying the module's own words for why. */
@@ -100,20 +133,38 @@ export const COLUMNS: Record<TableName, Column[]> = {
   ],
 };
 
-/** What the module's wrapper is asked, per table. The subsets are left absent, so each call
- * covers the whole model: the first milestone runs a table at a time, because sharding needs
- * a parsed model handle the module does not offer yet (fbc-core#7). */
+/**
+ * What the module's wrapper is asked, per table.
+ *
+ * A subset left absent covers the whole table, which is what the objective asks for and what
+ * a run with one worker and no sharding asks for. The three large tables take a list of the
+ * rows they are to answer, which is how a table is split across workers.
+ */
 type Algorithms = Awaited<ReturnType<typeof load>>;
 
 const CALLS: Record<
   TableName,
-  (algorithms: Algorithms, modelText: string, mode: Arithmetic) => Promise<unknown>
+  (
+    algorithms: Algorithms,
+    modelText: string,
+    mode: Arithmetic,
+    subset?: readonly string[],
+  ) => Promise<unknown>
 > = {
+  // The objective table has a row per objective and is not split: there is normally one.
   objective: (algorithms, modelText, mode) => algorithms.fba(modelText, { mode }),
-  fva: (algorithms, modelText, mode) => algorithms.fva(modelText, { mode }),
-  reactionDeletion: (algorithms, modelText, mode) =>
-    algorithms.reactionDeletion(modelText, { mode }),
-  geneDeletion: (algorithms, modelText, mode) => algorithms.geneDeletion(modelText, { mode }),
+  fva: (algorithms, modelText, mode, subset) =>
+    algorithms.fva(modelText, { mode, reactions: subset === undefined ? null : [...subset] }),
+  reactionDeletion: (algorithms, modelText, mode, subset) =>
+    algorithms.reactionDeletion(modelText, {
+      mode,
+      reactions: subset === undefined ? null : [...subset],
+    }),
+  geneDeletion: (algorithms, modelText, mode, subset) =>
+    algorithms.geneDeletion(modelText, {
+      mode,
+      genes: subset === undefined ? null : [...subset],
+    }),
 };
 
 /** Where the module is served from in a build. Exported so a worker need not know. */
@@ -137,9 +188,24 @@ export async function createEngine(
   }
 
   return {
-    async run(table, modelText, mode = "float") {
+    async describe(modelText) {
       try {
-        return (await CALLS[table](algorithms, modelText, mode)) as Row[];
+        const described = await algorithms.describe(modelText);
+        return {
+          reactions: described.reactions,
+          genes: described.genes,
+          objectives: described.objectives,
+          activeObjective: described.active_objective,
+          species: described.species,
+        };
+      } catch (cause) {
+        throw new EngineError(reasonOf(cause), { cause });
+      }
+    },
+
+    async run(table, modelText, mode = "float", subset) {
+      try {
+        return (await CALLS[table](algorithms, modelText, mode, subset)) as Row[];
       } catch (cause) {
         throw new EngineError(reasonOf(cause), { cause });
       }

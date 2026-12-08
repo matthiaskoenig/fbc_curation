@@ -3,13 +3,27 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CancelledError, type Pool, type PoolEvent } from "../../src/engine/pool";
-import type { Row } from "../../src/engine/engine";
+import type { ModelShape, Row } from "../../src/engine/engine";
 import type { RunTask } from "../../src/engine/plan";
 import type { ModelSource } from "../../src/model/source";
 import { useRunStore } from "../../src/stores/run";
 import { useSettingsStore } from "../../src/stores/settings";
 
 const SOURCE: ModelSource = { text: "<sbml/>", filename: "m.xml", origin: "upload" };
+
+/**
+ * A model the size of the one the tests reason about: four reactions and two genes.
+ *
+ * Small enough that every table is one piece, so a test can finish a table with one event
+ * and the store's own sharding is not what is under test here.
+ */
+const SHAPE: ModelShape = {
+  reactions: ["r0", "r1", "r2", "r3"],
+  genes: ["g0", "g1"],
+  objectives: ["obj"],
+  activeObjective: "obj",
+  species: 3,
+};
 
 const rows = (count: number): Row[] => Array.from({ length: count }, (_, at) => ({ id: `r${at}` }));
 
@@ -73,6 +87,7 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     void store.start(SOURCE);
     await tick();
     expect(store.state).toBe("running");
@@ -83,11 +98,12 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     void store.start(SOURCE);
     await tick();
-    pool.started("fva");
+    pool.started("fva#0");
     expect(store.tables["fva"]!.state).toBe("running");
-    pool.finished("fva", 95, 2.5);
+    pool.finished("fva#0", 95, 2.5);
     expect(store.tables["fva"]).toMatchObject({ state: "done", rows: 95, seconds: 2.5 });
   });
 
@@ -95,6 +111,7 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const running = store.start(SOURCE);
     await tick();
     const results = new Map<string, Row[]>([["objective", rows(1)]]);
@@ -108,11 +125,12 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const running = store.start(SOURCE);
     await tick();
     pool.started("objective");
     pool.finished("objective", 1, 0.2);
-    pool.failedEvent("fva", "the model carries no fbc package");
+    pool.failedEvent("fva#0", "the model carries no fbc package");
     pool.reject(new Error("the model carries no fbc package"));
     await running;
     expect(store.state).toBe("failed");
@@ -124,6 +142,7 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const running = store.start(SOURCE);
     await tick();
     pool.started("objective");
@@ -141,11 +160,12 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const running = store.start(SOURCE);
     await tick();
     pool.started("objective");
     pool.finished("objective", 1, 0.2);
-    pool.started("fva");
+    pool.started("fva#0");
     store.cancel();
     await running;
     expect(Object.values(store.tables).map((table) => table.state)).toEqual([
@@ -162,11 +182,12 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const running = store.start(SOURCE);
     await tick();
     pool.started("objective");
     pool.finished("objective", 1, 0.2);
-    pool.started("fva");
+    pool.started("fva#0");
     pool.reject(new Error("the model carries no fbc package"));
     await running;
     expect(store.tables["objective"]).toMatchObject({ state: "done", rows: 1 });
@@ -179,6 +200,7 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const running = store.start(SOURCE);
     await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(3000);
@@ -196,11 +218,13 @@ describe("the run", () => {
     const first = stubPool();
     const store = useRunStore();
     store.poolFactory = first.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const abandoned = store.start(SOURCE);
     await tick();
 
     const second = stubPool();
     store.poolFactory = second.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     void store.start({ ...SOURCE, filename: "other.xml" });
     await tick();
     await abandoned;
@@ -215,17 +239,19 @@ describe("the run", () => {
     const first = stubPool();
     const store = useRunStore();
     store.poolFactory = first.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const abandoned = store.start(SOURCE);
     await tick();
 
     const second = stubPool();
     store.poolFactory = second.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     void store.start({ ...SOURCE, filename: "other.xml" });
     await tick();
 
     // The abandoned pool answers late, with its own model's numbers.
-    first.started("geneDeletion");
-    first.finished("geneDeletion", 904, 39.5);
+    first.started("geneDeletion#0");
+    first.finished("geneDeletion#0", 904, 39.5);
     first.resolve(new Map([["geneDeletion", rows(904)]]));
     await abandoned;
     await tick();
@@ -241,11 +267,13 @@ describe("the run", () => {
     const first = stubPool();
     const store = useRunStore();
     store.poolFactory = first.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const abandoned = store.start(SOURCE);
     await vi.advanceTimersByTimeAsync(0);
 
     const second = stubPool();
     store.poolFactory = second.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     void store.start({ ...SOURCE, filename: "other.xml" });
     await vi.advanceTimersByTimeAsync(0);
 
@@ -261,6 +289,7 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const running = store.start(SOURCE);
     await tick();
     store.reset();
@@ -273,6 +302,7 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     useSettingsStore().workers = 8;
     void store.start(SOURCE);
     await tick();
@@ -285,14 +315,15 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     useSettingsStore().arithmetic = "both";
     void store.start(SOURCE);
     await tick();
 
     expect(Object.keys(store.tables)).toHaveLength(8);
-    pool.started("fva");
-    pool.finished("fva", 95, 1);
-    pool.started("fva:exact");
+    pool.started("fva#0");
+    pool.finished("fva#0", 95, 1);
+    pool.started("fva:exact#0");
     expect(store.tables["fva"]!.state).toBe("done");
     expect(store.tables["fva:exact"]!.state).toBe("running");
     expect(store.tables["fva:exact"]!.mode).toBe("exact");
@@ -303,6 +334,7 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     void store.start(SOURCE);
     await tick();
     expect(Object.keys(store.tables)).toEqual([
@@ -317,6 +349,7 @@ describe("the run", () => {
     const pool = stubPool();
     const store = useRunStore();
     store.poolFactory = pool.createPool;
+    store.describe = () => Promise.resolve(SHAPE);
     const running = store.start(SOURCE);
     await tick();
     pool.resolve(new Map([["objective", rows(1)]]));
@@ -334,5 +367,59 @@ describe("the run", () => {
     void store.start(SOURCE);
     await tick();
     expect(store.state).toBe("running");
+  });
+});
+
+describe("cancelling before the work starts", () => {
+  it("stops a run that is still describing the model", async () => {
+    // A run describes the model before it plans, and in that moment there is no pool to
+    // tear down. The Cancel button did nothing for as long as that took, and the run went
+    // on to start every worker the visitor had just declined.
+    const pool = stubPool();
+    const store = useRunStore();
+    store.poolFactory = pool.createPool;
+    let describe: (shape: ModelShape) => void = () => {};
+    store.describe = () =>
+      new Promise<ModelShape>((resolve) => {
+        describe = resolve;
+      });
+
+    const running = store.start(SOURCE);
+    await tick();
+    expect(store.state).toBe("running");
+
+    store.cancel();
+    expect(store.state).toBe("cancelled");
+
+    // The description answers afterwards, as it will: it is a read of the document in a
+    // worker of its own, and nothing can call it back. Its answer must change nothing.
+    describe(SHAPE);
+    await running;
+    await tick();
+
+    expect(store.state).toBe("cancelled");
+    expect(store.results.size).toBe(0);
+    expect(Object.values(store.tables).every((table) => table.state === "stopped")).toBe(true);
+  });
+
+  it("makes no pool for a run that was cancelled while describing", async () => {
+    const pool = stubPool();
+    const store = useRunStore();
+    const made = vi.fn(pool.createPool);
+    store.poolFactory = made;
+    let describe: (shape: ModelShape) => void = () => {};
+    store.describe = () =>
+      new Promise<ModelShape>((resolve) => {
+        describe = resolve;
+      });
+
+    const running = store.start(SOURCE);
+    await tick();
+    store.cancel();
+    describe(SHAPE);
+    await running;
+    await tick();
+
+    expect(made).not.toHaveBeenCalled();
   });
 });

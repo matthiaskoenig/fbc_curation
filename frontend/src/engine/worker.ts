@@ -5,23 +5,55 @@
 // the module and its own copy of the model. The engine is made on the first message and kept,
 // because instantiating the module is the expensive part.
 
-import { type Arithmetic, type Engine, type TableName, createEngine } from "./engine";
+import {
+  type Arithmetic,
+  type Engine,
+  type ModelShape,
+  type TableName,
+  createEngine,
+} from "./engine";
 
-export type ToWorker = {
+/** Solve a table, or a piece of one. */
+export type RunMessage = {
+  kind?: "run";
   id: string;
   table: TableName;
   modelText: string;
   mode: Arithmetic;
+  /** The rows this piece covers. Absent asks for the whole table. */
+  subset?: string[];
 };
-export type FromWorker = { id: string; rows: unknown[] } | { id: string; error: string };
+
+/**
+ * Say what the model holds, without solving any of it.
+ *
+ * It happens here rather than on the main thread for the same reason the solving does: the
+ * module is megabytes and instantiating it is the slow part, and the thread that draws the
+ * page should be doing neither.
+ */
+export type DescribeMessage = { kind: "describe"; id: string; modelText: string };
+
+export type ToWorker = RunMessage | DescribeMessage;
+export type FromWorker =
+  | { id: string; rows: unknown[] }
+  | { id: string; shape: ModelShape }
+  | { id: string; error: string };
 
 let engine: Promise<Engine> | undefined;
 
 self.onmessage = async (event: MessageEvent<ToWorker>) => {
-  const { id, table, modelText, mode } = event.data;
+  const message = event.data;
+  const { id, modelText } = message;
   try {
     engine ??= createEngine();
-    const rows = await (await engine).run(table, modelText, mode);
+    if (message.kind === "describe") {
+      const shape = await (await engine).describe(modelText);
+      const answer: FromWorker = { id, shape };
+      self.postMessage(answer);
+      return;
+    }
+    const { table, mode, subset } = message;
+    const rows = await (await engine).run(table, modelText, mode, subset);
     const answer: FromWorker = { id, rows };
     self.postMessage(answer);
   } catch (error) {

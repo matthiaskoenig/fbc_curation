@@ -44,13 +44,41 @@ https://runfrog.de/?example=e_coli_core
 | Exact | Rational arithmetic, with no rounding anywhere. The same answers without floating point error, and much slower. Worth it when a value sits on a tolerance. |
 | Both | Each table twice, so the two can be held side by side. |
 
-**Workers** chooses how many tables are computed at once. Each worker gets its own copy of
-the engine, so the page stays responsive while the analysis runs; the main thread never
-does the solving.
+**Workers** chooses how many run at once. Each worker gets its own copy of the engine, so
+the page stays responsive while the analysis runs; the main thread never does the solving.
+The tables are split into pieces by reaction and by gene product, so the workers share the
+large tables rather than taking one each: more workers make the variability analysis itself
+finish sooner, not just the three other tables alongside it.
 
 A cobrapy report cannot be produced in a browser, because cobrapy is Python. To get one,
 and a comparison of cobrapy against fbc-core, use the `runfrog` command line tool described
-in the [overview](README.md#command-line-tool).
+in [the command line tool](cli.md).
+
+## How long it takes
+
+The page says. Before it solves anything it asks the engine what the model holds, so it
+knows how many rows each table will have, and the bar then counts rows answered out of rows
+the model has. Once each table has answered its first piece, the page has measured what a
+row of that table costs on your machine and says how much longer the run has.
+
+The estimate is a measurement, not a table of constants, because no table of constants
+would work. What a row costs varies by far more than model size suggests: measured on one
+machine, a row of the variability analysis took 0.6 ms on *E. coli* core, 43 ms on iJR904
+and 77 ms on iCGB21FR - a model only half again as large as iJR904 and nearly twice as slow
+per row. Within one model the cost per row is steady, which is what makes extrapolating
+from the first pieces sound.
+
+What to expect, in a browser, with eight workers:
+
+| Model | Reactions | Gene products | Rows | Typical wait |
+| --- | --- | --- | --- | --- |
+| *E. coli* core | 95 | 137 | 328 | under a second |
+| iJR904 | 1075 | 904 | 3055 | about 15 seconds |
+
+The exact arithmetic is far slower than the optimization one, and **Both** does the work
+twice. A genome scale model in exact arithmetic is minutes, which is the case for running it
+from [the command line](cli.md) instead: the same engine, natively compiled, is an order of
+magnitude quicker than a browser can be.
 
 ## The tables
 

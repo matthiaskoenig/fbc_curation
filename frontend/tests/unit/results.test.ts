@@ -31,8 +31,17 @@ function finished(
   };
   run.tables = Object.fromEntries(
     planFor(choice).map((task) => [
-      task.id,
-      { table: task.table, mode: task.mode, state: "done" as const, rows: 1, seconds: 0.1 },
+      task.resultId,
+      {
+        table: task.table,
+        mode: task.mode,
+        state: "done" as const,
+        rows: 1,
+        planned: 1,
+        seconds: 0.1,
+        piecesDone: 1,
+        pieces: 1,
+      },
     ]),
   );
   run.results = new Map(results);
