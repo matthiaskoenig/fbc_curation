@@ -75,8 +75,8 @@ left to slim rather than three things to untangle.
   for download. It is a complete FROG report, and the page says in one line that a
   second independent report from cobrapy strengthens it and how to add one. When
   the model arrived as a bare SBML document, a new archive is made for it.
-- Every byte of a FROG file in that archive comes from `fbc-core`, and every byte
-  of the container from `pymetadata-core`. The page writes neither.
+- Reading and writing that archive goes through the same route as the command line
+  and Python use, so the three hosts cannot disagree about an archive's layout.
 - The site is published at `runfrog.de`, with the Zensical documentation under
   `/docs/`.
 
@@ -113,11 +113,11 @@ These would make the work a failure even if every goal above were met.
   number being real.
 - **A page that freezes.** No analysis on the main thread, ever, not even for a
   small model. A frozen tab is indistinguishable from a crashed one.
-- **Anything implemented twice in the page.** One module knows what a zip and a
-  manifest are, one module knows what the FROG format is, and neither knows the
-  other's subject. A second zip reader, or a location or format URI spelled out in
-  TypeScript, means the page has started to understand its own cargo. The reason
-  approach D was chosen over A.
+- **More than one route to an archive.** A FROG archive is read and written in one
+  place, and Rust, Python and the browser all reach that place. A second zip
+  implementation, a location or a format URI spelled out in TypeScript, or carrying
+  code that assembles an archive host by host, all mean a decision is being made
+  more than once. The reason approach B was chosen over A and D.
 - **A second runner in Python.** If the Python package grows its own orchestration
   again, with its own progress and its own parallel pool, the queue has been
   rebuilt under another name.
@@ -145,78 +145,79 @@ These would make the work a failure even if every goal above were met.
 - **Everything the page needs must be reachable from a module.** Where it is not,
   this document names a contract item for `fbc-core` rather than working around it
   in TypeScript.
-- **Two WebAssembly modules, with disjoint subjects.** `pymetadata-core` for the
-  container, `fbc-core` for the format. Both are downloaded, both run in workers,
-  and neither is asked anything about the other's subject.
+- **One WebAssembly module in the page.** `fbc-core`, reached only through
+  workers. The archive route is inside it, over `pymetadata-core`'s Rust crate, so
+  the page has no second module and no archive knowledge.
 
 ## Approaches
 
-The question was who owns COMBINE archives in the browser.
+The question was who owns COMBINE archives, and by what route each host reaches
+them.
 
-### A. Two modules, split by read and write
+### A. Two modules in the page, split by read and write
 
-`pymetadata-core`'s module reads the uploaded archive. `fbc-core`'s module
-computes, assembles the report, serialises it, compares, and writes the output
-archive through its own `fbc-core-omex` crate.
+`pymetadata-core`'s module reads the uploaded archive. `fbc-core`'s module writes
+the output archive through an archive crate of its own.
 
 Rejected. Two implementations of the same format in one page, one reading and one
 writing, which is the drift this design exists to prevent. The page also holds glue
 deciding which module handles what, so it is not the thin layer it is meant to be.
 
-### B. One module, `fbc-core-omex` wrapping the `pymetadata-core` crate
+### B. One archive route, `fbc-core-omex` over the `pymetadata-core` crate
 
-`fbc-core-omex` becomes a thin wrapper over `pymetadata-core`'s `core` crate
-rather than its own zip and manifest code. `fbc-core`'s ABI gains archive reading
-and writing. The page loads one module and holds no archive logic.
+`fbc-core-omex` is a thin wrapper over `pymetadata-core`'s `core` crate rather than
+its own zip and manifest code. It takes a model and a set of reports and gives
+archive bytes; it takes archive bytes and gives a model and the reports in it.
+`fbc-core`'s ABI exposes both, so the Rust command line calls it directly, Python
+reaches it through the pyo3 binding, and the page reaches it through the wasm
+module. One route, three hosts.
 
-Feasibility was checked: `pymetadata-core/crates/core` depends only on
-`crc32fast`, `flate2` with `zlib-rs`, `roxmltree`, `serde` and `thiserror`. All
-pure Rust, no C, so it meets `fbc-core`'s wasm constraint as it stands.
+Feasibility was checked: `pymetadata-core/crates/core` depends only on `crc32fast`,
+`flate2` with `zlib-rs`, `roxmltree`, `serde` and `thiserror`. All pure Rust, no C,
+so it meets `fbc-core`'s wasm constraint as it stands. Neither repository publishes
+library crates to crates.io yet, so the dependency is a path or git dependency for
+now and the publishing order is a future concern for both equally.
 
-Rejected, after being chosen and reconsidered. Two things sank it. It makes
-`fbc-core` depend on another of our repositories for something it does not itself
-need, so a `pymetadata-core` release becomes an `fbc-core` bump. And it blocks
-every archive feature in the page on Rust work that has not started: `fbc-core`
-has no branch for any of the companion design yet, while `pymetadata-core` is on
-npm and reads and writes archives in a browser today.
+What it costs: `fbc-core` depends on another of our repositories, so a
+`pymetadata-core` release becomes an `fbc-core` bump. That is how our libraries
+already relate to each other. And every archive feature in the page waits on this
+crate existing.
+
+What it buys: one zip implementation, one format implementation, and one archive
+route. Every decision about how a FROG archive is laid out, which entry is master,
+what happens to a report already under the same key, is made once in Rust rather
+than once per host. The page loads one module.
 
 ### C. Archives in TypeScript
 
 A JavaScript zip library and a hand written manifest parser in the page.
 
-Rejected. A third implementation of the format, in the one language where it
-cannot be shared with anything else, and a direct contradiction of the thin layer.
+Rejected. A third implementation of the format, in the one language where it cannot
+be shared with anything else, and a direct contradiction of the thin layer.
 
 ### D. Split the container from the format
 
-`pymetadata-core` owns the zip and the manifest, in the page and on the command
-line and in Python, which is what it is for. `fbc-core` owns the FROG format and
-never learns what an archive is: it hands a report back as the files the report
-consists of, a list of location, format and bytes, and takes the same list back
-when it reads one.
+`pymetadata-core` owns the zip and the manifest in every host. `fbc-core` owns the
+FROG format and never learns what an archive is: it hands a report back as the
+files it consists of, with their locations and format URIs, and each host carries
+those into `pymetadata-core` itself.
 
-The page is then a courier. It moves those triples from one module into
-`setEntry` and back out of `entry`, without knowing what a FROG location is called,
-what its format URI is, or what is in the bytes. Being unable to read the cargo is
-what makes it thin.
+Considered and rejected, after briefly being chosen. The attraction was that the
+page could open archives immediately, because `pymetadata-core` is already
+published while `fbc-core-omex` is not written.
 
-What it costs: two modules in the page rather than one, and `fbc-core`'s ABI has
-to speak in located, formatted bytes rather than in archives.
+What sank it: there is no single route to an archive. The carrying code, which
+decides where the model goes, which entry is master, and what happens to a report
+already under the same key, gets written once in the Rust command line, once in
+Python and once in TypeScript. Those are small pieces of code and real decisions,
+and three copies of a decision drift exactly the way two report models drifted.
+"Buildable sooner" is a development cost, and this project does not trade
+architecture for it.
 
-What it buys: one zip implementation everywhere and one format implementation
-everywhere, with neither repository depending on the other. `fbc-core-omex` is not
-needed at all. And the page can open archives now, because the module that does it
-is already published.
-
-**Chosen: D.** A is rejected for having two archive implementations in one page, B
-for coupling two repositories over something neither needs and for blocking the
-page on unstarted work, C for putting the format in TypeScript. D is the only one
-where each piece of knowledge lives in exactly one place and nothing waits.
-
-The difference between A and D is worth stating plainly, because they look alike.
-In A both modules know what an archive is, one reading and one writing, so the
-format is implemented twice. In D only one module knows, and the other does not
-know archives exist.
+**Chosen: B.** It is the only approach where the archive has one route, reached the
+same way from Rust, Python and the browser, over one zip implementation and one
+format implementation. The price is that the page's archive features wait for
+`fbc-core-omex`, which is scheduled rather than assumed.
 
 A second decision, settled in the same conversation: Vue 3 rather than Astro.
 Issue #111 suggested Astro, but this is one application, not a content site with
@@ -238,20 +239,17 @@ parsed model handle, no report record, no serialisation and no comparison. Those
 are the contract items below, and none of that work has started: the repository has
 no branch for it.
 
-`pymetadata-core` is on npm at `0.5.0`, and under approach D it is the page's
-archive module. Its API is complete for what the page needs: `open` from bytes,
-`manifest()` giving the entries, `entry(location)` giving a member's bytes,
-`setEntry`, `removeEntry`, `write()` giving the archive's bytes, and `create()` for
-an empty one. Members that did not change are copied rather than recompressed, and
-reading is lazy, so opening a large archive does not inflate what nobody asked for.
-One runtime holds one archive, so archives are worked on in a worker like
-everything else.
+`pymetadata-core`'s Rust crate is what `fbc-core-omex` will be built on, so the
+archive capability arrives inside `fbc-core` rather than beside it. Its API is
+complete for the purpose: lazy reads, members that did not change copied rather
+than recompressed, and one runtime per archive. The npm package exists too, at
+`0.5.0`, and the page does not use it: a second module in the page would be
+approach A.
 
 Work is therefore in two milestones, and the second waits on `fbc-core`.
 
-The first milestone is buildable today: the shell, routing, the three doors a model
-comes in by, opening an archive and browsing the reports already in it, and a run
-at whole-table granularity. Four calls,
+The first milestone is buildable today: the shell, routing, the three doors a bare
+SBML model comes in by, and a run at whole-table granularity. Four calls,
 one per table, with the subsets left absent so each covers everything. The four are
 independent, so they go to four workers and the progress has four real steps. No
 report is assembled, nothing is serialised, nothing is compared and nothing is
@@ -275,16 +273,18 @@ it has.
 
 The second milestone is everything that needs the contract items: sharding and real
 parallelism, honest fine grained progress, the assembled report with its metadata,
-adding that report to an archive and offering it for download, and the comparison.
+every archive feature, and the comparison.
 
-Note what this splits. Opening an archive and reading what is in it needs only the
-archive module, which is published, so it is in the first milestone. Adding a newly
-computed report to an archive needs the report assembled and serialised into located
-formatted bytes, which is `fbc-core` work that has not started, so it is in the
-second. The page cannot close that gap itself: producing those files in TypeScript
-is the anti-goal above, and it is also how the format would drift from Python's.
-That work needs scheduling in the `fbc-core` repository before this feature can
-exist at all.
+Every archive feature is in the second milestone, including opening one and browsing
+what is already inside it. That is the price of approach B and it is worth naming,
+because it is the one thing approach D would have bought. The page could reach
+`pymetadata-core` on npm today and read archives within the week; it does not,
+because then an archive would be assembled one way in the page and another way in
+Rust and a third way in Python. The page waits for the one route instead.
+
+Until then an `.omex` upload is refused with a sentence saying archives are not
+supported yet, which is better than a page that opens them and cannot write them
+back.
 
 The typed wrapper over the module is upstream property. The page consumes
 `fbc-core`'s own `fbc-core.mjs`, and any `.d.ts` belongs in that package rather
@@ -337,8 +337,9 @@ rather than after a run.
 
 ### Opening an archive, and what is already in it
 
-Archives are read through `pymetadata-core`, in a worker. The page asks for the
-manifest, finds the master SBML entry, and finds the FROG report directories.
+Archives are read through the module, in a worker. The page asks for the model and
+for the reports the archive holds, and the module decides what counts as a report;
+the page never matches a filename or reads a manifest itself.
 
 The layout is the one `worker.py` writes today: `./FROG/<key>/` holding
 `frog.json`, `metadata.tsv`, `01_objective.tsv`, `02_fva.tsv`,
@@ -480,12 +481,11 @@ The fragments are merged into a report by the module, which supplies the metadat
 The page shows it in the same browsing views as any report read out of an archive,
 so there is one report view and not two.
 
-The report then comes out of `fbc-core` as located, formatted bytes, and the page
-puts each one into the archive with `setEntry` and asks for the archive's bytes.
-If the model arrived inside an archive, that archive is the one added to, so
-whatever was already in it survives, including a report from an earlier run. If it
-arrived as a bare SBML document, `create()` makes an archive and the model goes in
-first as the master entry.
+The page then hands the module the archive it started from, or the bare model, and
+the report, and gets archive bytes back. Whatever was already in the archive
+survives, including a report from an earlier run, and a bare model gets a new
+archive with itself as the master entry. Which of those happens is the module's
+decision, made once for all three hosts, not the page's.
 
 The download is a COMBINE archive holding the model and `FROG/fbc-core/`, which is
 a complete and valid FROG archive. Beneath the download, one line: that a second
@@ -593,10 +593,10 @@ instead - and `software.solver.version` is checked for being present at all, sin
 a report missing it is already known not to survive a write and a read back.
 
 What is also not compared: the whole archive as a zip. Entry order and any stored
-timestamp are not part of the FROG format. Under approach D the page and Python do
-share one container writer, so this could tighten later; it is not relied on now.
-The manifest and the set of entry locations and formats are compared; the
-container's bytes are not.
+timestamp are not part of the FROG format. Under approach B the page and Python do
+share one archive route, so this could tighten to a byte comparison later; it is
+not relied on now. The manifest and the set of entry locations and formats are
+compared; the container's bytes are not.
 
 An end to end test, in Playwright: load an example, run it to completion, read the
 four tables, compare the two reports in an uploaded archive, download the archive.
@@ -637,14 +637,13 @@ document.
    has to merge them into a report with its metadata, and it must not be the page.
    A call taking the fragments plus the date and the filename, returning the
    report, keeps the format in one place.
-4. **A report as located, formatted bytes**, and the same shape read back. Per
-   approach D, `fbc-core` does not know what an archive is; it knows what files a
-   report consists of. Out comes a list of location, format URI and bytes, one per
-   file, covering `frog.json`, `metadata.tsv` and the four table TSVs. In goes the
-   same list when a report is read out of an archive. Every FROG name and every
-   format URI stays inside the module, which is what keeps the page a courier.
-   This replaces the archive reading and writing the companion design planned, and
-   `fbc-core-omex` is not needed.
+4. **`fbc-core-omex`: one archive route.** A thin wrapper over
+   `pymetadata-core`'s Rust crate, not its own zip and manifest code. In goes a
+   model and a set of reports, out come archive bytes; in go archive bytes, out
+   come the model and the reports in it. Exposed on the ABI so the page reaches it,
+   on the pyo3 binding so Python reaches it, and directly so the command line does.
+   Every FROG location, every format URI, and every decision about an archive's
+   layout lives here and nowhere else.
 5. **Comparison of two reports with no model**, which the companion design already
    plans. The request shape has to allow an absent model, since the ABI's entry
    point currently requires document text.
@@ -705,15 +704,17 @@ sections above. Recorded here so the reasoning is not lost.
    directory and the documentation at `runfrog.de/docs/`. The DNS change happens
    outside this repository and gates the first deploy, not the build.
 
-4. **The container is split from the format**, which replaced approach B after it
-   had been chosen. `pymetadata-core` owns the zip and the manifest everywhere,
-   `fbc-core` owns the FROG format and never learns what an archive is, and the
-   page couriers located formatted bytes between them. Two modules, no duplicated
-   knowledge, no dependency between the two repositories, and archive reading
-   available now rather than after unstarted Rust work. `fbc-core-omex` is no
-   longer needed, which is a change the companion design has to absorb.
+4. **`fbc-core-omex` is the one archive route**, over `pymetadata-core`'s Rust
+   crate, reached identically from Rust, Python and the browser. Approach D, which
+   split the container from the format and let each host carry the pieces itself,
+   was chosen and then withdrawn: it leaves no single route, so the code that
+   decides an archive's layout gets written three times. The objections raised
+   against B did not survive examination. The dependency between two of our own
+   libraries is how they already relate, and neither publishes library crates to
+   crates.io yet, so nothing is blocked there. The remaining objection was that B
+   is slower to build, which is a development cost and not a reason.
 
-5. **Adding a computed report to an archive stays blocked**, and is scheduled rather
-   than worked around. It needs the report assembled and serialised, which is
-   `fbc-core` work; that is now filed there as issues #5 to #8. Opening archives and
-   browsing the reports in them is not blocked and moves into the first milestone.
+5. **Every archive feature waits on `fbc-core-omex`**, and that is scheduled rather
+   than worked around. Opening an archive, browsing the reports in it, comparing
+   them and adding a computed report to it all move to the second milestone. The
+   first milestone takes a bare SBML document and shows its four tables.
