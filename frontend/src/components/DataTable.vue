@@ -117,7 +117,9 @@ const count = computed(() =>
           class="w-56 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-frog-500 focus:outline-2 focus:outline-offset-2 focus:outline-frog-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         />
       </label>
-      <p class="text-xs text-slate-500 tabular-nums dark:text-slate-400">{{ count }}</p>
+      <p data-count class="text-xs text-slate-500 tabular-nums dark:text-slate-400">
+        {{ count }}
+      </p>
     </div>
 
     <div
