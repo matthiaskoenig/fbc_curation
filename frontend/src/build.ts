@@ -40,6 +40,13 @@ export const APP_COMMIT: string = __APP_COMMIT__;
 /** The engine version this build bundles, which is what a report it writes was computed by. */
 export const ENGINE_VERSION: string = __ENGINE_VERSION__;
 
+/**
+ * The linear programming solver compiled into that engine, and its version, as the engine
+ * itself states them. A FROG report names the solver its numbers came from.
+ */
+export const ENGINE_SOLVER: string = __ENGINE_SOLVER__;
+export const ENGINE_SOLVER_VERSION: string = __ENGINE_SOLVER_VERSION__;
+
 /** The repository page for a commit. */
 export const COMMIT_URL = (commit: string): string => `${REPOSITORY_URL}/commit/${commit}`;
 

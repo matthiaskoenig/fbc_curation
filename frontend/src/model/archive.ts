@@ -6,21 +6,23 @@
 // with shorter rows than its reports carry, so a report going in has to be widened and one
 // coming out has to be narrowed. That is column naming, and it is written out once.
 
-import type {
-  ArchiveContents,
-  ArchiveToWrite,
-  Arithmetic,
-  Cell,
-  Row,
-  TableName,
-} from "../engine/engine";
-import { APP_VERSION, DOI_URL, ENGINE_URL, ENGINE_VERSION } from "../build";
+import type { ArchiveContents, ArchiveToWrite, Cell, Row, TableName } from "../engine/engine";
+import {
+  APP_VERSION,
+  DOI_URL,
+  ENGINE_SOLVER,
+  ENGINE_SOLVER_VERSION,
+  ENGINE_URL,
+  ENGINE_VERSION,
+} from "../build";
 
 /** One report to write: which of the run's results go in it, and what to call it. */
 export type ReportSpec = {
-  /** The directory the report goes in, and the name its id is built from. */
+  /**
+   * The directory the report goes in, and the name its id is built from. Two arithmetics of
+   * one run are two reports, and this is what tells them apart.
+   */
   curator: string;
-  arithmetic: Arithmetic;
   /** What the result keys for this report's tables end with, as `planFor` builds them. */
   suffix: string;
 };
@@ -45,6 +47,9 @@ export type FoundReport = {
   tables: Record<TableName, Row[]>;
 };
 
+/** Where the solver is published. */
+const SOLVER_URL = "https://crates.io/crates/feasible";
+
 /** A field a row may not carry, as a cell. `noUncheckedIndexedAccess` makes this explicit. */
 const cell = (value: Cell | undefined): Cell => value ?? null;
 
@@ -65,11 +70,7 @@ function environment(): string {
  * than the one beside it, and since fbc-core 0.1.5 it no longer asks a caller for the fields
  * it goes on to replace.
  */
-function provenance(
-  curator: string,
-  arithmetic: Arithmetic,
-  date: string,
-): Record<string, unknown> {
+function provenance(curator: string, date: string): Record<string, unknown> {
   return {
     frog_version: "0.0.2",
     frog_id: curator,
@@ -77,9 +78,9 @@ function provenance(
     software: {
       frog: { name: "fbc_curation", version: APP_VERSION, url: DOI_URL },
       "fbc-core": { name: "fbc-core", version: ENGINE_VERSION, url: ENGINE_URL },
-      // The solver is the engine's, and the arithmetic is the question it was asked, so
-      // naming both is what tells two reports of one model apart.
-      solver: { name: `fbc-core ${arithmetic}`, version: ENGINE_VERSION },
+      // The solver compiled into the engine, as the engine names it: the same record the
+      // Python curator writes, so a report says the same thing wherever it was computed.
+      solver: { name: ENGINE_SOLVER, version: ENGINE_SOLVER_VERSION, url: SOLVER_URL },
     },
     environment: environment(),
   };
@@ -189,7 +190,7 @@ export function archiveToWrite(request: ArchiveRequest): ArchiveToWrite {
         );
       return {
         key: report.curator,
-        metadata: provenance(report.curator, report.arithmetic, date),
+        metadata: provenance(report.curator, date),
         objective: rows("objective", "objective"),
         fva: rows("fva", "fva"),
         reaction_deletion: rows("reactionDeletion", "reactionDeletion"),

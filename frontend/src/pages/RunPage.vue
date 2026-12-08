@@ -92,7 +92,6 @@ async function saveArchive(): Promise<void> {
         results: run.results,
         reports: arithmetics.value.map((mode) => ({
           curator: mode === "float" ? "fbc-core" : "fbc-core-exact",
-          arithmetic: mode,
           suffix: mode === "float" ? "" : `:${mode}`,
         })),
         fractionOfOptimum: 1,

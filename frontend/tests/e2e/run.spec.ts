@@ -239,6 +239,13 @@ test("a finished run saves as a FROG archive", async ({ page }) => {
   expect(manifest).toContain(
     'format="http://identifiers.org/combine.specifications/frog-objective-version-1"',
   );
+
+  // The report names the solver its numbers came from, as the engine names it.
+  const metadata = JSON.parse(new TextDecoder().decode(files["FROG/fbc-core/metadata.json"])) as {
+    software: Record<string, { name: string; version: string }>;
+  };
+  expect(metadata.software["solver"]?.name).toBe("feasible");
+  expect(metadata.software["solver"]?.version).toMatch(/^\d+\.\d+\.\d+$/u);
 });
 
 test("an archive with a report in it is compared against the run", async ({ page }) => {
