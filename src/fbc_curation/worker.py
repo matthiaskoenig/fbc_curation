@@ -22,7 +22,7 @@ from fbc_curation.frog import FrogReport
 logger = logging.getLogger(__name__)
 
 
-def run_frog(source_path: Path, omex_path: Path) -> None:
+def run_frog(source_path: Path, omex_path: Path, solver: Optional[str] = None) -> None:
     """Create FROG report for given SBML or OMEX source.
 
     This function creates the FROG report and stores the results with the
@@ -32,16 +32,21 @@ def run_frog(source_path: Path, omex_path: Path) -> None:
       (omex) which contains an SBML model.
     :param omex_path: Path for COMBINE archive (omex) with FROG results. The content
       of the file will be overwritten!
+    :param solver: LP solver the cobrapy report is produced over, named either by itself
+      (`highs`) or by the optlang interface which provides it (`hybrid`). `None` is
+      `Curator.default_solver()`. The fbc-core report always uses its own solver.
     """
     frog_task(
         source_path_str=str(source_path),
         omex_path_str=str(omex_path),
+        solver=solver,
     )
 
 
 def frog_task(
     source_path_str: str,
     omex_path_str: Optional[str] = None,
+    solver: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Run FROG task and create JSON for omex path.
 
@@ -49,6 +54,7 @@ def frog_task(
     instead. Path can be either Omex or an SBML file.
 
     :param omex_path_str: Path to OMEX for results.
+    :param solver: LP solver for the cobrapy report; `None` is `Curator.default_solver()`.
     """
     logger.info(f"Loading '{source_path_str}'")
 
@@ -84,7 +90,7 @@ def frog_task(
             for curator_key in ["cobrapy", "fbc-core"]:
                 sbml_path: Path = omex.get_path(entry.location)
                 report: FrogReport = _frog_for_sbml(
-                    source=sbml_path, curator_key=curator_key
+                    source=sbml_path, curator_key=curator_key, solver=solver
                 )
 
                 # add FROG files to archive
@@ -106,7 +112,11 @@ def frog_task(
     return content
 
 
-def _frog_for_sbml(source: Union[Path, str, bytes], curator_key: str) -> FrogReport:
+def _frog_for_sbml(
+    source: Union[Path, str, bytes],
+    curator_key: str,
+    solver: Optional[str] = None,
+) -> FrogReport:
     """Create FROGReport for given SBML source.
 
     Source is either path to SBML file or SBML string.
@@ -133,10 +143,14 @@ def _frog_for_sbml(source: Union[Path, str, bytes], curator_key: str) -> FrogRep
         else:
             raise ValueError(f"Unsupported curator: {curator_key}")
 
+        # Only the cobrapy curator has a solver to choose: fbc-core carries its own,
+        # compiled in, which is what makes the second report an independent check.
+        extra = {"solver": solver} if curator_class is CuratorCobrapy else {}
         curator: Curator = curator_class(
             model_path=sbml_path,
             frog_id=curator_key,
             curators=[],
+            **extra,
         )
         report: FrogReport = curator.run()
 

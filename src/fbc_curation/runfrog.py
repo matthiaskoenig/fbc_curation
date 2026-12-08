@@ -7,6 +7,7 @@ from pymetadata.console import console
 
 from fbc_curation import __citation__, __version__
 from fbc_curation.compare import FrogComparison
+from fbc_curation.curator import Curator
 from fbc_curation.worker import run_frog
 
 
@@ -44,6 +45,16 @@ def main() -> None:
         action="store",
         dest="output_path",
         help="(required) omex output path to write FROG",
+    )
+    parser.add_option(
+        "-s",
+        "--solver",
+        action="store",
+        dest="solver",
+        help="(optional) LP solver the cobrapy report is produced over, named either by "
+        "itself ('highs') or by the optlang interface which provides it ('hybrid'). "
+        "Default: 'glpk', which every installation has. The fbc-core report always uses "
+        "its own solver.",
     )
     # parser.add_option(
     #     "-r",
@@ -97,9 +108,17 @@ def main() -> None:
     #             f"valid reference path."
     #         )
 
+    # Refused here, before the model is read, rather than at the first solve.
+    if options.solver is not None:
+        try:
+            Curator.resolve_solver(options.solver)
+        except ValueError as err:
+            _parser_message(str(err))
+
     run_frog(
         source_path=input_path,
         omex_path=output_path,
+        solver=options.solver,
     )
 
     model_reports = FrogComparison.read_reports_from_omex(omex_path=output_path)
