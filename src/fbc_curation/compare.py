@@ -7,6 +7,9 @@ from typing import Any, Dict, List, Tuple
 
 import pandas as pd
 from pymetadata.console import console
+from rich import box
+from rich.panel import Panel
+from rich.table import Table
 from pymetadata.omex import EntryFormat, Omex
 
 from fbc_curation import EXAMPLE_DIR
@@ -293,25 +296,63 @@ class FrogComparison:
         Returns True if no comparison is 'Not reproducible', i.e., all reports
         are FROG reproducible (possibly with warnings).
         """
-        console.rule("Comparison of FROGReports", style="white")
         report_keys = list(reports.keys())
         reproducible = True
+        table = Table(
+            title="Comparison of FROG reports",
+            title_style="bold",
+            box=box.SIMPLE_HEAD,
+            pad_edge=False,
+        )
+        table.add_column("report")
+        table.add_column("against")
+        table.add_column("outcome")
+        # The errors and warnings of a pair are printed under the table rather than squeezed
+        # into a cell: one of them is a sentence about a particular value, and a column wide
+        # enough for it would leave the outcomes unreadable.
+        notes: List[Tuple[str, str, str, str]] = []
         for p, key1 in enumerate(report_keys):
             for key2 in report_keys[p + 1 :]:
                 messages = FrogComparison.compare_pair(reports[key1], reports[key2])
                 for severity, location, text in messages:
                     if severity in {"error", "warning"}:
-                        console.print(f"{severity.upper()} {location}: {text}")
+                        notes.append((severity, f"{key1} vs {key2}", location, text))
                 outcome = FrogComparison.outcome(messages)
-                console.print(f"'{key1}' vs '{key2}': {outcome}")
+                table.add_row(key1, key2, _outcome_text(outcome))
                 reproducible = reproducible and (
                     outcome != FrogComparison.NOT_REPRODUCIBLE
                 )
 
-        console.rule(style="white")
-        console.print(f"Reproducible: {reproducible}")
-        console.rule(style="white")
+        console.print(table)
+        for severity, pair, location, text in notes:
+            style = "red" if severity == "error" else "yellow"
+            console.print(
+                f"[{style}]{severity.upper()}[/{style}] {pair} {location}: {text}"
+            )
+        console.print(
+            Panel(
+                "[green]FROG reproducible[/green]"
+                if reproducible
+                else "[red]Not reproducible[/red]",
+                border_style="green" if reproducible else "red",
+                padding=(0, 2),
+                expand=False,
+            )
+        )
         return reproducible
+
+
+def _outcome_text(outcome: str) -> str:
+    """The outcome of one pair, coloured by what it is.
+
+    Green, yellow and red, which is the same reading the frontend gives the same three
+    outcomes. Somebody who has seen one should not have to work out the other.
+    """
+    if outcome == FrogComparison.NOT_REPRODUCIBLE:
+        return f"[red]{outcome}[/red]"
+    if outcome == FrogComparison.REPRODUCIBLE_WITH_WARNINGS:
+        return f"[yellow]{outcome}[/yellow]"
+    return f"[green]{outcome}[/green]"
 
 
 if __name__ == "__main__":

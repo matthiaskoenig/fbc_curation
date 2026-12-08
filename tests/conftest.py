@@ -21,6 +21,12 @@ def ecoli_sbml_path() -> Path:
 
 
 @pytest.fixture
+def ecoli_omex_path() -> Path:
+    """Path to the COMBINE archive of the Ecoli core model."""
+    return EXAMPLE_DIR / "models" / "e_coli_core.omex"
+
+
+@pytest.fixture
 def ecoli_infeasible_path(tmp_path: Path) -> Path:
     """Ecoli core SBML model with infeasible objective (ATPM >= 500)."""
     import libsbml

@@ -13,7 +13,7 @@ import cobra
 import libsbml
 from cobra.io import read_sbml_model
 from cobra.util.solver import interface_to_str, solvers
-from pymetadata.console import console
+from fbc_curation.console import NullProgress, RunProgress
 
 from fbc_curation import __citation__, __software__, __version__
 from fbc_curation.frog import (
@@ -205,10 +205,18 @@ class Curator:
         """Perform reaction deletions."""
         raise NotImplementedError
 
-    def run(self) -> FrogReport:
-        """Run the curator and return the FROG report."""
+    def run(self, progress: Optional[RunProgress] = None) -> FrogReport:
+        """Run the curator and return the FROG report.
 
-        console.rule(f"FROG {self.__class__.__name__}", style="white")
+        `progress` is told as each of the four tasks starts and finishes, which is what the
+        command line draws. A caller which wants nothing drawn passes nothing, and a worker
+        serving the web frontend reports through that instead.
+        """
+
+        report = progress if progress is not None else NullProgress()
+        # `frog_id` is what the report calls this arithmetic, 'cobrapy' or 'fbc-core'. The
+        # screen says the same word the FROG files do, not the name of the class.
+        name = self.frog_id
         logger.info("* metadata")
         metadata = self.set_metadata()
 
@@ -224,20 +232,35 @@ class Curator:
             for objective_id in self.objective_ids:
                 self.objective_id = objective_id
                 logger.info(f"* objectives '{objective_id}'")
-                objective = self.objectives()
-                objectives.objectives.extend(objective.objectives)
+                with report.task("objective", name) as task:
+                    objective = self.objectives()
+                    objectives.objectives.extend(objective.objectives)
+                    task.rows(len(objective.objectives))
 
                 logger.info("* fva")
                 # FROG spec "Flux variability report file": no FVA entries for an
                 # objective which is infeasible in the objective report
-                if all(o.status == StatusCode.OPTIMAL for o in objective.objectives):
-                    fva.fva.extend(self.fva().fva)
+                with report.task("fva", name) as task:
+                    if all(
+                        o.status == StatusCode.OPTIMAL for o in objective.objectives
+                    ):
+                        rows = self.fva().fva
+                        fva.fva.extend(rows)
+                        task.rows(len(rows))
+                    else:
+                        task.rows(0)
 
                 logger.info("* reactiondeletions")
-                reaction_deletions.deletions.extend(self.reaction_deletions().deletions)
+                with report.task("reaction_deletions", name) as task:
+                    rows_r = self.reaction_deletions().deletions
+                    reaction_deletions.deletions.extend(rows_r)
+                    task.rows(len(rows_r))
 
                 logger.info("* genedeletions")
-                gene_deletions.deletions.extend(self.gene_deletions().deletions)
+                with report.task("gene_deletions", name) as task:
+                    rows_g = self.gene_deletions().deletions
+                    gene_deletions.deletions.extend(rows_g)
+                    task.rows(len(rows_g))
         finally:
             self.objective_id = active_objective
 
