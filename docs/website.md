@@ -1,0 +1,85 @@
+# The website
+
+FROG runs in a browser at [runfrog.de](https://runfrog.de), with nothing to install. The
+model is read, analysed and shown in the page: it is never uploaded, and the site has no
+server that could receive it. The engine is
+[`fbc-core`](https://github.com/matthiaskoenig/fbc-core), the same Rust implementation the
+Python package uses, compiled to WebAssembly.
+
+![The website](images/screenshots/website-home.png)
+
+## 1. Provide a model
+
+A model reaches the page in four ways: dropped onto the page, chosen with the file picker,
+fetched from a link, or taken from the examples that ship with the site.
+
+![Providing a model](images/screenshots/website-model.png)
+
+A link has to be served over `https` and the host has to permit reads from another site.
+Many do not, and the page says so rather than failing silently. The examples need no
+network at all.
+
+A model can also be carried in the address, so a link opens it with no further clicks:
+
+```
+https://runfrog.de/?url=https://example.org/model.xml
+https://runfrog.de/?example=e_coli_core
+```
+
+## 2. Run the analysis
+
+![Running the analysis](images/screenshots/website-settings.png)
+
+**Arithmetic** chooses how the engine solves:
+
+| Choice | What it does |
+| --- | --- |
+| Optimization | Floating point, as every other FROG implementation uses. This is the default, and a report produced this way compares with one produced anywhere else. |
+| Exact | Rational arithmetic, with no rounding anywhere. The same answers without floating point error, and much slower. Worth it when a value sits on a tolerance. |
+| Both | Each table twice, so the two can be held side by side. |
+
+**Workers** chooses how many tables are computed at once. Each worker gets its own copy of
+the engine, so the page stays responsive while the analysis runs; the main thread never
+does the solving.
+
+A cobrapy report cannot be produced in a browser, because cobrapy is Python. To get one,
+and a comparison of cobrapy against fbc-core, use the `runfrog` command line tool described
+in the [overview](README.md#command-line-tool).
+
+## The tables
+
+Each table reports as it finishes, with a check and its row count:
+
+![The four tables, finished](images/screenshots/website-steps.png)
+
+The run can be cancelled while it is going; nothing partial is kept.
+
+### Flux variability
+
+![Flux variability](images/screenshots/website-fva.png)
+
+Beside the numbers, each reaction's range is drawn on a scale shared by the whole table, so
+two reactions can be compared by looking at them. The scale is a sign preserving logarithm,
+and the header says so: a flux table holds exchange bounds of a thousand beside ordinary
+fluxes of a hundredth, and drawn linearly the bounds would take the whole width and leave
+every other reaction on top of zero. The grey tick marks where zero falls.
+
+### Reaction and gene deletion
+
+![Reaction deletion](images/screenshots/website-reaction-deletion.png)
+
+Each deleted reaction or gene is drawn against the objective's optimum, in three colours:
+
+- **green** - the objective survived the deletion unchanged
+- **amber** - the objective dropped but the model still grows
+- **red** - the deletion was lethal
+
+Every column sorts, and the filter box narrows the rows by any text in them. Numbers are
+shown to six significant digits; the exact value the engine returned is in the cell's
+tooltip.
+
+## Both themes
+
+The page follows the system theme and can be set to either, with the control in the header.
+
+![Dark theme](images/screenshots/website-dark.png)
