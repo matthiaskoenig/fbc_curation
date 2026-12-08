@@ -3,6 +3,9 @@
 // and the column orders stay in Rust and nothing here reformats a number.
 
 import { FbcCoreError, load } from "fbc-core";
+// Vite copies the module into the build and gives back the URL it is served at, so the
+// page fetches it from its own origin rather than from a CDN.
+import wasmUrl from "fbc-core/fbc_core.wasm?url";
 
 import type { Column } from "../types/table";
 
@@ -75,14 +78,18 @@ const CALLS: Record<TableName, (algorithms: Algorithms, modelText: string) => Pr
   geneDeletion: (algorithms, modelText) => algorithms.geneDeletion(modelText),
 };
 
+/** Where the module is served from in a build. Exported so a worker need not know. */
+export const WASM_URL: string = wasmUrl;
+
 /**
  * Instantiates the module once and answers table requests against it.
  *
- * @param wasm the module, its bytes, or where to fetch it from. The wrapper falls back from
- *   a streaming compile to the bytes, so a host serving the wrong MIME type still works.
+ * @param wasm the module, its bytes, or where to fetch it from; by default the copy Vite put
+ *   in the build. The wrapper falls back from a streaming compile to the bytes, so a host
+ *   serving the wrong MIME type still works.
  */
 export async function createEngine(
-  wasm: BufferSource | WebAssembly.Module | Response | URL | string,
+  wasm: BufferSource | WebAssembly.Module | Response | URL | string = WASM_URL,
 ): Promise<Engine> {
   let algorithms: Algorithms;
   try {
