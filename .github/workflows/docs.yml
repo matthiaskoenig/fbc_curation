@@ -40,8 +40,22 @@ jobs:
       - run: uv sync --extra docs
       - run: uv run zensical build --clean
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+
+      # One directory holds both: the application at the root, the documentation under docs/.
+      # The script refuses rather than letting one hide a file of the other.
+      - run: node frontend/scripts/assemble-pages.mjs --app frontend/dist --docs site --out pages
+
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: pages
       - uses: actions/deploy-pages@v5
         id: deployment

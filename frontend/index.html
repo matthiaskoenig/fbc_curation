@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      GitHub Pages sends no headers, so the policy is a meta element. 'wasm-unsafe-eval' is
+      the narrowest permission that lets a page instantiate a WebAssembly module, and
+      connect-src allows the https fetch behind ?url=. Nothing else is reachable.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <title>FROG - reproducible curation of constraint based models</title>
+    <meta
+      name="description"
+      content="FROG analysis of SBML fbc models, computed in your browser. Nothing is uploaded."
+    />
+  </head>
+  <body class="h-full">
+    <div id="app" class="h-full"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
