@@ -1,9 +1,119 @@
 [build-system]
-requires = [
-  'setuptools>=40.6.0',
-  'wheel'
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fbc_curation"
+dynamic = ["version"]
+description = "FBC reference files for SBML model curation."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+	{name="Matthias König", email="konigmatt@googlemail.com"}
+]
+maintainers = [
+	{name="Matthias König", email="konigmatt@googlemail.com"}
+]
+classifiers = [
+	"Development Status :: 4 - Beta",
+	"Intended Audience :: Science/Research",
+	"License :: OSI Approved :: MIT License",
+	"Operating System :: OS Independent",
+	"Programming Language :: Python :: 3.12",
+	"Programming Language :: Python :: 3.13",
+	"Programming Language :: Python :: 3.14",
+	"Programming Language :: Python :: Implementation :: CPython",
+	"Topic :: Scientific/Engineering",
+	"Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+keywords = [
+	"modeling",
+	"standardization",
+	"COMBINE",
+	"metadata",
+	"archive",
+	"annotation",
+    "reproducibility",
+	"SBML",
+	"fbc",
+]
+dependencies = [
+	"pymetadata>=0.10.0",
+    "numpy>=2.5.5",
+	# cobra caps pandas below 3.0, so this is the newest 2.x rather than the newest release.
+	# The cap is cobra's; lift this line when cobra lifts it.
+	"pandas>=2.3.3",
+    "rich>=15.0.0",
+    "pydantic>=2.14.4",
+    "fbc_core>=0.1.7",
+	"cobra>=0.32.1",
+    "optlang",
+    "sympy",
 ]
 
-[tool.black]
-line-length = 88
-python-version = ['py37']
+[project.optional-dependencies]
+dev = [
+    "fbc_curation[highs]",
+    "bump-my-version>=1.8.8",
+	"ruff>=0.17.7",
+	"pre-commit>=4.7.0",
+	"mypy>=2.4.1",
+    "ty>=1.4.0",
+    "tox>=4.68.4",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+]
+docs = [
+    "zensical>=0.1.6",
+    "mkdocstrings-python>=2.0.11",
+]
+# HiGHS as LP solver; optlang exposes HiGHS through its `hybrid` interface,
+# which requires scipy and osqp in addition to highspy
+highs = [
+    "highspy",
+    "scipy",
+    "osqp",
+]
+
+
+
+[project.scripts]
+runfrog_examples = "fbc_curation.examples:run_examples"
+runfrog = "fbc_curation.runfrog:main"
+
+[project_urls]
+Homepage = "https://github.com/matthiaskoenig/fbc_curation"
+Repository = "https://github.com/matthiaskoenig/fbc_curation"
+Documentation = "https://github.com/matthiaskoenig/fbc_curation"
+Issues = "https://github.com/matthiaskoenig/fbc_curation/issues"
+Download = "https://pypi.org/project/fbc_curation"
+
+[tool.hatch.version]
+path = "./src/fbc_curation/__init__.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/fbc_curation", "tests", "docs", "frontend", "benchmark", "release-notes",
+    "LICENSE", "README.md", "RELEASE.md", "pyproject.toml", "uv.lock", "tox.ini",
+    ".ruff.toml", "zensical.toml", ".bumpversion.toml",
+]
+exclude = [
+    "/frontend/node_modules", "/frontend/dist", "/frontend/dist-e2e",
+    "/frontend/public/examples", "/frontend/test-results", "/frontend/playwright-report",
+    "/frontend/.vite", "**/__pycache__",
+]
+
+[tool.ty.rules]
+# Every finding of this rule in this project, at the time of writing, was a third-party
+# annotation being narrower than the library it describes, and none was a defect of ours.
+# cobrapy types single_gene_deletion and its siblings as taking list[Gene | str], which
+# DictList[Gene] cannot satisfy because list is invariant in its element type, and pandas' own
+# stubs reject DataFrame(columns=[...]) with no data and DataFrame(x) where x is typed Any -
+# both of which pandas documents. It is a warning rather than an error for that reason, so it
+# stays visible without failing a build. Inline suppressions were tried first and are the wrong
+# tool: which line reports depends on the pandas version an environment resolves, so a comment
+# that is needed in one environment is an unused-directive warning in the next.
+invalid-argument-type = "warn"

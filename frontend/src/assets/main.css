@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --color-frog-50: oklch(0.97 0.03 150);
+  --color-frog-100: oklch(0.93 0.06 150);
+  --color-frog-300: oklch(0.8 0.12 150);
+  --color-frog-500: oklch(0.62 0.15 150);
+  --color-frog-600: oklch(0.54 0.14 150);
+  --color-frog-700: oklch(0.45 0.12 150);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+/* A table being computed moves without claiming a position: the engine reports nothing
+   between starting a table and finishing it, so the mark travels rather than fills. */
+@keyframes working {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@utility animate-working {
+  animation: working 1.1s ease-in-out infinite;
+}
+
+/* The frog rides the progress bar, and hops while there is more to come. */
+@keyframes hop {
+  0%,
+  100% {
+    transform: translate(-50%, 0) rotate(0deg);
+  }
+  35% {
+    transform: translate(-50%, -7px) rotate(-8deg);
+  }
+  70% {
+    transform: translate(-50%, 0) rotate(0deg);
+  }
+}
+
+@utility animate-hop {
+  animation: hop 1.2s ease-in-out infinite;
+}

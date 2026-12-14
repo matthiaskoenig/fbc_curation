@@ -7,3 +7,8 @@ coverage.xml
 .coverage
 .coverage.*
 frog_data
+.venv
+site
+
+# the built documentation site
+/site
