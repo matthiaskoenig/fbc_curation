@@ -67,6 +67,89 @@ function filenameOf(url: URL): string {
   return last === undefined || last === "" ? "model.xml" : decodeURIComponent(last);
 }
 
+// Allow large models while bounding the bytes held before parsing. For archives this
+// limits the ZIP itself, not its expanded entries. HTTP compression is decoded by fetch.
+const MAX_INPUT_BYTES = 64 * 1024 * 1024;
+const DOWNLOAD_TIMEOUT_MS = 60_000; // One minute total, including the response body.
+
+function checkSize(bytes: number): void {
+  if (bytes > MAX_INPUT_BYTES) {
+    throw new SourceError("The model or archive exceeds the 64 MiB file size limit.");
+  }
+}
+
+async function download(source: URL | Example): Promise<Uint8Array> {
+  const controller = new AbortController();
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  const cancel = (): void => {
+    controller.abort();
+    void reader?.cancel().catch(() => undefined);
+  };
+  const timer = setTimeout(cancel, DOWNLOAD_TIMEOUT_MS);
+  try {
+    const url =
+      source instanceof URL ? source : `${import.meta.env.BASE_URL}examples/${source.filename}`;
+    const response = await fetch(url, {
+      signal: controller.signal,
+      credentials: "same-origin",
+      referrerPolicy: "no-referrer",
+      redirect: "follow",
+    });
+    reader = response.body?.getReader();
+    if (!response.ok) {
+      throw new SourceError(
+        source instanceof URL
+          ? `${source.host} answered ${response.status} ${response.statusText} for that link.`
+          : `The example ${source.name} is missing from this build (${response.status}).`,
+      );
+    }
+    // The header can reject a download early, but never trust it for allocation or acceptance.
+    checkSize(Number(response.headers.get("Content-Length")));
+    if (!reader) return new Uint8Array();
+
+    // Grow geometrically so even tiny chunks cannot build up an unbounded list of objects.
+    let bytes = new Uint8Array();
+    let size = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      controller.signal.throwIfAborted();
+      if (done) return bytes.subarray(0, size);
+      const next = size + value.byteLength;
+      checkSize(next);
+      if (next > bytes.length) {
+        const larger = new Uint8Array(Math.min(MAX_INPUT_BYTES, Math.max(next, bytes.length * 2)));
+        larger.set(bytes);
+        bytes = larger;
+      }
+      bytes.set(value, size);
+      size = next;
+    }
+  } catch (cause) {
+    if (controller.signal.aborted) {
+      throw new SourceError(
+        "The download timed out after 60 seconds. Try again or drop a local file here.",
+        { cause },
+      );
+    }
+    cancel();
+    if (cause instanceof SourceError) throw cause;
+    if (!(source instanceof URL)) {
+      throw new SourceError(`Could not download the example ${source.name}.`, { cause });
+    }
+    // Browsers report offline, DNS and cross-origin failures with the same TypeError.
+    throw new SourceError(
+      `The page could not read ${source.host}. Either that host does not exist or cannot be ` +
+        "reached, or it does not allow another site to read its files, which a host has to " +
+        "permit for a browser to fetch across origins. Check the link, then download the " +
+        "file and drop it here instead.",
+      { cause },
+    );
+  } finally {
+    clearTimeout(timer);
+    reader?.releaseLock();
+  }
+}
+
 /**
  * Fetches a model from a link.
  *
@@ -92,34 +175,11 @@ export async function loadFromUrl(url: string): Promise<ModelSource> {
 
   const filename = filenameOf(parsed);
 
-  let response: Response;
-  try {
-    response = await fetch(parsed, { redirect: "follow" });
-  } catch (cause) {
-    // A browser reports a refused cross-origin read, a host that does not exist and an
-    // offline browser with the same opaque TypeError. Naming only the first sends people to
-    // check a server setting when the real problem is a typo or no network at all.
-    throw new SourceError(
-      `The page could not read ${parsed.host}. Either that host does not exist or cannot be ` +
-        "reached, or it does not allow another site to read its files, which a host has to " +
-        "permit for a browser to fetch across origins. Check the link, then download the " +
-        "file and drop it here instead.",
-      { cause },
-    );
-  }
-
-  if (!response.ok) {
-    throw new SourceError(
-      `${parsed.host} answered ${response.status} ${response.statusText} for that link.`,
-    );
-  }
-
-  // An archive at the end of a link is opened like one that was dropped on the page: the
-  // model comes out of it, and so do the reports it carries.
+  const bytes = await download(parsed);
   if (hasSuffix(filename, ARCHIVE_SUFFIXES)) {
-    return await openArchive(new Uint8Array(await response.arrayBuffer()), filename, "url");
+    return await openArchive(bytes, filename, "url");
   }
-  return sourceOf(await response.text(), filename, "url", `${parsed.host}`);
+  return sourceOf(new TextDecoder().decode(bytes), filename, "url", parsed.host);
 }
 
 /**
@@ -133,6 +193,7 @@ export async function loadFromFile(
   file: File,
   read: ArchiveReader = readArchive,
 ): Promise<ModelSource> {
+  checkSize(file.size);
   if (hasSuffix(file.name, ARCHIVE_SUFFIXES)) {
     return await openArchive(new Uint8Array(await file.arrayBuffer()), file.name, "upload", read);
   }
@@ -182,12 +243,6 @@ export async function loadExample(id: string): Promise<ModelSource> {
     throw new SourceError(`There is no example called ${JSON.stringify(id)}. There is ${known}.`);
   }
 
-  const response = await fetch(`${import.meta.env.BASE_URL}examples/${example.filename}`);
-  if (!response.ok) {
-    throw new SourceError(
-      `The example ${example.name} is missing from this build (${response.status}).`,
-    );
-  }
-
-  return { text: await response.text(), filename: example.filename, origin: "example" };
+  const bytes = await download(example);
+  return { text: new TextDecoder().decode(bytes), filename: example.filename, origin: "example" };
 }

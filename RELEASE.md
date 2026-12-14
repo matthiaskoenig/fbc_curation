@@ -1,5 +1,12 @@
 # Release information
 
+* upgrade Python and frontend dependencies and regenerate both lockfiles
+* run Python and npm vulnerability audits before tagging
+* fbc-core embeds feasible: release and verify the updated engine on PyPI and npm
+  before raising its dependency floor here
+* TypeScript stays at 6.0.3 until vue-tsc supports TypeScript 7 and
+  typescript-eslint lifts its peer dependency cap
+
 * update schema using `src/fbc_curation/schema.py` and update `docs_builder/schema.rst`
 * rerun examples `src/fbc_curation/examples.py`
 * update documentation with latest results (`README.md`)

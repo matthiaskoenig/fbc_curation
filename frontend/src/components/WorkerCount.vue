@@ -14,7 +14,7 @@ const CHOICES = [1, 2, 3, 4, 5, 6, 7, 8];
       >Workers</label
     >
     <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
-      How many tables are computed at once. Each gets its own copy of the engine.
+      How many pieces are computed at once. Each worker gets its own copy of the engine.
     </p>
     <select
       id="worker-count"

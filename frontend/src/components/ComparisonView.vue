@@ -78,8 +78,9 @@ const apart = (absolute: number | undefined, relative: number | undefined): stri
               {{ rowCount(table.compared) }} compared &middot; no difference
             </template>
             <template v-else>
-              {{ rowCount(table.compared) }} compared &middot;
-              {{ table.differences.length }} differ{{ table.differences.length === 1 ? "s" : "" }}
+              {{ rowCount(table.compared) }} compared &middot; {{ table.differenceCount }} differ{{
+                table.differenceCount === 1 ? "s" : ""
+              }}
             </template>
           </p>
         </div>
@@ -100,7 +101,7 @@ const apart = (absolute: number | undefined, relative: number | undefined): stri
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
               <tr
-                v-for="difference in table.differences.slice(0, 200)"
+                v-for="difference in table.differences"
                 :key="`${difference.key}:${difference.column}`"
                 data-difference
                 class="text-slate-700 dark:text-slate-200"
@@ -122,10 +123,11 @@ const apart = (absolute: number | undefined, relative: number | undefined): stri
             </tbody>
           </table>
           <p
-            v-if="table.differences.length > 200"
+            v-if="table.differenceCount > table.differences.length"
             class="border-t border-slate-200 px-3 py-1.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400"
           >
-            The first 200 of {{ table.differences.length }}. Save both tables to see them all.
+            The first {{ table.differences.length }} of {{ table.differenceCount }}. Save both
+            tables to see them all.
           </p>
         </div>
       </li>

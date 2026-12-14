@@ -5,7 +5,8 @@ model is read, analysed and shown in the page: it is never uploaded, and the sit
 server that could receive it. The engine is
 [`fbc-core`](https://github.com/matthiaskoenig/fbc-core), the same Rust implementation the
 Python package uses, compiled to WebAssembly. A genome scale model is within reach of a
-browser: `iJR904`, with 1075 reactions, takes about 40 seconds on four workers.
+browser, including `iJR904` with 1075 reactions. Runtime depends on the worker count,
+hardware, and arithmetic selected.
 
 ![The website](images/screenshots/website-home.png)
 
@@ -24,6 +25,10 @@ with it and the run is compared against them - see [Comparison](#comparison) bel
 A link has to be served over `https` and the host has to permit reads from another site.
 Many do not, and the page says so rather than failing silently. The examples need no
 network at all.
+
+Files and downloads are limited to 64 MiB. Downloads and parsing operations time out
+after 60 seconds; solver runs can take longer and can be cancelled. The file limit
+applies to the compressed archive, not the combined size of its expanded contents.
 
 A model can also be carried in the address, so a link opens it with no further clicks:
 
@@ -63,17 +68,20 @@ row of that table costs on your machine and says how much longer the run has.
 
 The estimate is a measurement, not a table of constants, because no table of constants
 would work. What a row costs varies by far more than model size suggests: measured on one
-machine, a row of the variability analysis took 0.6 ms on *E. coli* core, 43 ms on iJR904
-and 77 ms on iCGB21FR - a model only half again as large as iJR904 and nearly twice as slow
-per row. Within one model the cost per row is steady, which is what makes extrapolating
-from the first pieces sound.
+machine, genome scale models take much longer per row than *E. coli* core. Solver
+updates also change these costs. The estimate uses the current run's measurements
+rather than timings recorded with a previous engine version.
 
 What to expect, in a browser, with eight workers:
 
 | Model | Reactions | Gene products | Rows | Typical wait |
 | --- | --- | --- | --- | --- |
 | *E. coli* core | 95 | 137 | 328 | under a second |
-| iJR904 | 1075 | 904 | 3055 | about 15 seconds |
+| iJR904 | 1075 | 904 | 3055 | about 4 seconds |
+
+The iJR904 figure is the median of three Chromium runs with fbc-core 0.1.7 and
+feasible 0.5.4 on one development machine (3.85, 3.83, and 3.83 seconds). It is
+an example measurement, not a deadline or a prediction for every device.
 
 The exact arithmetic is far slower than the optimization one, and **Both** does the work
 twice. A genome scale model in exact arithmetic is minutes, which is the case for running it
@@ -87,11 +95,10 @@ with a check and its row count:
 
 ![The four tables, finished](images/screenshots/website-steps.png)
 
-The bar counts tables, not rows: four of them for one arithmetic, eight for both. That is
-the only progress there is to report, because the engine answers a table whole and says
-nothing while it works - a bar that crept along inside a table would be a number the page
-made up. A table being computed shows a moving mark instead, which says that it is working
-without claiming how far it has got.
+The bar counts completed rows across the tables, including partial tables. There are
+four tables for one arithmetic and eight for both. Each completed piece contributes
+its actual row count. A table being computed also shows a moving mark while its next
+piece is running; no progress is invented inside a solve.
 
 The run can be cancelled while it is going; nothing partial is kept.
 

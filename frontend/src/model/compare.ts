@@ -42,6 +42,9 @@ export type Difference = {
 export type Comparison = {
   /** Rows both tables hold, which are the rows a difference could be found in. */
   compared: number;
+  /** Total differences, including those omitted from the sample. */
+  differenceCount: number;
+  /** Differences in comparison order, up to the requested limit. */
   differences: Difference[];
   /** True when nothing was found: the two tables are the same answer. */
   agree: boolean;
@@ -75,8 +78,7 @@ function keyColumn(columns: Column[]): string {
  * A drawn column reads a key a text column already carries, so comparing it as well would
  * report the same difference twice.
  */
-function comparable(columns: Column[]): Column[] {
-  const key = keyColumn(columns);
+function comparable(columns: Column[], key: string): Column[] {
   return columns.filter((column) => (column.render ?? "text") === "text" && column.key !== key);
 }
 
@@ -92,22 +94,36 @@ function byKey(rows: Row[], key: string): Map<string, Row> {
  * because no tolerance forgives an answer that changed from optimal to infeasible. A value
  * one side has and the other does not is a difference: the solvers disagreed about whether
  * there is an answer at all.
+ * The sample limit controls how many differences to retain, while every difference is counted.
  */
-export function compareTables(left: Row[], right: Row[], columns: Column[]): Comparison {
+export function compareTables(
+  left: Row[],
+  right: Row[],
+  columns: Column[],
+  sampleLimit = Infinity,
+): Comparison {
   const key = keyColumn(columns);
+  const comparedColumns = comparable(columns, key);
   const leftRows = byKey(left, key);
   const rightRows = byKey(right, key);
   const differences: Difference[] = [];
   let compared = 0;
+  let differenceCount = 0;
 
   for (const id of leftRows.keys()) {
     if (!rightRows.has(id)) {
-      differences.push({ key: id, column: "", left: "present", right: "missing" });
+      differenceCount += 1;
+      if (differences.length < sampleLimit) {
+        differences.push({ key: id, column: "", left: "present", right: "missing" });
+      }
     }
   }
   for (const id of rightRows.keys()) {
     if (!leftRows.has(id)) {
-      differences.push({ key: id, column: "", left: "missing", right: "present" });
+      differenceCount += 1;
+      if (differences.length < sampleLimit) {
+        differences.push({ key: id, column: "", left: "missing", right: "present" });
+      }
     }
   }
 
@@ -117,48 +133,35 @@ export function compareTables(left: Row[], right: Row[], columns: Column[]): Com
       continue;
     }
     compared += 1;
-    for (const column of comparable(columns)) {
-      const difference = differenceIn(id, column, a[column.key], b[column.key]);
-      if (difference !== null) {
+    for (const column of comparedColumns) {
+      const left = a[column.key];
+      const right = b[column.key];
+      const leftNumber = column.numeric ? numberOf(left) : null;
+      const rightNumber = column.numeric ? numberOf(right) : null;
+      const equal = column.numeric
+        ? leftNumber === rightNumber ||
+          (leftNumber !== null && rightNumber !== null && isClose(leftNumber, rightNumber))
+        : left === right;
+      if (equal) {
+        continue;
+      }
+      differenceCount += 1;
+      if (differences.length < sampleLimit) {
+        const difference: Difference = {
+          key: id,
+          column: column.key,
+          left: cell(left),
+          right: cell(right),
+        };
+        if (leftNumber !== null && rightNumber !== null) {
+          difference.absolute = Math.abs(leftNumber - rightNumber);
+          const scale = Math.max(Math.abs(leftNumber), Math.abs(rightNumber));
+          difference.relative = scale === 0 ? 0 : difference.absolute / scale;
+        }
         differences.push(difference);
       }
     }
   }
 
-  return { compared, differences, agree: differences.length === 0 };
-}
-
-/** One column of one row, or null when the two sides are the same answer. */
-function differenceIn(
-  id: string,
-  column: Column,
-  left: Cell | undefined,
-  right: Cell | undefined,
-): Difference | null {
-  if (!column.numeric) {
-    return left === right
-      ? null
-      : { key: id, column: column.key, left: cell(left), right: cell(right) };
-  }
-  const a = numberOf(left);
-  const b = numberOf(right);
-  if (a === null && b === null) {
-    return null;
-  }
-  if (a === null || b === null) {
-    return { key: id, column: column.key, left: cell(left), right: cell(right) };
-  }
-  if (isClose(a, b)) {
-    return null;
-  }
-  const absolute = Math.abs(a - b);
-  const scale = Math.max(Math.abs(a), Math.abs(b));
-  return {
-    key: id,
-    column: column.key,
-    left: cell(left),
-    right: cell(right),
-    absolute,
-    relative: scale === 0 ? 0 : absolute / scale,
-  };
+  return { compared, differenceCount, differences, agree: differenceCount === 0 };
 }

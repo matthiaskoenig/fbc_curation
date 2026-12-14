@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import tempfile
 from datetime import date
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, NoReturn, Optional
 
 import numpy as np
-import orjson
 import pandas as pd
 from pydantic import BaseModel as PydanticBaseModel, ConfigDict
 from pydantic import (
@@ -22,6 +22,11 @@ from pydantic import (
 from pymetadata.omex import EntryFormat, ManifestEntry, Omex
 
 from fbc_curation import FROG_PATH_PREFIX
+
+
+def _reject_json_constant(value: str) -> NoReturn:
+    """Reject nonstandard numeric literals, including in otherwise ignored fields."""
+    raise ValueError(f"Invalid JSON numeric constant: {value}")
 
 
 logger = logging.getLogger(__name__)
@@ -371,13 +376,11 @@ class FrogReport(BaseModel):
         """Write FrogReport to JSON format."""
         if not path.parent.exists():
             logger.warning(f"Creating results path: {path.parent}")
-            path.mkdir(parents=True)
+            path.parent.mkdir(parents=True)
 
         # write FROG
         logger.debug(f"{path}")
-        with open(path, "w+b") as f_json:
-            json_bytes = orjson.dumps(self.model_dump(), option=orjson.OPT_INDENT_2)
-            f_json.write(json_bytes)
+        path.write_text(self.model_dump_json(indent=2), encoding="utf-8")
 
     @staticmethod
     def from_json(path: Path) -> FrogReport:
@@ -387,10 +390,8 @@ class FrogReport(BaseModel):
 
         :path: path to JSON report file
         """
-        with open(path, "r+b") as f_json:
-            s_json = f_json.read()
-            d = orjson.loads(s_json)
-            return FrogReport(**d)
+        data = json.loads(path.read_bytes(), parse_constant=_reject_json_constant)
+        return FrogReport.model_validate(data)
 
     def to_dfs(self) -> Dict[str, pd.DataFrame]:
         """Create report DataFrames."""
@@ -447,9 +448,11 @@ class FrogReport(BaseModel):
         path_gene_deletion = path / CuratorConstants.GENE_DELETION_FILENAME
         df_dict: Dict[str, pd.DataFrame] = dict()
 
-        with open(path_metadata, "r+b") as f_json:
+        with open(path_metadata, "rb") as f_json:
             json_bytes = f_json.read()
-            df_dict[CuratorConstants.METADATA_KEY] = orjson.loads(json_bytes)
+            df_dict[CuratorConstants.METADATA_KEY] = json.loads(
+                json_bytes, parse_constant=_reject_json_constant
+            )
 
         for key, path in {
             CuratorConstants.OBJECTIVE_KEY: path_objective,

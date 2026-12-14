@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { COLUMNS, type Row } from "../../src/engine/engine";
 import { compareTables, isClose } from "../../src/model/compare";
@@ -27,10 +27,41 @@ const row = (reaction: string, minimum: number, maximum: number, status = "optim
 });
 
 describe("compareTables", () => {
+  it("selects comparable columns once for a large table", () => {
+    const columns = [...FVA];
+    const filter = vi.spyOn(columns, "filter");
+    const rows = Array.from({ length: 1_000 }, (_, i) => row(`R${i}`, 0, 1));
+
+    expect(compareTables(rows, rows, columns).compared).toBe(1_000);
+    expect(filter.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
+  it("counts missing rows and cell differences beyond the retained sample", () => {
+    const left = [row("shared", 0, 1), row("left-only", 0, 1)];
+    const right = [row("shared", 0, 2, "infeasible"), row("right-only", 0, 1)];
+    const full = compareTables(left, right, FVA);
+
+    expect(full.differences).toHaveLength(4);
+    expect(full.differenceCount).toBe(4);
+    expect(compareTables(left, right, FVA, 3)).toEqual({
+      compared: 1,
+      differenceCount: 4,
+      differences: full.differences.slice(0, 3),
+      agree: false,
+    });
+    expect(compareTables(left, right, FVA, 0)).toEqual({
+      compared: 1,
+      differenceCount: 4,
+      differences: [],
+      agree: false,
+    });
+  });
+
   it("finds nothing between a table and itself", () => {
     const rows = [row("R1", 0, 1), row("R2", -5, 5)];
     const result = compareTables(rows, rows, FVA);
     expect(result.differences).toEqual([]);
+    expect(result.differenceCount).toBe(0);
     expect(result.compared).toBe(2);
     expect(result.agree).toBe(true);
   });

@@ -10,7 +10,7 @@ import RunPage from "./pages/RunPage.vue";
 const routes: RouteRecordRaw[] = [
   { path: "/", name: "home", component: HomePage },
   { path: "/run", name: "run", component: RunPage },
-  { path: "/:pathMatch(.*)*", redirect: { name: "home" } },
+  { path: "/:pathMatch(.*)*", redirect: { name: "home", params: {} } },
 ];
 
 export const router = createRouter({

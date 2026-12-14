@@ -19,6 +19,8 @@ const ORDER: TableName[] = ["objective", "fva", "reactionDeletion", "geneDeletio
 /** The tables whose values are drawn against the objective's optimum. */
 const AGAINST_OPTIMUM: TableName[] = ["reactionDeletion", "geneDeletion"];
 
+const DIFFERENCE_SAMPLE_LIMIT = 200;
+
 /** How a task is keyed in the result map: the table, and the arithmetic when it is exact. */
 const taskId = (table: TableName, mode: Arithmetic): string =>
   mode === "float" ? table : `${table}:${mode}`;
@@ -183,8 +185,8 @@ function pairUp(
     const b = rowsRight(table);
     const ready = a !== undefined && b !== undefined;
     const outcome = ready
-      ? compareTables(a, b, COLUMNS[table])
-      : { compared: 0, differences: [], agree: true };
+      ? compareTables(a, b, COLUMNS[table], DIFFERENCE_SAMPLE_LIMIT)
+      : { compared: 0, differenceCount: 0, differences: [], agree: true };
     return { table, label: LABELS[table], columns: COLUMNS[table], ready, ...outcome };
   });
 

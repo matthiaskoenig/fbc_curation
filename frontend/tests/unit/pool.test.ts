@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { planFor } from "../../src/engine/plan";
 import {
@@ -6,6 +6,8 @@ import {
   type PoolEvent,
   createPool,
   effectiveWorkers,
+  describeModel,
+  readArchive,
 } from "../../src/engine/pool";
 
 type Request = { id: string; table: string; modelText: string };
@@ -329,5 +331,51 @@ describe("a table split across workers", () => {
       // Every row of every table: the objective answers whole, the rest by subset.
       1 + SHAPE.reactions.length * 2 + SHAPE.genes.length,
     );
+  });
+});
+
+describe("one-shot workers", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("cleans up after a successful reply", async () => {
+    const shape = { reactions: ["R1"], genes: [] };
+    const { made, spawn } = stubs((_, worker) => worker.reply({ shape }));
+    await expect(describeModel("model", spawn)).resolves.toEqual(shape);
+    expect(made[0]?.terminated).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("cleans up after a worker error", async () => {
+    const { made, spawn } = stubs((_, worker) => worker.onerror?.({ message: "failed" }));
+    await expect(describeModel("model", spawn)).rejects.toThrow("failed");
+    expect(made[0]?.terminated).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("terminates an unresponsive archive reader", async () => {
+    const { made, spawn } = stubs(() => {});
+    const rejected = expect(readArchive(new Uint8Array(), spawn)).rejects.toThrow(/timed out/i);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await rejected;
+    expect(made[0]?.terminated).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("cleans up when posting a model throws", async () => {
+    const worker = new StubWorker(() => {});
+    worker.postMessage = () => {
+      throw new Error("clone failed");
+    };
+    await expect(describeModel("model", () => worker as unknown as Worker)).rejects.toThrow(
+      "clone failed",
+    );
+    expect(worker.terminated).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

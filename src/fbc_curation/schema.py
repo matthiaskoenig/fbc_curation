@@ -7,9 +7,9 @@ Running this module writes the JSON schema of the FROG report and the
 documentation page which embeds it.
 """
 
+import json
 from pathlib import Path
 
-import orjson
 from pymetadata.console import console
 
 from fbc_curation import FROG_SCHEMA_VERSION_1
@@ -26,7 +26,7 @@ SCHEMA_DOC_PATH = Path(__file__).parent.parent.parent / "docs" / "schema.md"
 def write_schema() -> bytes:
     """Write the JSON schema of the FROG report."""
     schema_dict = FrogReport.model_json_schema()
-    json_bytes: bytes = orjson.dumps(schema_dict, option=orjson.OPT_INDENT_2)
+    json_bytes = json.dumps(schema_dict, indent=2, ensure_ascii=False).encode("utf-8")
     with open(FROG_SCHEMA_VERSION_1, "wb") as f_json:
         f_json.write(json_bytes)
     return json_bytes

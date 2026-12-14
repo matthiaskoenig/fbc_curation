@@ -84,19 +84,25 @@ class FrogComparison:
 
         """
         reports: List[Tuple[str, FrogReport]] = []
-        omex = Omex.from_omex(omex_path)
-        # pymetadata>=0.9 extracts entries lazily in `get_path`; extract all
-        # entries so that the TSV files next to each metadata.json exist
-        for entry in omex.manifest.entries:
-            omex.get_path(entry.location)
-        for entry in omex.manifest.entries:
-            if entry.format == EntryFormat.FROG_JSON_V1:
-                report = FrogReport.from_json(path=omex.get_path(entry.location))
-                reports.append((entry.location, report))
-            elif entry.format == EntryFormat.FROG_METADATA_V1:
-                path = omex.get_path(entry.location).parent
-                report = FrogReport.from_tsv(path)
-                reports.append((entry.location, report))
+        with Omex.from_omex(omex_path) as omex:
+            for entry in omex.manifest.entries:
+                if entry.format == EntryFormat.FROG_JSON_V1:
+                    report = FrogReport.from_json(path=omex.get_path(entry.location))
+                    reports.append((entry.location, report))
+                elif entry.format == EntryFormat.FROG_METADATA_V1:
+                    path = omex.get_path(entry.location).parent
+                    # The archive reader materializes entries lazily. Only the four
+                    # sibling tables are needed, not the models or other attachments.
+                    parent = entry.location.rsplit("/", 1)[0]
+                    for filename in (
+                        CuratorConstants.OBJECTIVE_FILENAME,
+                        CuratorConstants.FVA_FILENAME,
+                        CuratorConstants.REACTION_DELETION_FILENAME,
+                        CuratorConstants.GENE_DELETION_FILENAME,
+                    ):
+                        omex.get_path(f"{parent}/{filename}")
+                    report = FrogReport.from_tsv(path)
+                    reports.append((entry.location, report))
 
         if not reports:
             logger.warning(

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 __software__ = "fbc_curation"
-__version__ = "0.3.3"
+__version__ = "0.3.4"
 __citation__ = "https://doi.org/10.5281/zenodo.3708271"
 
 
