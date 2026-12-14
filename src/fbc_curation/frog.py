@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import tempfile
 from datetime import date
 from enum import Enum
@@ -27,6 +28,14 @@ from fbc_curation import FROG_PATH_PREFIX
 def _reject_json_constant(value: str) -> NoReturn:
     """Reject nonstandard numeric literals, including in otherwise ignored fields."""
     raise ValueError(f"Invalid JSON numeric constant: {value}")
+
+
+def _finite_json_float(value: str) -> float:
+    """Reject exponent overflow as well as explicit nonfinite tokens."""
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("JSON number is outside the finite float range")
+    return number
 
 
 logger = logging.getLogger(__name__)
@@ -390,7 +399,11 @@ class FrogReport(BaseModel):
 
         :path: path to JSON report file
         """
-        data = json.loads(path.read_bytes(), parse_constant=_reject_json_constant)
+        data = json.loads(
+            path.read_bytes(),
+            parse_constant=_reject_json_constant,
+            parse_float=_finite_json_float,
+        )
         return FrogReport.model_validate(data)
 
     def to_dfs(self) -> Dict[str, pd.DataFrame]:
@@ -451,7 +464,9 @@ class FrogReport(BaseModel):
         with open(path_metadata, "rb") as f_json:
             json_bytes = f_json.read()
             df_dict[CuratorConstants.METADATA_KEY] = json.loads(
-                json_bytes, parse_constant=_reject_json_constant
+                json_bytes,
+                parse_constant=_reject_json_constant,
+                parse_float=_finite_json_float,
             )
 
         for key, path in {

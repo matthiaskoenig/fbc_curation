@@ -180,7 +180,9 @@ def test_report_json_creates_parent_and_reads_read_only_file(tmp_path: Path) -> 
     )
 
 
-@pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
+@pytest.mark.parametrize(
+    "constant", ["NaN", "Infinity", "-Infinity", "1e9999", "-1e9999"]
+)
 def test_report_json_rejects_non_json_constants(tmp_path: Path, constant: str) -> None:
     """The safe decoder preserves rejection of nonstandard numeric tokens."""
     path = tmp_path / "frog.json"
