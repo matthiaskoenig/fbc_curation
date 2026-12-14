@@ -87,7 +87,7 @@ const kilobytes = (text: string) => `${Math.round(new Blob([text]).size / 1024)}
       <div class="mt-5 space-y-8 border-l border-slate-200 pl-8 dark:border-slate-800">
         <DropZone @file="(file) => open(() => loadFromFile(file))" />
 
-        <div class="grid gap-8 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-8 sm:grid-cols-2">
           <div>
             <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">From a link</h3>
             <p class="mt-1 mb-3 text-xs text-slate-500 dark:text-slate-400">

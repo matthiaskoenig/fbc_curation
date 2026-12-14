@@ -224,50 +224,49 @@ export function spawnWorker(): Worker {
  * @param answerOf the part of the answer this question wants
  * @param spawn how to make the worker; the page leaves it alone and a test supplies its own
  */
-function askOnce<T>(
+async function askOnce<T>(
   message: ToWorker,
   answerOf: (answer: FromWorker) => T | undefined,
   spawn: () => Worker,
 ): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    let worker: Worker;
-    try {
-      worker = spawn();
-    } catch (error) {
-      reject(
-        new Error(
-          `A worker could not be started: ${error instanceof Error ? error.message : String(error)}.`,
-        ),
-      );
-      return;
-    }
+  let worker: Worker;
+  try {
+    worker = spawn();
+  } catch (error) {
+    throw new Error(
+      `A worker could not be started: ${error instanceof Error ? error.message : String(error)}.`,
+      { cause: error },
+    );
+  }
 
-    const done = (outcome: () => void): void => {
-      worker.terminate();
-      outcome();
-    };
-
-    worker.onmessage = (event: MessageEvent<FromWorker>) => {
-      const answer = event.data;
-      if ("error" in answer) {
-        done(() => reject(new Error(answer.error)));
-        return;
-      }
-      const wanted = answerOf(answer);
-      if (wanted !== undefined) {
-        done(() => resolve(wanted));
-      }
-    };
-    worker.onerror = (event: unknown) => {
-      const detail =
-        typeof event === "object" && event !== null && "message" in event
-          ? String((event as { message: unknown }).message)
-          : "no reason given";
-      done(() => reject(new Error(`A worker stopped before it answered: ${detail}.`)));
-    };
-
-    worker.postMessage(message);
-  });
+  // Parsing and archive I/O have a one-minute deadline. Solver tasks can run much longer.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("The worker timed out after 60 seconds.")), 60_000);
+      worker.onmessage = (event: MessageEvent<FromWorker>) => {
+        try {
+          const answer = event.data;
+          if ("error" in answer) throw new Error(answer.error);
+          const wanted = answerOf(answer);
+          if (wanted === undefined) throw new Error("Unexpected worker response.");
+          resolve(wanted);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      worker.onerror = (event) => {
+        reject(
+          new Error(`A worker stopped before it answered: ${event.message || "no reason given"}.`),
+        );
+      };
+      worker.onmessageerror = () => reject(new Error("The worker response could not be read."));
+      worker.postMessage(message);
+    });
+  } finally {
+    clearTimeout(timer);
+    worker.terminate();
+  }
 }
 
 /**

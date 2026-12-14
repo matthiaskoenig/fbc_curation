@@ -3,6 +3,9 @@
 import json
 from pathlib import Path
 
+import pytest
+from pymetadata.omex import ManifestEntry, Omex
+
 from fbc_curation import EXAMPLE_DIR
 from fbc_curation.compare import FrogComparison
 from fbc_curation.curator.cobrapy_curator import CuratorCobrapy
@@ -99,3 +102,36 @@ def test_compare_tsv_without_frog_id(tmp_path: Path) -> None:
     reports = model_reports["e_coli_core.xml"]
     assert len(reports) == 2
     assert FrogComparison.compare_reports(reports)
+
+
+def test_archive_comparison_reads_only_report_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Comparing reports must not unpack unrelated model data or attachments."""
+    attachment = tmp_path / "attachment.bin"
+    attachment.write_bytes(b"unrelated payload")
+    archive_path = tmp_path / "reports.omex"
+    with Omex() as omex:
+        report.add_to_omex(omex, location_prefix="./FROG/test/")
+        omex.add_entry(
+            entry_path=attachment,
+            entry=ManifestEntry(
+                location="./attachment.bin", format="application/octet-stream"
+            ),
+        )
+        omex.to_omex(archive_path)
+
+    extracted: list[str] = []
+    original = Omex.get_path
+
+    def get_path(omex: Omex, location: str) -> Path:
+        extracted.append(location)
+        return original(omex, location)
+
+    monkeypatch.setattr(Omex, "get_path", get_path)
+    reports = FrogComparison.read_reports_from_omex(archive_path)
+    assert reports
+    assert not any(location.endswith("attachment.bin") for location in extracted)
+    for model_reports in reports.values():
+        for loaded in model_reports.values():
+            assert outcome(loaded) == FrogComparison.REPRODUCIBLE

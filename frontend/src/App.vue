@@ -22,16 +22,16 @@ import { DOCS_URL } from "./build";
           <FrogIcon class="h-7 w-auto shrink-0 text-slate-900 dark:text-slate-100" />
           FROG
         </RouterLink>
-        <p class="flex-1 text-sm text-slate-500 dark:text-slate-400">
+        <p class="hidden flex-1 text-sm text-slate-500 sm:block dark:text-slate-400">
           reproducible curation, computed in your browser
         </p>
         <a
           :href="DOCS_URL"
           data-testid="header-docs"
-          class="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:text-frog-700 focus:outline-2 focus:outline-offset-1 focus:outline-frog-500 dark:text-slate-300 dark:hover:text-frog-300"
+          class="ml-auto flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:text-frog-700 focus:outline-2 focus:outline-offset-1 focus:outline-frog-500 dark:text-slate-300 dark:hover:text-frog-300"
         >
           <BookOpenIcon class="size-4" />
-          Documentation
+          <span class="sr-only sm:not-sr-only">Documentation</span>
         </a>
         <ThemeToggle />
       </div>

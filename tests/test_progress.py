@@ -112,9 +112,9 @@ class TestThePlanMatchesTheRun:
             progress=recorder,
         )
         assert recorder.planned == [8], "the run says up front how much it will do"
-        assert (
-            len(recorder.tasks) == recorder.planned[0]
-        ), "every task that was planned happened, and no task happened that was not planned"
+        assert len(recorder.tasks) == recorder.planned[0], (
+            "every task that was planned happened, and no task happened that was not planned"
+        )
 
     def test_each_arithmetic_does_the_four_tasks(
         self, ecoli_sbml_path: Path, tmp_path: Path
@@ -191,9 +191,9 @@ class TestTheLogging:
     def test_the_logging_of_other_libraries_is_left_alone(self) -> None:
         before = list(logging.getLogger().handlers)
         setup_logging(logging.INFO)
-        assert (
-            logging.getLogger().handlers == before
-        ), "a FROG run has cobrapy and its solvers underneath it, each with opinions of its own"
+        assert logging.getLogger().handlers == before, (
+            "a FROG run has cobrapy and its solvers underneath it, each with opinions of its own"
+        )
 
 
 class TestWhatIsDrawn:

@@ -1,7 +1,7 @@
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vitest/config";
 
-import viteConfig from "./vite.config";
+import viteConfig from "./vite.config.ts";
 
 // `node` is the default because most of the suite is plain modules and the engine tests
 // instantiate a real WebAssembly module. A component test opts into a DOM with

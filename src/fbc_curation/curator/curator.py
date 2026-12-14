@@ -310,8 +310,10 @@ class Curator:
     def _read_objective_information(model_path: Path) -> ObjectiveInformation:
         """Read objective information from SBML file structure."""
         # read objective information from sbml (multiple objectives)
-        doc = libsbml.SBMLDocument = libsbml.readSBMLFromFile(str(model_path))
+        doc: libsbml.SBMLDocument = libsbml.readSBMLFromFile(str(model_path))
         model: libsbml.Model = doc.getModel()
+        if model is None:
+            raise ValueError(f"No SBML model found in '{model_path}'")
         fbc_model: libsbml.FbcModelPlugin = model.getPlugin("fbc")
         if fbc_model is None:
             # model is an old SBML model without fbc information (use cobra default)
@@ -320,7 +322,10 @@ class Curator:
             objective_ids = ["obj"]
             flux_objectives: FluxObjectives = {}
         else:
-            active_objective = fbc_model.getActiveObjective().getId()
+            active = fbc_model.getActiveObjective()
+            if active is None:
+                raise ValueError(f"No active FBC objective found in '{model_path}'")
+            active_objective = active.getId()
             objective_ids = []
             flux_objectives = {}
             objective: libsbml.Objective

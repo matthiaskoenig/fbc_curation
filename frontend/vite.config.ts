@@ -17,7 +17,10 @@ import { defineConfig } from "vite";
  * bump-my-version moves one number and the footer follows it.
  */
 function version(): string {
-  const source = readFileSync(resolve(__dirname, "../src/fbc_curation/__init__.py"), "utf8");
+  const source = readFileSync(
+    resolve(import.meta.dirname, "../src/fbc_curation/__init__.py"),
+    "utf8",
+  );
   const found = /__version__\s*=\s*"([^"]+)"/u.exec(source);
   if (found === null) {
     throw new Error("no __version__ in src/fbc_curation/__init__.py");
@@ -37,7 +40,7 @@ function commit(): string {
   }
   try {
     return execFileSync("git", ["rev-parse", "HEAD"], {
-      cwd: __dirname,
+      cwd: import.meta.dirname,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
@@ -54,7 +57,7 @@ function commit(): string {
  * ran at. The solver is linked into the module, so the module is the one place to ask.
  */
 async function engineAbout(): Promise<About> {
-  const engine = resolve(__dirname, "node_modules/fbc-core");
+  const engine = resolve(import.meta.dirname, "node_modules/fbc-core");
   const core = await load(readFileSync(resolve(engine, "fbc_core.wasm")));
   return core.about;
 }

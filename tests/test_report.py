@@ -169,6 +169,35 @@ def test_report_write_read_json_equal(tmp_path: Path) -> None:
     assert FrogComparison.compare_reports({"report": report, "report2": report2})
 
 
+def test_report_json_creates_parent_and_reads_read_only_file(tmp_path: Path) -> None:
+    """Reports can be written to new directories and read without write access."""
+    path = tmp_path / "new" / "nested" / "frog.json"
+    report.to_json(path)
+    path.chmod(0o444)
+    loaded = FrogReport.from_json(path)
+    assert FrogComparison.outcome(FrogComparison.compare_pair(report, loaded)) == (
+        FrogComparison.REPRODUCIBLE
+    )
+
+
+@pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
+def test_report_json_rejects_non_json_constants(tmp_path: Path, constant: str) -> None:
+    """The safe decoder preserves rejection of nonstandard numeric tokens."""
+    path = tmp_path / "frog.json"
+    report.to_json(path)
+    text = path.read_text()
+    path.write_text(text[:-1] + f', "unexpected": {constant}' + "}")
+    with pytest.raises(ValueError):
+        FrogReport.from_json(path)
+
+    report.to_tsv(tmp_path)
+    metadata = tmp_path / CuratorConstants.METADATA_FILENAME
+    text = metadata.read_text()
+    metadata.write_text(text[:-1] + f', "unexpected": {constant}' + "}")
+    with pytest.raises(ValueError):
+        FrogReport.from_tsv(tmp_path)
+
+
 def test_cobrapy_fva_failed_subproblem(monkeypatch: pytest.MonkeyPatch) -> None:
     """Check that a failing cobrapy FVA is solved subproblem by subproblem."""
     from cobra.exceptions import OptimizationError
